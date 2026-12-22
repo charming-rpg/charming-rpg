@@ -1,0 +1,114 @@
+# Bonk Field: Uugh!'s morning on a map, a field with a branch, a shell and a stone
+
+scenario "bonk_field" {
+  name               = "Bonk Field"
+  version            = "0.1.0"
+  system             = uugh
+  min_system_version = "0.1.0"
+  player             = uugh
+}
+
+map "field" {
+  type        = place
+  name        = "Field"
+  description = "Cave at one end, dark. Grass at other end. Sky big."
+  grid        = "square"
+  columns     = 16
+  rows        = 8
+  scale       = 1
+  tilesets    = ["plains", "dungeon"]
+  base        = "grass"
+
+  # How it looks: the cave's floor, trodden earth at its mouth, and long grass
+  ground "cave" {
+    cells = [rect(point(0, 0), point(5, 7))]
+  }
+  ground "earth" {
+    cells = [point(6, 3), point(6, 4), point(7, 3), point(7, 4), point(8, 4)]
+  }
+  ground "tall_grass" {
+    cells = [point(13, 0), point(14, 0), point(15, 0), point(14, 1), point(15, 1), point(12, 6), point(13, 6), point(13, 7), point(14, 7)]
+  }
+
+  # The rock of the cave, with a way out
+  wall {
+    points = [point(6, 0), point(6, 3)]
+  }
+  wall {
+    points = [point(6, 5), point(6, 8)]
+  }
+}
+
+entity "uugh" {
+  type        = character
+  name        = "Uugh"
+  description = "Big. Hairy. Hungry."
+  location    = field
+  at          = point(2, 4)
+  STR         = 3
+  INT         = 1
+  BNK         = 2
+  LIF         = 5
+  THROW       = 40
+  SNEAK       = 30
+}
+
+entity "branch" {
+  definition = tree_branch
+  location   = field
+  at         = point(1, 2)
+}
+
+entity "shell" {
+  definition = shiny_shell
+  location   = field
+  at         = point(4, 6)
+}
+
+entity "stone" {
+  definition = stone
+  location   = field
+  at         = point(8, 3)
+}
+
+entity "rabbit" {
+  type        = creature
+  name        = "Rabbit"
+  description = "Small. Fluffy. ${self.BONKED ? "Not move." : "Nose twitch."}"
+  location    = field
+  at          = point(13, 5)
+  STR         = 0
+  INT         = 1
+  BNK         = 0
+  LIF         = 2
+  DISTANCE    = "far"
+}
+
+# Where a frightened Rabbit goes; no way in for Uugh
+entity "burrow" {
+  type        = place
+  name        = "Burrow"
+  description = "Deep hole. Rabbit safe."
+}
+
+rule "rabbit_bonked" {
+  on   = bonked
+  when = trigger.target == entity.rabbit
+
+  effect "end_scenario" {
+    message = "Uugh eat tonight!"
+  }
+}
+
+rule "rabbit_ran_away" {
+  on   = ran_away
+  when = trigger.target == entity.rabbit
+
+  effect "move" {
+    entity = trigger.target
+    to     = entity.burrow
+  }
+  effect "end_scenario" {
+    message = "Uugh hungry tonight."
+  }
+}

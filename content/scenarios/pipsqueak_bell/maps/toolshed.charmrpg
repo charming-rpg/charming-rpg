@@ -1,0 +1,360 @@
+# The toolshed cellar: the adventure site of The Dinner Bell, at a mouse's scale (a cell is an
+# inch). A human's toolshed has a cellar under its floor, and a drain through the wall into it.
+# The mice come in by the drain, and go through six rooms: the drain mouth, the sack store, the sump
+# passage, the web hall, the old workbench, and the tool chest. The way on from each is one passage
+# wide, so a fight is in a doorway, as the SRD's sites are
+#
+# The rooms, as the SRD's tables roll them (l.1799-1916):
+#   1. Drain mouth: empty. Where the party comes in
+#   2. Sack store: a trap (glue on the floor, STR save) and a lair (the Gnawgang's rats)
+#   3. Sump passage: an obstacle (a wide, deep puddle of mud, Exhausted for each 6" crossed)
+#   4. Web hall: a lair (Old Weft the spider), and the dinner bell, hung in her web
+#   5. Old workbench: empty, but for a little treasure and a place to rest
+#   6. Tool chest: the hoard, with a magic sword
+#
+# The party's light is a torch, and the cellar is dark without one, so the map's `ambient` is 0:
+# what is not lit cannot be seen, and a torch which burns out leaves them in the dark
+map "toolshed" {
+  type        = place
+  name        = "The toolshed cellar"
+  description = "Under a human's toolshed: a drain through the brick, sacks of grain gone to chaff, a cellar's puddle, a web, and a dark which a mouse's torch only just pushes back."
+  grid        = "square"
+  columns     = 40
+  rows        = 26
+  scale       = 1
+  ambient     = 0
+  fog         = "sight"
+  SITE        = true
+
+  # How it looks: a human's concrete floor, with straw and old boards in the store, mud in the
+  # sump, linoleum in the hall and bare boards at the bench; passages dug by mice are packed
+  # earth
+  tilesets = ["undergrowth"]
+  base     = "concrete"
+
+  ground "puddle" {
+    cells = [rect(point(3, 20), point(6, 22)), rect(point(14, 9), point(19, 13))]
+  }
+  ground "packed_earth" {
+    cells = [rect(point(9, 20), point(10, 21)), rect(point(15, 14), point(16, 15)), rect(point(23, 10), point(24, 11)), point(10, 10), point(10, 11), rect(point(11, 9), point(13, 13)), rect(point(20, 9), point(22, 13))]
+  }
+  ground "straw" {
+    cells = [rect(point(13, 17), point(21, 23))]
+  }
+  ground "floorboards" {
+    cells = [rect(point(11, 16), point(12, 24)), rect(point(1, 3), point(9, 12))]
+  }
+  ground "linoleum" {
+    cells = [rect(point(25, 6), point(38, 19))]
+  }
+  ground "pebbles" {
+    cells = [rect(point(34, 14), point(38, 19)), rect(point(25, 14), point(27, 16))]
+  }
+  ground "leaf_litter" {
+    cells = [rect(point(25, 17), point(29, 19)), rect(point(2, 9), point(4, 11))]
+  }
+  ground "bark" {
+    cells = [rect(point(25, 1), point(35, 4))]
+  }
+  ground "moss" {
+    cells = [rect(point(29, 5), point(30, 5)), rect(point(32, 1), point(35, 2))]
+  }
+
+  # Down the drain, from the meadow
+  entry {
+    from = overland
+    at   = point(2, 21)
+  }
+
+  region "drain_mouth" {
+    label = "1. The drain mouth"
+    cells = [rect(point(1, 18), point(8, 24))]
+  }
+  region "sack_store" {
+    label = "2. The sack store"
+    cells = [rect(point(11, 16), point(22, 24))]
+  }
+  # Glue, spilt at the door of the store
+  region "glue" {
+    label   = "The spilt glue"
+    cells   = [rect(point(11, 19), point(12, 22))]
+    visible = false
+  }
+  region "sump_passage" {
+    label = "3. The sump passage"
+    cells = [rect(point(11, 9), point(22, 13))]
+  }
+  # The mud, which fills the passage from wall to wall
+  region "mud" {
+    label   = "The mud"
+    cells   = [rect(point(14, 9), point(19, 13))]
+    visible = false
+  }
+  region "web_hall" {
+    label = "4. The web hall"
+    cells = [rect(point(25, 6), point(38, 19))]
+  }
+  region "bench" {
+    label = "5. The old workbench"
+    cells = [rect(point(1, 3), point(9, 12))]
+  }
+  region "tool_chest" {
+    label = "6. The tool chest"
+    cells = [rect(point(25, 1), point(35, 4))]
+  }
+
+  # What the party can see for themselves, once they have the light for it
+  layer "marks" {
+    mark {
+      at   = point(2, 21)
+      text = "The drain, and the meadow's light through it."
+      icon = "door"
+    }
+    mark {
+      at   = point(32, 9)
+      text = "A brass shine, high in the web."
+      icon = "treasure"
+    }
+  }
+
+  # The GM's notes, which the players do not see: what each room says aloud, and what to do in it
+  layer "notes" {
+    visible = false
+    mark {
+      at   = point(4, 19)
+      text = "1. DRAIN MOUTH (empty). Read aloud: 'A round tunnel of cold iron opens into a brick cellar, and the meadow's light stops two paces in. Water trickles. Somewhere ahead, something drips, and somewhere something else is gnawing.' Nothing here. The first encounter check is rolled after three Turns on the site (SRD l.890): a 1 is the Gnawgang's rats come to look, a 2 is gnawing, close."
+      icon = "note"
+    }
+    mark {
+      at   = point(12, 20)
+      text = "2. SACK STORE (trap and lair). Read aloud: 'Sacks of grain gone to chaff are stacked to the roof, and the floor shines wetly by the door. Four small bright eyes watch from the straw.' TRAP (SRD trap 8): the floor is covered in sticky glue. Ask a STR save to break a foot loose; a failure costs a Turn pulling free, and the noise wakes the rats (roll an encounter check). LAIR: three rats of the Gnawgang, who fight for the sacks and flee at their first critical damage (morale, l.918). A mouse who spots the glue first may be told to walk the sacks' edge."
+      icon = "danger"
+    }
+    mark {
+      at   = point(17, 11)
+      text = "3. SUMP PASSAGE (obstacle). Read aloud: 'The tunnel dips. A pool of black mud fills it from wall to wall, and the far side is the length of three mice away.' OBSTACLE (SRD obstacle 7): a wide, deep puddle of mud. Each 6 inches crossed gives an Exhausted Condition, and crossing is 6 inches. A pole, a plank or a rope shortens it: a thing laid across makes it a DEX save, not Exhausted. Give Exhausted with the GM's Give a Condition."
+      icon = "danger"
+    }
+    mark {
+      at   = point(31, 12)
+      text = "4. WEB HALL (lair). Read aloud: 'A hall of linoleum, wide as a lake, with a web strung across it from the shelves to the floor. In the middle, something brass hangs and twinkles: a bell, a mouse's whole supper-time. Beside it, a shape as big as three mice unfolds.' Old Weft, a spider, hunts by the web's tremor: mice who go quietly (DEX save, disadvantage if carrying a lit torch) surprise her. The bell is treasure worth 1,500p, and fills three slots. Her bite is venom; at her first critical damage she will not flee: she wants the bell kept."
+      icon = "danger"
+    }
+    mark {
+      at   = point(5, 7)
+      text = "5. OLD WORKBENCH (empty, safe). Read aloud: 'A shelf of old tins under a bench, dry and dark. Someone has left a stub of candle and a nest of shavings.' A fair place for a short rest (SRD l.455). 40p in scatter, a bundle of torches, and a scrap of a human's map, drawn for mice, of the way on."
+      icon = "note"
+    }
+    mark {
+      at   = point(30, 2)
+      text = "6. TOOL CHEST (hoard). Read aloud: 'A human's chest, its lid propped on a nail, and a glint within: a long thin blade, the right size for a mouse, in a bed of shavings.' The hoard (SRD l.1931): 240 pips, two small treasures, and a magic sword, Wrought iron: while wielded its bearer rolls critical damage saves with advantage."
+      icon = "treasure"
+    }
+  }
+
+  # The walls: where a room or a passage ends, which is brick under the shed, earth where mice dug,
+  # and skirting board and roots in the halls beyond
+  wall {
+    points = [point(25, 1), point(36, 1)]
+    look   = "root"
+  }
+  wall {
+    points = [point(1, 3), point(10, 3)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(25, 5), point(29, 5)]
+    look   = "root"
+  }
+  wall {
+    points = [point(31, 5), point(36, 5)]
+    look   = "root"
+  }
+  wall {
+    points = [point(25, 6), point(29, 6)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(31, 6), point(39, 6)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(11, 9), point(23, 9)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(10, 10), point(11, 10)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(23, 10), point(25, 10)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(10, 12), point(11, 12)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(23, 12), point(25, 12)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(1, 13), point(10, 13)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(11, 14), point(15, 14)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(17, 14), point(23, 14)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(11, 16), point(15, 16)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(17, 16), point(23, 16)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(1, 18), point(9, 18)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(9, 20), point(11, 20)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(25, 20), point(39, 20)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(9, 22), point(11, 22)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(1, 25), point(9, 25)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(11, 25), point(23, 25)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(1, 18), point(1, 25)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(1, 3), point(1, 13)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(9, 18), point(9, 20)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(9, 22), point(9, 25)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(10, 3), point(10, 10)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(10, 12), point(10, 13)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(11, 16), point(11, 20)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(11, 22), point(11, 25)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(11, 9), point(11, 10)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(11, 12), point(11, 14)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(15, 14), point(15, 16)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(17, 14), point(17, 16)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(23, 16), point(23, 25)]
+    look   = "brick"
+  }
+  wall {
+    points = [point(23, 9), point(23, 10)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(23, 12), point(23, 14)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(25, 1), point(25, 5)]
+    look   = "root"
+  }
+  wall {
+    points = [point(25, 6), point(25, 10)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(25, 12), point(25, 20)]
+    look   = "skirting"
+  }
+  wall {
+    points = [point(29, 5), point(29, 6)]
+    look   = "root"
+  }
+  wall {
+    points = [point(31, 5), point(31, 6)]
+    look   = "root"
+  }
+  wall {
+    points = [point(36, 1), point(36, 5)]
+    look   = "root"
+  }
+  wall {
+    points = [point(39, 6), point(39, 20)]
+    look   = "skirting"
+  }
+
+  # What the GM must not forget, as the party reaches it: the room's own note, and what is to
+  # be rolled
+  trigger "glue" {
+    label  = "The spilt glue"
+    where  = region.glue
+    on     = "enter"
+    remind = "Glue on the floor of the sack store: ask a STR save (the Save ask). A failure takes a Turn to break loose, and the rats hear it."
+  }
+  trigger "mud" {
+    label  = "The mud"
+    where  = region.mud
+    on     = "enter"
+    remind = "Wide, deep mud: each 6 inches crossed is an Exhausted Condition (Give a Condition), unless they lay something across."
+  }
+  trigger "web" {
+    label  = "The web hall"
+    where  = region.web_hall
+    on     = "enter"
+    remind = "Old Weft hunts by the web's tremor. A DEX save to go quietly, with disadvantage with a lit torch: failing, she acts first."
+  }
+  trigger "hoard" {
+    label  = "The tool chest"
+    where  = region.tool_chest
+    on     = "enter"
+    remind = "The hoard: the sword is Wrought iron. Move what the party takes into their packs, and the sword's bearer must hold it in a paw to have its power."
+  }
+}

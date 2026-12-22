@@ -1,0 +1,154 @@
+# How many tricks go past what a stunt can carry
+function "tricks_over" {
+  param "count" {
+    type = number
+  }
+  param "stunt" {}
+
+  value = max(param.count - param.stunt.TRICK_MAX, 0)
+}
+
+# The next trick's cost: double, once a stunt is carrying all it can
+function "trick_cost" {
+  param "trick" {}
+  param "count" {
+    type = number
+  }
+  param "stunt" {}
+
+  value = param.trick.COST * (param.count >= param.stunt.TRICK_MAX ? 2 : 1)
+}
+
+# The chance a stunt comes off (see Playing a stunt in GAME.md)
+function "stunt_chance" {
+  param "stunt" {}
+  param "tag" {
+    type = string
+  }
+  param "difficulty" {
+    type = number
+  }
+  param "group_tag" {
+    type = string
+  }
+  param "skills" {}
+  param "count" {
+    type = number
+  }
+
+  value = param.stunt.AUTOMATIC && tricks_over(param.count, param.stunt) == 0 ? 100 : max(5, min(95, param.stunt.CHANCE - param.difficulty - (param.stunt.TAG == param.tag ? 0 : 25) + (contains(param.skills, param.stunt.SKILL) ? 10 : 0) + (param.stunt.TAG == param.group_tag ? 10 : 0) - 15 * tricks_over(param.count, param.stunt)))
+}
+
+# The obstacle on a region, if this runner has still to deal with it
+function "obstacle_on" {
+  param "things" {}
+  param "region" {
+    type = region
+  }
+  param "passed" {}
+
+  value = contains(param.passed, param.region) ? null : first(filter(param.things, is_a(each, entity_type.obstacle) && each.SPOT == param.region))
+}
+
+# The runners on a map
+function "runners_in" {
+  param "things" {}
+
+  value = filter(param.things, is_a(each, entity_type.runner))
+}
+
+function "all_ready" {
+  param "things" {}
+
+  value = all(runners_in(param.things), each.READY)
+}
+
+function "any_running" {
+  param "things" {}
+
+  value = any(runners_in(param.things), each.RUNNING && !each.OUT)
+}
+
+function "all_out" {
+  param "things" {}
+
+  value = all(runners_in(param.things), each.OUT)
+}
+
+# Whether a card has somewhere to go
+function "free_spot_for" {
+  param "card" {}
+  param "things" {}
+
+  value = any(param.things, is_a(each, entity_type.spot) && !each.FILLED && each.TAG == param.card.TAG)
+}
+
+function "has_built" {
+  param "runner" {}
+  param "things" {}
+
+  value = any(param.things, is_a(each, entity_type.obstacle) && each.BUILDER == param.runner)
+}
+
+# Whether a runner other than the one who set it can spot a Trap
+function "noticed_by_someone" {
+  param "trap" {}
+  param "things" {}
+
+  value = any(runners_in(param.things), each.RUNNING && each != param.trap.BUILDER && in_range(each, param.trap, param.trap.NOTICE) && can_see(each, param.trap))
+}
+
+function "seen_by_a_runner" {
+  param "obstacle" {}
+  param "things" {}
+
+  value = any(runners_in(param.things), each.RUNNING && can_see(each, param.obstacle))
+}
+
+# A line for each runner at the end
+function "standings" {
+  param "things" {}
+
+  value = join([for r in runners_in(param.things) : "${r.name} ${r.COOL} Cool"], ", ")
+}
+
+function "wearing" {
+  param "outfit" {}
+  param "piece" {
+    type = string
+  }
+
+  value = any(param.outfit, each.PIECE == param.piece)
+}
+
+# The cards a character starts with: 8 stunts, leaning to their tag (see
+# `starting_stunts`), and 4 tricks
+function "starting_deck" {
+  param "tag" {
+    type = string
+  }
+
+  value = concat(table.starting_stunts[param.tag == "" ? "none" : param.tag].STUNTS, [definition.somersault, definition.somersault, definition.footnote, definition.double_twist])
+}
+
+# Graduating: survive the runs, reach the Course Credit, and have Probation
+# under 3
+function "graduates" {
+  param "things" {}
+
+  value = [for r in runners_in(param.things) : r.name if r.COOL >= 0 && r.CREDIT >= r.CREDIT_TO_GRADUATE && r.PROBATION < 3]
+}
+
+# A face-down obstacle with room for a Trap, nearest to a patrol
+function "nearest_face_down" {
+  param "patrol" {}
+  param "things" {}
+
+  value = min_by(face_down(param.things), distance(param.patrol, each))
+}
+
+function "face_down" {
+  param "things" {}
+
+  value = filter(param.things, is_a(each, entity_type.obstacle) && each.SPOT != null && !each.FACE_UP && each.trap == null)
+}

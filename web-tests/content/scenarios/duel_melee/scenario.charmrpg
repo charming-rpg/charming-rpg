@@ -1,0 +1,50 @@
+# Duel Melee: Red against three, for the page's test of a player's actions
+# grouped by what they cost in a turn: Lunge costs a Feint, and is listed
+# for each foe
+
+scenario "duel_melee" {
+  name               = "Duel Melee"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  content_notes      = ["duels to the death"]
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+  LUNGES   = true
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = arena
+}
+
+entity "troll" {
+  type     = monster
+  name     = "Troll"
+  location = arena
+}
+
+entity "imp" {
+  type     = monster
+  name     = "Imp"
+  location = arena
+}

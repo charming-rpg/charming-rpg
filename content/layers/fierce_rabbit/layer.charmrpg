@@ -1,0 +1,19 @@
+# Fierce Rabbit: Morning Bonk's rabbit, as a table which likes it harder
+# wants it
+
+layer "fierce_rabbit" {
+  name        = "Fierce Rabbit"
+  version     = "0.1.0"
+  description = "The rabbit outside the cave is stronger, and bites."
+  system      = uugh
+  scenario    = morning_bonk
+}
+
+patch "stronger_rabbit" {
+  target = entity.rabbit
+
+  set {
+    STR         = 2
+    description = "Small. Fluffy. Teeth. ${self.BONKED ? "Not move." : "Ear flat."}"
+  }
+}

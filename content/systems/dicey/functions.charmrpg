@@ -1,0 +1,32 @@
+# What it costs to have a skill at a rank: 1, then 3, then 6
+function "skill_cost" {
+  param "rank" {
+    type = number
+  }
+
+  value = floor(param.rank * (param.rank + 1) / 2)
+}
+
+# An item's price to someone who haggles. Nothing is free.
+function "price" {
+  param "item" {}
+  param "haggling" {
+    type = number
+  }
+
+  value = max(1, param.item.PRICE - param.haggling)
+}
+
+# Advantage and disadvantage cancel out, and several count as one
+function "edge" {
+  param "flags" {}
+
+  value = param.flags.advantage > 0 && param.flags.disadvantage == 0 ? "advantage" : (
+    param.flags.disadvantage > 0 && param.flags.advantage == 0 ? "disadvantage" : "")
+}
+
+function "test_dice" {
+  param "flags" {}
+
+  value = switch(edge(param.flags), { advantage = "2d20kh1", disadvantage = "2d20kl1" }, "1d20")
+}

@@ -1,0 +1,37 @@
+# Duel Charms: the duel in the arena, Red wearing a lucky charm, for the
+# page's tests of what an item gives (see What a definition gives in docs/dsl/abilities.md)
+
+scenario "duel_charms" {
+  name               = "Duel Charms"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+entity "red_charm" {
+  definition = lucky_charm
+  name       = "Red's charm"
+  location   = red
+  holder     = "charm"
+  BOUND      = true
+}

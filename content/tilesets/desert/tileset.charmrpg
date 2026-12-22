@@ -1,0 +1,45 @@
+# Desert: grounds for maps, made by scripts/tile-art.py from art/prompts.json
+# (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "desert" {
+  label   = "Desert"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "sandstone" {
+    label = "Sandstone"
+    image = ["sandstone.webp"]
+    span  = 6
+    turn  = false
+    color = "#e2643b"
+  }
+  ground "hardpan" {
+    label = "Hardpan"
+    image = ["hardpan.webp", "hardpan_2.webp"]
+    span  = 4
+    turn  = true
+    color = "#e6c7a6"
+  }
+  ground "reg" {
+    label = "Desert pavement"
+    image = ["reg.webp"]
+    span  = 3
+    turn  = false
+    color = "#a57652"
+  }
+  ground "dunes" {
+    label = "Sand"
+    image = ["dunes.webp"]
+    span  = 6
+    turn  = false
+    color = "#f2cd93"
+  }
+  ground "desert_scrub" {
+    label = "Desert scrub"
+    image = ["desert_scrub.webp", "desert_scrub_2.webp"]
+    span  = 6
+    turn  = false
+    color = "#e2af7a"
+  }
+
+  order = ["sandstone", "hardpan", "reg", "dunes", "desert_scrub"]
+}

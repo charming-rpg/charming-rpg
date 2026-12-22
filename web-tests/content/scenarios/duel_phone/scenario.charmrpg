@@ -1,0 +1,60 @@
+# Duel Phone: Red and three foes on a square map, for the page's test of a
+# player's turn on a phone: the map and the actions on one screen, and what
+# cannot be done now said in a line (see Playing in docs/page/playing.md)
+
+scenario "duel_phone" {
+  name               = "Duel Phone"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "pit" {
+  type        = place
+  name        = "Square Pit"
+  description = "Sand, and a low wall."
+  grid        = "square"
+  columns     = 12
+  rows        = 8
+  scale       = 5
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = pit
+  at       = point(1, 1)
+  LUNGES   = true
+  SPRINTS  = true
+  DRILLS   = true
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = pit
+  at       = point(1, 3)
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = pit
+  at       = point(8, 2)
+}
+
+entity "troll" {
+  type     = monster
+  name     = "Troll"
+  location = pit
+  at       = point(9, 4)
+}
+
+entity "imp" {
+  type     = monster
+  name     = "Imp"
+  location = pit
+  at       = point(8, 6)
+}

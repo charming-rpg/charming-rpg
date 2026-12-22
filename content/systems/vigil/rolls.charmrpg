@@ -1,0 +1,105 @@
+# The kinds of roll, and the flags a modifier can give one (see Roll tags and flags in docs/dsl/rolls.md)
+roll_tag "attack" {
+  label = "Attack"
+}
+roll_tag "save" {
+  label = "Save"
+}
+roll_flag "advantage" {
+  label = "Advantage"
+}
+roll_flag "disadvantage" {
+  label = "Disadvantage"
+}
+
+# Higher is better: advantage keeps the higher of two dice, and both together
+# cancel out
+function "d20" {
+  param "flags" {}
+
+  value = param.flags.advantage > 0 && param.flags.disadvantage == 0 ? "2d20kh1" : (
+    param.flags.disadvantage > 0 && param.flags.advantage == 0 ? "2d20kl1" : "1d20")
+}
+
+# Those on the other side, still standing, where `who` is
+function "foes_of" {
+  param "who" {}
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.fighter) && each.SIDE != param.who.SIDE && each.LIF > 0)
+}
+
+# An attack, and on a hit, the masteries of whoever makes it
+procedure "attack" {
+  param "target" {}
+
+  roll "hit" {
+    dice     = d20(this.flags)
+    tags     = [attack]
+    against  = param.target
+    succeeds = this.total + self.ATTACK >= param.target.GUARD
+  }
+
+  result {
+    hit   = roll.hit.succeeded
+    total = roll.hit.total + self.ATTACK
+  }
+
+  effect "damage" {
+    when   = roll.hit.succeeded
+    target = param.target
+    amount = self.DAMAGE
+  }
+  effect "status" {
+    when   = roll.hit.succeeded && self.VEXES
+    status = vexed
+    target = param.target
+  }
+  effect "status" {
+    when   = roll.hit.succeeded && self.SAPS
+    status = sapped
+    target = param.target
+  }
+  effect "status" {
+    when   = roll.hit.succeeded && self.CUTS
+    status = bleeding
+    target = param.target
+  }
+}
+
+# Life lost, from a hit or the GM's Deal damage (see commands.charmrpg)
+procedure "damage" {
+  param "target" {}
+  param "amount" {
+    type = number
+  }
+
+  effect "change" {
+    attribute = param.target.LIF
+    by        = -param.amount
+  }
+  effect "emit" {
+    event  = hurt
+    target = param.target
+    args {
+      amount = param.amount
+    }
+  }
+}
+
+# A save, against a number to reach
+procedure "save" {
+  param "against" {
+    type = number
+  }
+
+  roll "save" {
+    dice     = d20(this.flags)
+    tags     = [save]
+    succeeds = this.total >= param.against
+  }
+
+  result {
+    held  = roll.save.succeeded
+    total = roll.save.total
+  }
+}

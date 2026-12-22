@@ -1,0 +1,111 @@
+# Duel Dark Hex: the duel in a dark cellar on a hex map, for the page's tests
+
+scenario "duel_dark_hex" {
+  name               = "Duel Dark Hex"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "cellar" {
+  type        = place
+  name        = "Hex Cellar"
+  description = "No light but what you bring."
+  grid        = "hex"
+  columns     = 10
+  rows        = 8
+  scale       = 5
+  orientation = "pointy"
+  ambient     = 0
+  fog         = "sight"
+
+  layer "ground" {
+    label = "Ground"
+  }
+
+  layer "lit" {
+    label   = "Visible light"
+    sense   = "sight"
+    tint    = "#e8c15a"
+    opacity = 0.25
+  }
+
+  layer "dark" {
+    label   = "Darkvision"
+    sense   = "dark"
+    filter  = "grey"
+    opacity = 0.6
+  }
+
+  layer "heat" {
+    label   = "Heat vision"
+    sense   = "heat"
+    tint    = "#ff5a1f"
+    opacity = 0.2
+  }
+
+  layer "notes" {
+    label   = "GM notes"
+    visible = false
+    above   = true
+
+    mark {
+      at   = point(2, 1)
+      text = "Pit trap. DC 15 to spot."
+      icon = "danger"
+    }
+  }
+
+  wall {
+    points = [[4, 0, 0], [4, 1, 5], [4, 1, 0], [4, 1, 1]]
+  }
+  wall {
+    points = [[2, 4, 0], [2, 5, 5], [2, 5, 0], [2, 5, 1], [1, 6, 0], [1, 7, 5], [1, 7, 0], [1, 7, 1]]
+  }
+}
+
+entity "gate" {
+  type     = gate
+  name     = "Gate"
+  location = cellar
+  at       = [[3, 2, 0], [3, 3, 5], [3, 3, 0], [3, 3, 1]]
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = cellar
+  at       = point(0, 2)
+  TORCH    = 15
+}
+
+entity "blue" {
+  type       = fighter
+  name       = "Blue"
+  location   = cellar
+  at         = point(0, 4)
+  DARKVISION = 20
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = cellar
+  at       = point(6, 3)
+}
+
+entity "barrel" {
+  type     = prop
+  name     = "Barrel"
+  location = cellar
+  at       = point(0, 7)
+}
+
+entity "hole" {
+  type     = trap
+  name     = "Hidden Pit"
+  location = cellar
+  at       = point(2, 1)
+}

@@ -1,0 +1,452 @@
+# What a GM makes at the table (SRD l.1156-1916, l.2035-2127): a settlement, a faction, an adventure
+# site's room, and a non-player mouse, each from the tables, rolled as the SRD's rules say and
+# answerable by the GM instead
+
+# A mouse settlement (l.1309-1479)
+entity_type "settlement" {
+  extends = place
+  label   = "Settlement"
+
+  attribute "SIZE" {
+    type    = number
+    label   = "Size, 1 (farm) to 6 (city)"
+    default = 1
+  }
+  # d6 plus the size (l.1326): read in the table of governance
+  attribute "GOVERNANCE_ROLL" {
+    type    = number
+    default = 2
+    label   = "Governance roll"
+  }
+  attribute "FOLK" {
+    type    = string
+    default = ""
+    label   = "Inhabitants"
+  }
+  attribute "FEATURE" {
+    type    = string
+    default = ""
+    label   = "Feature"
+  }
+  attribute "INDUSTRY" {
+    type    = string
+    default = ""
+    label   = "Industry"
+  }
+  attribute "EVENT" {
+    type    = string
+    default = ""
+    label   = "Event"
+  }
+  attribute "INN" {
+    type    = string
+    default = ""
+    label   = "Inn"
+  }
+  derived "GOVERNANCE" {
+    label = "Governance"
+    value = lookup(table.governance, self.GOVERNANCE_ROLL).GOVERNANCE
+  }
+  derived "SIZE_NAME" {
+    label = "Size"
+    value = lookup(table.settlement_sizes, self.SIZE).SIZE
+  }
+}
+
+recipe "settlement" {
+  label = "A settlement"
+  help  = "A mouse settlement: its size (2d6, the lowest), who governs it, who lives there, what it is known for, and an inn."
+
+  ask "name" {
+    type  = string
+    label = "Name"
+  }
+  ask "size" {
+    type  = number
+    label = "Size (1 farm to 6 city)"
+    dice  = "2d6kl1"
+  }
+  ask "governance" {
+    type  = number
+    label = "Governance (d6 and the size)"
+    dice  = "1d6"
+    add   = ask.size
+  }
+  ask "folk" {
+    type   = string
+    label  = "Inhabitants"
+    table  = table.settlement_inhabitants
+    column = "INHABITANTS"
+  }
+  ask "feature" {
+    type   = string
+    label  = "Feature"
+    table  = table.settlement_features
+    column = "FEATURE"
+  }
+  ask "industry" {
+    type   = string
+    label  = "Industry"
+    table  = table.settlement_industries
+    column = "INDUSTRY"
+  }
+  ask "event" {
+    type   = string
+    label  = "Event"
+    table  = table.settlement_events
+    column = "EVENT"
+  }
+  ask "inn" {
+    type  = string
+    label = "Inn"
+    table = table.taverns
+  }
+
+  make "entity" {
+    type            = settlement
+    name            = ask.name
+    SIZE            = ask.size
+    GOVERNANCE_ROLL = ask.governance
+    FOLK            = ask.folk
+    FEATURE         = ask.feature
+    INDUSTRY        = ask.industry
+    EVENT           = ask.event
+    INN             = ask.inn
+  }
+}
+
+# A room of an adventure site (l.1799-1916): roll d6 three times, for its type, for a creature and
+# for treasure, then what the type needs
+entity_type "site_room" {
+  extends = place
+  label   = "Room"
+
+  attribute "ROOM_TYPE" {
+    type    = string
+    default = ""
+    label   = "Type"
+  }
+  attribute "CREATURE_ROLL" {
+    type    = number
+    default = 6
+    label   = "Creature roll"
+  }
+  attribute "TREASURE_ROLL" {
+    type    = number
+    default = 6
+    label   = "Treasure roll"
+  }
+  # What each kind of room would hold, all rolled: DETAIL says the one its type needs
+  attribute "FEATURE" {
+    type    = string
+    default = ""
+    label   = "If empty"
+  }
+  attribute "OBSTACLE" {
+    type    = string
+    default = ""
+    label   = "If an obstacle"
+  }
+  attribute "TRAP" {
+    type    = string
+    default = ""
+    label   = "If a trap"
+  }
+  attribute "PUZZLE" {
+    type    = string
+    default = ""
+    label   = "If a puzzle"
+  }
+  attribute "LAIR" {
+    type    = string
+    default = ""
+    label   = "If a lair"
+  }
+  derived "DETAIL" {
+    label = "What is in it"
+    value = switch(self.ROOM_TYPE, { Empty = self.FEATURE, Obstacle = self.OBSTACLE, Trap = self.TRAP, Puzzle = self.PUZZLE }, self.LAIR)
+  }
+  derived "HAS_CREATURE" {
+    label = "A creature is here"
+    value = switch(self.ROOM_TYPE, { Empty = lookup(table.room_creatures, self.CREATURE_ROLL).EMPTY, Obstacle = lookup(table.room_creatures, self.CREATURE_ROLL).OBSTACLE, Trap = lookup(table.room_creatures, self.CREATURE_ROLL).TRAP, Puzzle = lookup(table.room_creatures, self.CREATURE_ROLL).PUZZLE }, lookup(table.room_creatures, self.CREATURE_ROLL).LAIR)
+  }
+  derived "HAS_TREASURE" {
+    label = "Treasure is here"
+    value = switch(self.ROOM_TYPE, { Empty = lookup(table.room_treasures, self.TREASURE_ROLL).EMPTY, Obstacle = lookup(table.room_treasures, self.TREASURE_ROLL).OBSTACLE, Trap = lookup(table.room_treasures, self.TREASURE_ROLL).TRAP, Puzzle = lookup(table.room_treasures, self.TREASURE_ROLL).PUZZLE }, lookup(table.room_treasures, self.TREASURE_ROLL).LAIR)
+  }
+}
+
+recipe "site_room" {
+  label = "A room of an adventure site"
+  help  = "Rolls its type, whether a creature is there, whether treasure is, and what it is: an obstacle, a trap, a puzzle, a lair or an empty room's feature."
+
+  ask "name" {
+    type  = string
+    label = "Name"
+  }
+  ask "type" {
+    type   = string
+    label  = "Type"
+    table  = table.room_types
+    column = "TYPE"
+  }
+  ask "creature" {
+    type  = number
+    label = "Creature roll (d6)"
+    dice  = "1d6"
+  }
+  ask "treasure" {
+    type  = number
+    label = "Treasure roll (d6)"
+    dice  = "1d6"
+  }
+  ask "lair" {
+    type   = string
+    label  = "If a lair"
+    table  = table.lairs
+    column = "LAIR"
+  }
+  ask "feature" {
+    type   = string
+    label  = "If empty"
+    table  = table.empty_rooms
+    column = "FEATURE"
+  }
+  ask "obstacle" {
+    type   = string
+    label  = "If an obstacle"
+    table  = table.obstacles
+    column = "OBSTACLE"
+  }
+  ask "trap" {
+    type   = string
+    label  = "If a trap"
+    table  = table.traps
+    column = "TRAP"
+  }
+  ask "puzzle" {
+    type   = string
+    label  = "If a puzzle"
+    table  = table.puzzles
+    column = "PUZZLE"
+  }
+
+  make "entity" {
+    type          = site_room
+    name          = ask.name
+    ROOM_TYPE     = ask.type
+    CREATURE_ROLL = ask.creature
+    TREASURE_ROLL = ask.treasure
+    LAIR          = ask.lair
+    FEATURE       = ask.feature
+    OBSTACLE      = ask.obstacle
+    TRAP          = ask.trap
+    PUZZLE        = ask.puzzle
+  }
+}
+
+# A faction (l.1481-1663): a large force outside the mice's control, with goals which each need 2 to
+# 5 progress marks, and resources
+entity_type "faction" {
+  label = "Faction"
+
+  attribute "RESOURCES" {
+    type    = number
+    label   = "Resources"
+    default = 3
+    min     = 0
+  }
+  attribute "GOAL" {
+    type    = string
+    label   = "Current goal"
+    default = ""
+  }
+  attribute "NEEDED" {
+    type    = number
+    label   = "Marks the goal needs"
+    default = 3
+    min     = 0
+  }
+  attribute "PROGRESS" {
+    type    = number
+    label   = "Progress marks"
+    default = 0
+    min     = 0
+  }
+  derived "CAN_FIELD_WARBAND" {
+    label = "Can field a warband"
+    value = self.RESOURCES >= 3
+  }
+}
+
+recipe "faction" {
+  label = "A faction"
+  help  = "A major power of the hexcrawl, with a goal to work towards and resources to do it with."
+
+  ask "name" {
+    type  = string
+    label = "Name"
+  }
+  ask "goal" {
+    type  = string
+    label = "Its goal"
+  }
+  ask "needed" {
+    type    = number
+    label   = "Marks the goal needs (2 to 5)"
+    options = [2, 3, 4, 5]
+    default = 3
+  }
+  ask "resources" {
+    type    = number
+    label   = "Resources"
+    default = 3
+  }
+
+  make "entity" {
+    type      = faction
+    name      = ask.name
+    GOAL      = ask.goal
+    NEEDED    = ask.needed
+    RESOURCES = ask.resources
+  }
+}
+
+event "goal_completed" {
+  message = "${trigger.target.name} completes its goal: ${trigger.target.GOAL}."
+}
+
+# Goal progression (l.1497-1514), between sessions: roll d6, add 1 for each relevant resource the
+# faction has, take 1 for each relevant resource of a rival it targets. A 4 or 5 marks 1 progress, a
+# 6 or more marks 2
+command "advance_goal" {
+  label = "Advance a goal"
+  for   = faction
+  help  = "d6 plus the faction's relevant resources, less the relevant resources of a rival it targets. 4-5 marks 1 progress, 6 or more marks 2."
+
+  note = "${self.RESOURCES} resources, ${self.PROGRESS} of ${self.NEEDED} marks."
+
+  param "relevant" {
+    type    = number
+    label   = "Its relevant resources"
+    default = 1
+  }
+  param "rivals" {
+    type    = number
+    label   = "The rival's relevant resources"
+    default = 0
+  }
+
+  roll "work" {
+    label = "the work this session"
+    dice  = "1d6"
+  }
+
+  let {
+    total = roll.work.total + param.relevant - param.rivals
+    marks = let.total >= 6 ? 2 : (let.total >= 4 ? 1 : 0)
+  }
+
+  message = "${self.name} works at '${self.GOAL}': ${roll.work.total} + ${param.relevant} - ${param.rivals} = ${let.total}, ${let.marks} progress."
+
+  effect "change" {
+    attribute = self.PROGRESS
+    by        = min(let.marks, self.NEEDED - self.PROGRESS)
+  }
+}
+
+# A completed goal adds a new resource (l.1509): the goal is done, and the GM sets the next
+rule "goal_done" {
+  applies_to = faction
+  becomes    = self.NEEDED > 0 && self.PROGRESS >= self.NEEDED
+
+  effect "emit" {
+    event  = goal_completed
+    target = self
+  }
+  effect "change" {
+    attribute = self.RESOURCES
+    by        = 1
+  }
+}
+
+# A non-player mouse (l.2037-2084): social position, appearance, a quirk, what it wants
+entity_type "npc_mouse" {
+  label = "Non-player mouse"
+
+  attribute "POSITION" {
+    type    = string
+    default = ""
+    label   = "Social position"
+  }
+  attribute "APPEARANCE" {
+    type    = string
+    default = ""
+    label   = "Appearance"
+  }
+  attribute "QUIRK" {
+    type    = string
+    default = ""
+    label   = "Quirk"
+  }
+  attribute "WANTS" {
+    type    = string
+    default = ""
+    label   = "Wants"
+  }
+  attribute "RELATIONSHIP" {
+    type    = string
+    default = ""
+    label   = "Relationship"
+  }
+}
+
+recipe "npc" {
+  label = "A non-player mouse"
+  help  = "A mouse the party meets: its place in society, how it looks, a quirk, what it wants."
+
+  ask "name" {
+    type  = string
+    label = "Name"
+  }
+  ask "position" {
+    type   = string
+    label  = "Social position"
+    table  = table.social_positions
+    column = "POSITION"
+  }
+  ask "appearance" {
+    type   = string
+    label  = "Appearance"
+    table  = table.npc_details
+    column = "APPEARANCE"
+  }
+  ask "quirk" {
+    type   = string
+    label  = "Quirk"
+    table  = table.npc_details
+    column = "QUIRK"
+  }
+  ask "wants" {
+    type   = string
+    label  = "Wants"
+    table  = table.npc_details
+    column = "WANTS"
+  }
+  ask "relationship" {
+    type   = string
+    label  = "Relationship to the party"
+    table  = table.npc_details
+    column = "RELATIONSHIP"
+  }
+
+  make "entity" {
+    type         = npc_mouse
+    name         = ask.name
+    POSITION     = ask.position
+    APPEARANCE   = ask.appearance
+    QUIRK        = ask.quirk
+    WANTS        = ask.wants
+    RELATIONSHIP = ask.relationship
+  }
+}

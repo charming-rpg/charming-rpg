@@ -1,0 +1,134 @@
+# A form's own Life is not the being's, so a form running out does not bonk it
+rule "become_bonked" {
+  applies_to = being
+  becomes    = underlying(self).LIF <= 0
+
+  effect "knock_out" {
+    target = self
+  }
+}
+
+watcher "throwable_in_hand" {
+  applies_to = character
+  becomes    = contains(self.hand.TAGS, "throwable")
+
+  effect "emit" {
+    event  = ready_to_throw
+    target = self
+  }
+}
+
+rule "run_away" {
+  applies_to = creature
+  becomes    = self.STARTLED >= self.MORALE && !self.BONKED
+
+  effect "emit" {
+    event  = ran_away
+    target = self
+  }
+}
+
+# A scare wears off (see startle in procedures.charmrpg)
+rule "calm_down" {
+  applies_to = creature
+  on         = calm_down
+  when       = self.STARTLED > 0 && !self.BONKED
+
+  effect "change" {
+    attribute = self.STARTLED
+    by        = -1
+  }
+}
+
+# Only someone there sees it. It runs first, while it is still scared
+rule "calm_down_seen" {
+  applies_to = creature
+  on         = calm_down
+  priority   = "first"
+  when       = self.STARTLED > 0 && !self.BONKED && count(contents(self.location), is_a(each, entity_type.character)) > 0
+
+  message = "${self.name} calm down a little."
+}
+
+# Carrying something lucky also re-rolls a die of 96 or more on a skill roll,
+# once. A rule, so it happens without asking (see Rolls in docs/engine/rolls.md).
+rule "lucky_reroll" {
+  applies_to = character
+  on         = engine.roll_made
+  rolls      = [skill]
+  when       = (count(trigger.roll.rolled, each >= 96) > 0
+    && (contains(self.hand.TAGS, "lucky") || count(self.inventory, contains(each.TAGS, "lucky")) > 0))
+
+  message = "Lucky! ${self.name} roll again."
+
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.face >= 96 && length(each.rerolls) == 0
+    keep = "new"
+  }
+}
+
+# Provoking a beast makes it angry at whoever did it, for three rounds:
+# the actor of what provoked it. The GM's Bonk is a command, by nobody.
+rule "bite_back" {
+  applies_to = beast
+  on         = provoked
+  when       = self.LIF > 0 && trigger.origin != null && trigger.origin.actor != null
+
+  effect "set" {
+    values {
+      ANGER  = 3
+      QUARRY = trigger.origin.actor
+    }
+  }
+}
+
+# Each round, an angry beast bites whoever angered it, if they are near, with
+# its own Bite skill, which improves with use like any other (see The Skill Rule in GAME.md). A special success is a vorpal bite, which bonks twice as
+# hard.
+rule "angry_bite" {
+  applies_to = beast
+  on         = round_passes
+  when       = self.ANGRY && self.QUARRY.location == self.location && !self.QUARRY.BONKED
+
+  effect "skill_check" "bite" {
+    skill  = self.BITE
+    target = self.QUARRY
+    tags   = [roll_tag.bite]
+  }
+
+  message = "${self.name} bite ${self.QUARRY.name}: rolled ${call.bite.dice_text}, needed ${call.bite.chance} or less. %{ if call.bite.grade == outcome.skill.special }VORPAL BITE!%{ else }%{ if call.bite.success }Ow!%{ else }Miss!%{ endif }%{ endif }"
+
+  effect "bonk" {
+    when   = call.bite.success
+    target = self.QUARRY
+    amount = call.bite.grade == outcome.skill.special ? self.STR * 2 : self.STR
+  }
+}
+
+# An angry beast follows whoever angered it, so running away is not free.
+# After the bite, so it bites in the next round, not this one.
+rule "chase" {
+  applies_to = beast
+  on         = round_passes
+  when       = self.ANGRY && contains(self.location.EXITS, self.QUARRY.location)
+
+  message = "${self.name} chase ${self.QUARRY.name}!"
+
+  effect "move" {
+    entity = self
+    to     = self.QUARRY.location
+  }
+}
+
+# After the bite and the chase
+rule "anger_fades" {
+  applies_to = beast
+  on         = round_passes
+  when       = self.ANGER > 0
+
+  effect "change" {
+    attribute = self.ANGER
+    by        = -1
+  }
+}

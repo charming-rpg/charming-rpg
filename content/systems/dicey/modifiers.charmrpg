@@ -1,0 +1,91 @@
+# Roll modifiers (see Before the roll: roll modifiers in docs/dsl/rolls.md). Higher rolls are better in Dicey, so advantage
+# keeps the higher of two dice.
+
+# Item modifiers. Items count while they are worn or carried, so what is left
+# in the shop changes nothing.
+
+# A weapon's own Accuracy, good or bad
+roll_modifier "weapon_accuracy" {
+  applies_to = weapon
+  rolls      = [fencing]
+  when       = self.ACCURACY != 0
+  add        = self.ACCURACY
+}
+
+roll_modifier "noisy_armour" {
+  applies_to = armour
+  rolls      = [prowling]
+  when       = self.NOISE > 0
+  add        = -self.NOISE
+}
+
+roll_modifier "lucky" {
+  applies_to = trinket
+  rolls      = [test]
+  when       = self.LUCKY
+  flag       = advantage
+}
+
+roll_modifier "studious" {
+  applies_to = trinket
+  rolls      = [lore]
+  when       = self.STUDIOUS
+  add        = "1d6"
+}
+
+# Skill modifiers: what training adds to a skill's own bonus
+
+# A master of the blade picks the better of two swings
+roll_modifier "fencing_mastery" {
+  applies_to = hero
+  rolls      = [fencing]
+  when       = self.FENCING >= 3
+  flag       = advantage
+}
+
+roll_modifier "soft_steps" {
+  applies_to = hero
+  rolls      = [prowling]
+  when       = self.PROWLING >= 2
+  add        = "1d6"
+}
+
+# A tumbler is harder to hit, by rolls made against them
+roll_modifier "tumbling" {
+  applies_to = hero
+  holder     = "rolled_against"
+  rolls      = [blow]
+  when       = self.TUMBLING > 0
+  add        = -self.TUMBLING
+}
+
+# Carrying too much spoils every Test
+roll_modifier "overloaded" {
+  applies_to = hero
+  rolls      = [test]
+  when       = self.OVERLOADED
+  flag       = disadvantage
+}
+
+# The kinds of roll, and the flags a modifier can give one (see Roll tags and flags in docs/dsl/rolls.md).
+roll_tag "test" {
+  label = "Test"
+}
+roll_tag "fencing" {
+  label = "Fencing"
+}
+roll_tag "prowling" {
+  label = "Prowling"
+}
+roll_tag "lore" {
+  label = "Lore"
+}
+roll_tag "blow" {
+  label = "Blow"
+}
+roll_flag "advantage" {
+  label = "Advantage"
+}
+roll_flag "disadvantage" {
+  label = "Disadvantage"
+}

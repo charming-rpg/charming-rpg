@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400">
+  <title>A figure, with places for what is worn and held</title>
+  <!-- It faces the viewer, so left and right are its own: its right hand is on the viewer's left -->
+  <!-- Places drawn only when something is there, or its callout is pointed at: a cloak, about the shoulders and down the back -->
+  <defs>
+    <path id="back" d="M56 94 Q100 82 144 94 L154 142 Q100 128 46 142 Z"/>
+  </defs>
+  <g fill="none" stroke="#9a7a3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle id="head" cx="100" cy="48" r="28"/>
+    <path id="neck" d="M90 76 L90 90 L110 90 L110 76"/>
+    <path id="torso" d="M62 96 L138 96 L130 200 L70 200 Z"/>
+    <path id="waist" d="M70 200 L130 200 L132 216 L68 216 Z"/>
+    <path id="arm-right" d="M62 100 L36 170 L30 228"/>
+    <path id="arm-left" d="M138 100 L164 170 L170 228"/>
+    <circle id="hand-right" cx="30" cy="236" r="9"/>
+    <circle id="hand-left" cx="170" cy="236" r="9"/>
+    <path id="legs" d="M72 216 L80 370 M128 216 L120 370"/>
+    <path id="feet" d="M66 372 L86 372 M114 372 L134 372"/>
+    <circle id="ring" cx="170" cy="236" r="3"/>
+  </g>
+</svg>

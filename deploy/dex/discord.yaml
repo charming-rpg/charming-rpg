@@ -1,0 +1,30 @@
+# Dex's connector for Discord, off unless .env has DISCORD_CLIENT_ID. Then
+# scripts/setup.sh adds this to Dex's list of connectors. See Signing in with
+# Discord in docs/server/stack.md. Dex fills in the $ values from its environment.
+#
+# Discord speaks OAuth 2.0, not OpenID Connect, so this is Dex's generic
+# `oauth` connector, which asks Discord who the user is at /users/@me.
+  - type: oauth
+    id: discord
+    name: Discord
+    config:
+      clientID: $DISCORD_CLIENT_ID
+      clientSecret: $DISCORD_CLIENT_SECRET
+      redirectURI: https://dex.localhost:DEX_PORT/dex/callback
+      authorizationURL: https://discord.com/oauth2/authorize
+      tokenURL: https://discord.com/api/oauth2/token
+      userInfoURL: https://discord.com/api/users/@me
+      # `email` for the address, without which nobody is let in by
+      # CHARMING_OIDC_ALLOWED, nor made an operator or a GM by their email
+      scopes:
+        - identify
+        - email
+      # Discord's id, a snowflake, which never changes
+      userIDKey: id
+      claimMapping:
+        # The handle, which every account has; `global_name` may be null
+        userNameKey: username
+        preferredUsernameKey: username
+        emailKey: email
+        # Whether Discord has checked the email, as Charming needs
+        emailVerifiedKey: verified

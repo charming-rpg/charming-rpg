@@ -1,0 +1,19 @@
+# What the GM can do to anyone, through the game's own rules, e.g. a rock
+# falling on the whole cave (see Commands in docs/engine/gm.md)
+command "bonk" {
+  label = "Bonk"
+  for   = being
+
+  param "amount" {
+    type    = number
+    label   = "How much"
+    default = 1
+  }
+
+  message = "Bonk! ${self.name} hurt."
+
+  effect "bonk" {
+    target = self
+    amount = param.amount
+  }
+}

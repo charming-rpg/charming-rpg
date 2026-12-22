@@ -1,0 +1,96 @@
+# Overland: grounds for a region's map, of hexes miles across, seen from
+# high above, made by scripts/tile-art.py from art/prompts.json (see
+# content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "overland" {
+  label   = "Overland"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "grassland" {
+    label = "Grassland"
+    image = ["grassland.webp"]
+    span  = 4
+    turn  = true
+    color = "#9bb152"
+  }
+  ground "farmland" {
+    label = "Farmland"
+    image = ["farmland.webp", "farmland_2.webp"]
+    span  = 3
+    turn  = true
+    color = "#978f4a"
+  }
+  ground "trails" {
+    label = "Trails"
+    image = ["trails.webp"]
+    span  = 1
+    turn  = true
+    color = "#9aa64b"
+  }
+  ground "moorland" {
+    label = "Moorland"
+    image = ["moorland.webp"]
+    span  = 4
+    turn  = true
+    color = "#654538"
+  }
+  ground "hills" {
+    label = "Hills"
+    image = ["hills.webp", "hills_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#7b8935"
+  }
+  ground "mountains" {
+    label = "Mountains"
+    image = ["mountains.webp", "mountains_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#717272"
+  }
+  ground "fen" {
+    label = "Fen"
+    image = ["fen.webp", "fen_2.webp"]
+    span  = 3
+    turn  = true
+    color = "#4d5738"
+  }
+  ground "lake" {
+    label = "Lake"
+    image = ["lake.webp"]
+    span  = 4
+    turn  = true
+    color = "#013d61"
+  }
+  ground "woodland" {
+    label = "Woodland"
+    image = ["woodland.webp", "woodland_2.webp"]
+    span  = 3
+    turn  = true
+    color = "#1a4c17"
+  }
+  ground "pine_forest" {
+    label = "Pine forest"
+    image = ["pine_forest.webp", "pine_forest_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#172514"
+  }
+
+  ground "town" {
+    label = "Town"
+    image = ["town.webp"]
+    span  = 3
+    turn  = true
+    color = "#8b7754"
+  }
+  ground "river" {
+    label = "River"
+    image = ["river.webp"]
+    span  = 4
+    turn  = true
+    color = "#236077"
+  }
+
+  order = ["grassland", "farmland", "trails", "moorland", "hills", "mountains", "fen", "lake", "town", "river", "woodland", "pine_forest"]
+}

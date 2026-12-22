@@ -1,0 +1,20 @@
+# Halves Pip: Pip, who swings, for the layout test
+scenario "halves_pip" {
+  name               = "Halves Pip"
+  version            = "0.1.0"
+  system             = halves
+  min_system_version = "0.1.0"
+  players            = [pip]
+  gm                 = "manual"
+}
+
+entity "yard" {
+  type = place
+  name = "Yard"
+}
+
+entity "pip" {
+  type     = swinger
+  name     = "Pip"
+  location = yard
+}

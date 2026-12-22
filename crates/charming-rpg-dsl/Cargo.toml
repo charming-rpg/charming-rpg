@@ -1,0 +1,25 @@
+[package]
+name = "charming-rpg-dsl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Spans of loading and checking content, for a server to send on (see
+# Traces, logs and metrics in docs/server/api-server.md). Off in the browser's modules.
+trace = ["dep:tracing"]
+
+[dependencies]
+hcl-edit = "0.10"
+semver = "1"
+# A layer's files, hashed, so a world says which version of each it was made with
+sha2 = "0.10"
+serde = { version = "1", features = ["derive"] }
+# Reading definitions back, whose expressions nest deeper than its usual limit
+serde_json = { version = "1", features = ["unbounded_depth"] }
+tracing = { version = "0.1", default-features = false, features = ["std", "attributes"], optional = true }

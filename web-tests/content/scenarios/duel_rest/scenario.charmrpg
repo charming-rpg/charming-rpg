@@ -1,0 +1,40 @@
+# Duel Rest: the duel in the arena, whose GM is asked as a session starts
+# whether the party earned fame since last time, for the page's tests of
+# what a scenario asks as a session starts (see Session questions in docs/dsl/session-questions.md)
+
+scenario "duel_rest" {
+  name               = "Duel Rest"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+# Asked as each session starts, with the party ticked: nothing runs unasked
+session_question "glory" {
+  question = "Did the party earn fame since last time?"
+
+  answer "a_little" {
+    label   = "A little fame"
+    command = award_fame
+  }
+}

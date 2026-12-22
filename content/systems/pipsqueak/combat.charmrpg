@@ -1,0 +1,956 @@
+# Combat (SRD l.421-451, l.918-924, l.610-640): initiative is in system.charmrpg,
+# and what follows is in the order the SRD gives it: an attack, the damage it
+# does, the save which follows, critical damage, being tended, dying, morale and
+# the warband's scale.
+#
+# For the creatures (the creatures lane), the hooks are these:
+#
+# * `strike` is a creature's attack: `effect "strike" { target = ... die = 8 }`
+#   in the rule on `take_turn`. `die` is the die's sides, `attribute` the
+#   attribute it damages after HP (STR, or DEX or WIL), and `critical` the name
+#   of the creature's own critical damage, which "occurs instead of the standard
+#   critical damage effect" (l.942). Leave it out, and the standard one
+#   happens. It is the attack which names it, as an attack does the attribute.
+#   A mouse's attack, a creature's (creatures.charmrpg) and a warband's are all
+#   `strike`, so ghosts, armour, a magic sword's power and the critical damage
+#   save are one path for all
+# * `own_critical` is the event sent, to the one hurt, when `critical` is not
+#   empty, with `trigger.which` the name. A creature's rule hears it, e.g.
+#   `rule "web" { applies_to = being  on = own_critical  when = trigger.which ==
+#   "carried_away" ... }`, and reads who struck as `trigger.attacker`
+# * `morale_check` is the event which asks one to make a WIL save, flee or
+#   surrender (l.918-924), which the rules and the GM's Outmatched send
+
+# What armour prevents from each attack (l.431): a mouse's is what it wears, and
+# any other being has its own
+function "armour_of" {
+  param "who" {
+    type = being
+  }
+
+  value = is_a(param.who, entity_type.mouse) ? param.who.WORN_ARMOUR : param.who.ARMOUR
+}
+
+# The sides of the die an attack rolls (l.431-433): "When an attack is impaired,
+# such as when firing into cover, or fighting while grappled, roll d4 for damage
+# regardless of weapon. When an attack is enhanced by a gambit or vulnerable
+# opponent, roll d12". Pipsqueak's own reading, where both apply: they cancel,
+# and the weapon's die is rolled
+function "attack_sides" {
+  param "impaired" {
+    type = bool
+  }
+  param "enhanced" {
+    type = bool
+  }
+  param "die" {
+    type = number
+  }
+
+  value = param.impaired && !param.enhanced ? 4 : (param.enhanced && !param.impaired ? 12 : param.die)
+}
+
+# The weapons a mouse can strike with: in its paws, once each, not depleted
+# (l.253)
+function "weapons_in_paws" {
+  param "who" {
+    type = mouse
+  }
+
+  value = filter(in_paws(param.who), is_a(each, entity_type.weapon) && !each.DEPLETED)
+}
+
+# The die of a weapon, by how it is held (l.296-324): the one-paw die, or the
+# both-paws die when it is held so, or has no one-paw die. Bare paws do d4, which
+# the SRD leaves unsaid (an improvised weapon is d6, but it is something held)
+function "weapon_die" {
+  param "weapon" {
+    type = weapon
+  }
+
+  value = param.weapon.TWO_PAWS || param.weapon.DIE_ONE == 0 ? param.weapon.DIE_BOTH : param.weapon.DIE_ONE
+}
+
+function "mouse_die" {
+  param "who" {
+    type = mouse
+  }
+
+  value = length(weapons_in_paws(param.who)) == 0 ? 4 : max([for w in weapons_in_paws(param.who) : weapon_die(w)])
+}
+
+# Fighting with two weapons: "roll both dice and use the best result" (l.288)
+function "weapons_held" {
+  param "who" {
+    type = mouse
+  }
+
+  value = max(1, length(weapons_in_paws(param.who)))
+}
+
+# Whether `b` is a foe of `a`: the mice and their side (hirelings, warbands)
+# stand against the creatures, and the creatures against them
+function "is_foe" {
+  param "a" {
+    type = being
+  }
+  param "b" {
+    type = being
+  }
+
+  value = param.a.SIDE != param.b.SIDE
+}
+
+# Whether a mouse shoots: a ranged weapon in its paws (l.308-318)
+function "shoots" {
+  param "who" {
+    type = mouse
+  }
+
+  value = count(weapons_in_paws(param.who), each.RANGED) > 0
+}
+
+# What a being can reach in the place, where a cell is an inch: what is next to
+# it, and, if a mouse shoots, whatever it can see (the SRD gives no range, l.308-318).
+# One of them not placed on the map (or a place with none) has no distance, and
+# all in the place are within reach
+function "melee_reach" {
+  param "who" {
+    type = being
+  }
+  param "e" {
+    type = being
+  }
+
+  value = param.who.position == null || param.e.position == null || in_range(param.who, param.e, 1)
+}
+
+function "mouse_reach" {
+  param "who" {
+    type = mouse
+  }
+  param "e" {
+    type = being
+  }
+
+  value = melee_reach(param.who, param.e) || (shoots(param.who) && can_see(param.who, param.e))
+}
+
+# Who a mouse's attack or gambit can be made on: foes. Friends are for
+# `attack_friend` and `gambit_friend`, which a player's list folds away
+function "attack_targets" {
+  param "who" {
+    type = mouse
+  }
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.being) && each != param.who && !has_status(each, status.dead) && mouse_reach(param.who, each) && is_foe(param.who, each))
+}
+
+# Who a mouse can attack though it is not a foe: the party, or those who stand by
+function "friend_targets" {
+  param "who" {
+    type = mouse
+  }
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.being) && each != param.who && !has_status(each, status.dead) && mouse_reach(param.who, each) && !is_foe(param.who, each))
+}
+
+# Who a creature's attack can be made on: whoever is next to it, foes first
+function "creature_targets" {
+  param "who" {
+    type = being
+  }
+
+  value = sort_by(filter(contents(param.who.location), is_a(each, entity_type.being) && each != param.who && !has_status(each, status.dead) && melee_reach(param.who, each)), is_foe(param.who, each) ? 0 : 1)
+}
+
+# Attacks always hit (l.429-431): "Roll your weapon's die and do that much
+# damage to an opponent, minus their armour." The attacker is `self`. Damage
+# which armour stops is none, never less; and armour is used by being hit, so it
+# rolls for usage after the fight. A warband's attacks on what is not a warband
+# are enhanced, and what such a creature does to a warband is ignored (l.628),
+# "unless it is particularly destructive or large scale", which is the GM's
+# to say, with Deal damage
+procedure "strike" {
+  param "target" {
+    type = being
+  }
+  # The sides of the die, and how many are rolled, the best kept
+  param "die" {
+    type = number
+  }
+  param "count" {
+    type    = number
+    default = 1
+  }
+  # What damage goes to once HP is gone, and the name of the creature's own
+  # critical damage if it has one
+  param "attribute" {
+    type    = string
+    default = "STR"
+  }
+  param "critical" {
+    type    = string
+    default = ""
+  }
+
+  let {
+    impaired = has_status(self, status.grappled) || has_status(param.target, status.in_cover)
+    enhanced = has_status(param.target, status.vulnerable) || has_status(param.target, status.exposed) || has_status(self, status.next_attack_enhanced) || (self.SCALE == "warband" && param.target.SCALE != "warband")
+    sides    = attack_sides(let.impaired, let.enhanced, param.die)
+    ignored  = param.target.SCALE == "warband" && self.SCALE != "warband"
+    armour   = armour_of(param.target)
+  }
+
+  roll "damage" {
+    label   = "your damage"
+    dice    = param.count > 1 ? "2d${let.sides}kh1" : "1d${let.sides}"
+    against = param.target
+    tags    = [damage]
+  }
+
+  let {
+    dealt = let.ignored ? 0 : max(0, roll.damage.total - let.armour)
+  }
+
+  effect "damage" {
+    when      = let.dealt > 0 || !let.ignored
+    target    = param.target
+    amount    = let.dealt
+    attribute = param.attribute
+    critical  = param.critical
+    attacker  = self
+  }
+  # A wolf tooth's enhanced attack is made, once (l.2012)
+  effect "end_status" {
+    when   = has_status(self, status.next_attack_enhanced)
+    status = next_attack_enhanced
+    target = self
+  }
+  # Worn armour was hit, and rolls for usage after the fight
+  effect "set" {
+    when      = is_a(param.target, entity_type.mouse) && param.target.body_1 != null && is_a(param.target.body_1, entity_type.armour)
+    attribute = param.target.body_1.FOUGHT
+    value     = true
+  }
+  effect "set" {
+    when      = is_a(param.target, entity_type.mouse) && param.target.body_2 != null && is_a(param.target.body_2, entity_type.armour)
+    attribute = param.target.body_2.FOUGHT
+    value     = true
+  }
+  effect "end_status" {
+    when   = has_status(param.target, status.exposed)
+    status = exposed
+    target = param.target
+  }
+
+  result {
+    rolled = roll.damage.total
+    dealt  = let.dealt
+    sides  = let.sides
+    armour = let.armour
+  }
+}
+
+# The blow an attack is (l.427-433), shared by the attack on a foe and on a
+# friend: the damage, then what was used marked, to roll for after the fight
+# (l.255)
+procedure "blow" {
+  param "target" {
+    type = being
+  }
+
+  let {
+    sides = mouse_die(self)
+    count = weapons_held(self)
+  }
+
+  effect "strike" "hit" {
+    target = param.target
+    die    = let.sides
+    count  = let.count
+  }
+  effect "set" {
+    when      = self.main_paw != null && is_a(self.main_paw, entity_type.weapon)
+    attribute = self.main_paw.FOUGHT
+    value     = true
+  }
+  effect "set" {
+    when      = self.off_paw != null && self.off_paw != self.main_paw && is_a(self.off_paw, entity_type.weapon)
+    attribute = self.off_paw.FOUGHT
+    value     = true
+  }
+
+  result {
+    sides  = call.hit.sides
+    rolled = call.hit.rolled
+    armour = call.hit.armour
+    dealt  = call.hit.dealt
+  }
+}
+
+# A risky gambit (l.427, l.433), "like tripping or disarming an opponent": a
+# save, which the mouse's player makes against the attribute it uses, and which,
+# if it holds, leaves the target open to the next attack, which is enhanced.
+# Shared by the gambit against a foe and against a friend
+procedure "gambit_try" {
+  param "target" {
+    type = being
+  }
+  param "attribute" {
+    type = string
+  }
+
+  effect "save" "try" {
+    attribute = param.attribute
+  }
+  effect "status" {
+    when   = call.try.held
+    status = exposed
+    target = param.target
+  }
+
+  result {
+    said = call.try.said
+    held = call.try.held
+  }
+}
+
+# An attack (l.427-433): any who can act, against anything else in the place,
+# which is not yet dead
+action "attack" {
+  label = "Attack ${input.target.name}"
+  actor = mouse
+
+  input "target" {
+    label       = "Attack whom?"
+    options     = attack_targets(self)
+    option_note = is_foe(self, each) ? "" : "Not a foe"
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} hits ${input.target.name}: d${call.blow.sides} ${call.blow.rolled}, less ${call.blow.armour} for armour, ${call.blow.dealt} damage."
+
+  effect "blow" "blow" {
+    target = input.target
+  }
+}
+
+action "gambit" {
+  label = "Gambit against ${input.target.name}"
+  actor = mouse
+
+  input "target" {
+    label       = "Against whom?"
+    options     = attack_targets(self)
+    option_note = is_foe(self, each) ? "" : "Not a foe"
+  }
+  input "attribute" {
+    label   = "Which attribute?"
+    options = ["STR", "DEX", "WIL"]
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} tries a gambit on ${input.target.name}: ${call.try.said}. ${call.try.held ? "It works." : "It fails."}"
+
+  effect "gambit_try" "try" {
+    target    = input.target
+    attribute = input.attribute
+  }
+}
+
+# An attack on one who is not a foe, as a game of friends may have: the same blow,
+# listed after the rest and folded away from a fight, so a list does not open on it
+action "attack_friend" {
+  label        = "Attack ${input.target.name}"
+  actor        = mouse
+  housekeeping = true
+
+  input "target" {
+    label       = "Attack whom?"
+    options     = friend_targets(self)
+    option_note = "Not a foe"
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} hits ${input.target.name}: d${call.blow.sides} ${call.blow.rolled}, less ${call.blow.armour} for armour, ${call.blow.dealt} damage."
+
+  effect "blow" "blow" {
+    target = input.target
+  }
+}
+
+# A gambit against one who is not a foe, folded away as the attack on one is
+action "gambit_friend" {
+  label        = "Gambit against ${input.target.name}"
+  actor        = mouse
+  housekeeping = true
+
+  input "target" {
+    label       = "Against whom?"
+    options     = friend_targets(self)
+    option_note = "Not a foe"
+  }
+  input "attribute" {
+    label   = "Which attribute?"
+    options = ["STR", "DEX", "WIL"]
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} tries a gambit on ${input.target.name}: ${call.try.said}. ${call.try.held ? "It works." : "It fails."}"
+
+  effect "gambit_try" "try" {
+    target    = input.target
+    attribute = input.attribute
+  }
+}
+
+status "exposed" {
+  applies_to  = being
+  label       = "Exposed"
+  description = "A gambit worked: the next attack against it is enhanced, d12 damage."
+}
+
+# Damage (l.435-441): first to HP, then to an attribute. See combat.charmrpg's
+# `damage`, which every attack and consequence goes through. A `critical` is the
+# name of the attacker's own critical damage
+procedure "damage" {
+  param "target" {
+    type = being
+  }
+  param "amount" {
+    type = number
+  }
+  # The attribute damage goes to once HP is gone
+  param "attribute" {
+    type    = string
+    default = "STR"
+  }
+  param "critical" {
+    type    = string
+    default = ""
+  }
+  # Who struck, if anyone: the sword a mouse wields, and the creature's own
+  # critical damage, are asked of them (null where nothing did, such as a spell)
+  param "attacker" {
+    type    = being
+    default = null
+  }
+
+  let {
+    to_hp = min(param.target.HP, max(0, param.amount))
+    spill = max(0, param.amount) - min(param.target.HP, max(0, param.amount))
+  }
+
+  effect "change" {
+    when      = let.to_hp > 0
+    attribute = param.target.HP
+    by        = -let.to_hp
+  }
+  effect "change" {
+    when      = let.spill > 0 && param.attribute == "STR"
+    attribute = param.target.STR
+    by        = -let.spill
+  }
+  effect "change" {
+    when      = let.spill > 0 && param.attribute == "DEX"
+    attribute = param.target.DEX
+    by        = -let.spill
+  }
+  effect "change" {
+    when      = let.spill > 0 && param.attribute == "WIL"
+    attribute = param.target.WIL
+    by        = -let.spill
+  }
+  effect "emit" {
+    when   = let.spill > 0
+    event  = attribute_damaged
+    target = param.target
+    args {
+      attribute = param.attribute
+      amount    = let.spill
+      critical  = param.critical
+      attacker  = param.attacker
+    }
+  }
+}
+
+# Hit Protection gone, said to everyone who sees the mouse, as the strip on the
+# GM's screen says it: damage after this goes to STR (l.437-439), and no longer to
+# a protection which shrugs it off
+rule "hit_protection_gone" {
+  applies_to = mouse
+  becomes    = self.HP <= 0
+
+  message = "${self.name} has no HP left: damage now goes to STR."
+}
+
+# Damage reached an attribute, and the attribute is what the creature must
+# save against: "After taking STR damage, the creature must make a STR save"
+# (l.441), and the spider's example, DEX damage and a DEX save (l.944)
+event "attribute_damaged" {
+  param "attribute" {
+    type = string
+  }
+  param "amount" {
+    type = number
+  }
+  param "critical" {
+    type    = string
+    default = ""
+  }
+  param "attacker" {
+    type    = being
+    default = null
+  }
+  message = "${trigger.target.name} takes ${trigger.amount} damage to ${trigger.attribute}."
+}
+
+# The save after damage is a critical damage save (l.2001, l.2023): Wrought iron rolls it with
+# Advantage, the first curse with Disadvantage (treasure.charmrpg)
+roll_tag "critical_save" {
+  label = "Critical damage save"
+}
+
+procedure "critical_save" {
+  param "attribute" {
+    type = string
+  }
+
+  roll "save" {
+    label    = "your save"
+    dice     = edge_dice(this.flags)
+    tags     = [save, critical_save]
+    succeeds = this.total <= score(self, param.attribute)
+  }
+
+  result {
+    held  = roll.save.succeeded
+    total = roll.save.total
+    score = score(self, param.attribute)
+    said  = dice_said(roll.save.rolled, roll.save.natural)
+  }
+}
+
+# A creature which is still standing makes its save. If it succeeds, it can
+# still fight. If it fails, it takes critical damage (l.441). The save is made, never
+# declined: it is put to its player as a required reaction, who rolls it (or has it rolled,
+# or enters the dice they threw), and a creature nobody plays, or the GM's secret damage,
+# has it rolled by the rules. Each damage to an attribute is one save, whoever or whatever
+# dealt it
+reaction "critical_save" {
+  actor    = being
+  actor_is = "target"
+  on       = attribute_damaged
+  required = true
+  unable   = true
+  unplayed = true
+  when     = score(self, trigger.attribute) > 0
+
+  # The damage is told in the question, as a Prompt commits nothing: the hit is on the Timeline only
+  # once the save is rolled, and the score shown elsewhere is what it was
+  label = "${self.name} takes ${trigger.amount} damage to ${trigger.attribute}, leaving ${score(self, trigger.attribute)}: roll the ${trigger.attribute} save, ${score(self, trigger.attribute)} or less."
+
+  message = "${self.name} rolls the ${trigger.attribute} save: ${call.after.said}, needing ${call.after.score} or less. ${call.after.held ? "It holds." : "It fails."}"
+
+  effect "critical_save" "after" {
+    attribute = trigger.attribute
+  }
+  effect "critical_damage" {
+    when     = !call.after.held
+    target   = self
+    critical = trigger.critical
+    attacker = trigger.attacker
+  }
+}
+
+# Critical damage (l.443): an Injured Condition, and incapacitated until tended
+# to by an ally and a short rest, and dead if left untended for 6 Turns, which
+# the Tend action stops. A creature's own, named by the attack, "occurs instead
+# of the standard" (l.942): `own_critical` is sent and nothing else happens. A
+# warband is broken, and cannot act until rallied (l.634). The first time a
+# creature takes it, it makes a morale check (l.924)
+procedure "critical_damage" {
+  param "target" {
+    type = being
+  }
+  param "critical" {
+    type    = string
+    default = ""
+  }
+  param "attacker" {
+    type    = being
+    default = null
+  }
+
+  let {
+    standard = param.critical == "" && param.target.SCALE != "warband"
+  }
+
+  effect "give_condition" {
+    when      = let.standard
+    target    = param.target
+    condition = "injured"
+  }
+  effect "status" {
+    when   = let.standard
+    status = incapacitated
+    target = param.target
+  }
+  # 6 Turns, of 10 Rounds each
+  effect "schedule" {
+    when   = let.standard
+    event  = bleeds_out
+    target = param.target
+    after  = 60
+    key    = ["bleed", param.target]
+  }
+  effect "emit" {
+    when   = param.critical != ""
+    event  = own_critical
+    target = param.target
+    args {
+      which    = param.critical
+      attacker = param.attacker
+    }
+  }
+  # A magic sword's power, "as well as" the standard or the creature's own (l.2003-2015)
+  effect "emit" {
+    when   = is_a(param.attacker, entity_type.mouse)
+    event  = critical_dealt
+    target = param.target
+    args {
+      attacker = param.attacker
+    }
+  }
+  effect "status" {
+    when   = param.target.SCALE == "warband"
+    status = broken
+    target = param.target
+  }
+  # Only "in a battle with the mice" (l.918)
+  effect "emit" {
+    when   = !param.target.HURT_BAD && is_a(param.target, entity_type.creature) && in_encounter(param.target)
+    event  = morale_check
+    target = param.target
+  }
+  effect "set" {
+    attribute = param.target.HURT_BAD
+    value     = true
+  }
+}
+
+event "own_critical" {
+  param "which" {
+    type = string
+  }
+  param "attacker" {
+    type    = being
+    default = null
+  }
+  message = "${trigger.target.name} takes critical damage: ${trigger.which}."
+}
+
+# Untended for 6 Turns, an incapacitated creature dies (l.447): its STR goes to
+# nothing, and the rule below does the rest
+event "bleeds_out" {}
+
+rule "bleeds_out" {
+  applies_to = being
+  on         = bleeds_out
+  when       = has_status(self, status.incapacitated) && !self.TENDED && self.STR > 0
+
+  message = "${self.name} was not tended in time, and dies."
+
+  effect "set" {
+    attribute = self.STR
+    value     = 0
+  }
+}
+
+# Tending (l.443): an ally tends one who is incapacitated, and it will not die. The SRD gives no
+# range, and tending is done with the paws, so the ally must be next to the one tended, as a blow
+# is (`melee_reach`)
+# It stays incapacitated until a short rest (rests.charmrpg)
+action "tend" {
+  label = "Tend ${input.who.name}"
+  actor = mouse
+
+  input "who" {
+    label   = "Tend whom?"
+    options = filter(contents(self.location), is_a(each, entity_type.being) && each != self && has_status(each, status.incapacitated) && !each.TENDED && each.STR > 0 && melee_reach(self, each))
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} tends ${input.who.name}."
+
+  effect "set" {
+    attribute = input.who.TENDED
+    value     = true
+  }
+  effect "unschedule" {
+    key = ["bleed", input.who]
+  }
+}
+
+# What takes a creature out (l.449): STR 0 is dead, DEX 0 unable to move, WIL 0
+# reduced to insensibility
+rule "dead" {
+  applies_to = being
+  becomes    = self.STR <= 0
+
+  effect "status" {
+    status = dead
+    target = self
+  }
+  effect "unschedule" {
+    key = ["bleed", self]
+  }
+}
+rule "unable_to_move" {
+  applies_to = being
+  becomes    = self.DEX <= 0
+
+  effect "status" {
+    status = unable_to_move
+    target = self
+  }
+}
+rule "insensible" {
+  applies_to = being
+  becomes    = self.WIL <= 0
+
+  effect "status" {
+    status = insensible
+    target = self
+  }
+}
+
+# Morale (l.918-924): "Whenever an antagonist is in a battle with the mice and
+# reaches one of the following conditions, it must make a WIL save. On failure,
+# the creature must flee or surrender." The conditions: obviously outmatched at
+# the start of a battle (the GM's Outmatched), critical damage for the first time
+# (above), and seeing an ally flee or fall (below)
+event "morale_check" {}
+
+status "fleeing" {
+  applies_to  = being
+  label       = "Fleeing"
+  description = "Failed a morale check: it must flee or surrender."
+}
+
+rule "morale" {
+  applies_to = being
+  on         = morale_check
+  when       = self.STR > 0 && !has_status(self, status.fleeing)
+
+  effect "save" "check" {
+    attribute = "WIL"
+  }
+  effect "status" {
+    when   = !call.check.held
+    status = fleeing
+    target = self
+  }
+}
+
+# An ally falls (dead or incapacitated), and the creatures with it, in the
+# battle, who see it, check their morale (l.918: "in a battle with the mice"),
+# unless they have fallen themselves
+rule "ally_falls" {
+  applies_to = creature
+  becomes    = self.STR <= 0 || has_status(self, status.incapacitated)
+
+  effect "emit" {
+    when    = in_encounter(self)
+    event   = morale_check
+    targets = self.location == null ? [] : filter(contents(self.location), is_a(each, entity_type.creature) && each != self && each.STR > 0 && in_encounter(each) && !has_status(each, status.incapacitated))
+  }
+}
+
+# A warband (l.610-640): "At half STR, the warband must make a WIL save or be
+# routed." (Its critical damage breaks it, above, and at STR 0 it is dead.)
+rule "warband_wavers" {
+  applies_to = warband
+  becomes    = self.STR > 0 && self.STR * 2 <= self.MAX_STR
+
+  effect "save" "rout" {
+    attribute = "WIL"
+  }
+  effect "status" {
+    when   = !call.rout.held
+    status = routed
+    target = self
+  }
+}
+
+# The GM's own: an ambush, which puts those aware of it first (l.425), the
+# creatures obviously outmatched, damage the rules do not work out (a warband
+# hit by something destructive or large scale, l.628), and a rallied warband
+status "ambushing" {
+  applies_to  = being
+  label       = "Ambushing"
+  description = "Attacks unsuspecting foes, and goes first in the fight."
+  ends_on {
+    event = engine.encounter_ended
+  }
+}
+
+status "surprised" {
+  applies_to  = being
+  label       = "Surprised"
+  description = "Caught unawares: a creature which always goes first does not."
+  ends_on {
+    event = engine.encounter_ended
+  }
+}
+
+command "surprise" {
+  label = "Surprised"
+  for   = being
+  help  = "Caught unawares by an ambush. Run it before Start."
+
+  message = "${self.name} is surprised."
+
+  effect "status" {
+    status = surprised
+    target = self
+  }
+}
+
+command "ambush" {
+  label = "Ambush"
+  for   = being
+  help  = "Those who are ambushing, and any allies aware of the plan, go first when the fight starts. Run it before Start."
+
+  message = "${self.name} is ambushing."
+
+  effect "status" {
+    status = ambushing
+    target = self
+  }
+}
+
+command "outmatched" {
+  label = "Outmatched"
+  for   = being
+  help  = "Obviously outmatched at the start of a battle: it makes a morale check, a WIL save."
+
+  message = "${self.name} is obviously outmatched."
+
+  effect "emit" {
+    event  = morale_check
+    target = self
+  }
+}
+
+command "deal_damage" {
+  label = "Deal damage"
+  for   = being
+  help  = "Damage the rules do not work out, to HP and then the attribute, then its save and critical damage."
+
+  param "amount" {
+    type    = number
+    label   = "How much"
+    default = 1
+  }
+  param "attribute" {
+    type    = string
+    label   = "Damages"
+    options = ["STR", "DEX", "WIL"]
+    default = "STR"
+  }
+
+  message = "${self.name} takes ${param.amount} damage."
+
+  effect "damage" {
+    target    = self
+    amount    = param.amount
+    attribute = param.attribute
+  }
+}
+
+command "rally" {
+  label = "Rally"
+  for   = warband
+  help  = "A broken or routed warband acts again."
+
+  message = "${self.name} rallies."
+
+  effect "end_status" {
+    status = broken
+    target = self
+  }
+  effect "end_status" {
+    status = routed
+    target = self
+  }
+}
+
+# A strike by the GM's hand, with the die and the attribute the GM gives: for what
+# has no stat block (a warband, a hireling), or what the stat block does not say.
+# A creature's own attacks are `creature_attack` (creatures.charmrpg)
+command "gm_strike" {
+  label = "Strike..."
+  for   = being
+  fight = true
+  help  = "The one chosen strikes the Target: the die given, less the armour of the Target, to HP and then the attribute."
+  note  = any(contents(self.location), is_a(each, entity_type.being) && each != self && !has_status(each, status.dead) && is_foe(self, each)) ? "" : "no foe is in ${self.location.name}, so any Target is of its own side"
+
+  # The first foe, or none chosen where there is none, so a quick press never
+  # strikes one of its own side
+  param "target" {
+    type    = being
+    label   = "Target"
+    options = sort_by(filter(contents(self.location), is_a(each, entity_type.being) && each != self && !has_status(each, status.dead)), is_foe(self, each) ? 0 : 1)
+    default = first(filter(contents(self.location), is_a(each, entity_type.being) && each != self && !has_status(each, status.dead) && is_foe(self, each)))
+  }
+  param "die" {
+    type    = number
+    label   = "Die"
+    options = [4, 6, 8, 10, 12]
+    default = 6
+  }
+  param "attribute" {
+    type    = string
+    label   = "Damages"
+    options = ["STR", "DEX", "WIL"]
+    default = "STR"
+  }
+  param "critical" {
+    type    = string
+    label   = "Its own critical damage, if it has one"
+    default = ""
+  }
+
+  # The list is those in the place which are still standing, foes first; this
+  # holds the value the API is given to the same
+  require {
+    condition = param.target.location == self.location && param.target != self && !has_status(param.target, status.dead)
+    reason    = "${param.target.name} is not in the place with ${self.name}, or is already dead."
+  }
+
+  message = "${self.name} hits ${param.target.name}: d${call.hit.sides} ${call.hit.rolled}, less ${call.hit.armour} for armour, ${call.hit.dealt} damage."
+
+  effect "strike" "hit" {
+    target    = param.target
+    die       = param.die
+    attribute = param.attribute
+    critical  = param.critical
+  }
+}

@@ -1,0 +1,140 @@
+/* A sheet on paper (see Printing a sheet in docs/page/sheets-and-themes.md): `Sheet.print` draws
+ * every page of it in `#print-sheet`, which only paper shows, and the rest of
+ * the page is not printed. A sheet is the one the screen draws, so print and
+ * screen cannot disagree; what follows lays it out for a sheet of paper, A4 or
+ * US Letter, and takes out what cannot be pressed. */
+#print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #ffffff;
+  }
+
+  body > :not(#print-sheet) {
+    display: none !important;
+  }
+
+  #print-sheet {
+    display: block;
+    /* The paper is white, whatever scheme the screen was in */
+    color-scheme: light;
+    --paper: #ffffff;
+    --panel: #ffffff;
+    --ink: #1b1813;
+    --quiet: #5b5448;
+    --line: #b9b0a0;
+    --edge: #6f675a;
+    --accent: #8a3b12;
+    --error: #a3201a;
+    color: var(--ink);
+    background: #ffffff;
+    font-size: 10pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  #print-sheet * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  #print-sheet .sheet {
+    display: block;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  #print-sheet .sheet-title {
+    display: block;
+    margin: 0 0 0.4rem;
+    font-size: 1.6rem;
+  }
+
+  /* Each page of the sheet on a sheet of paper of its own */
+  #print-sheet .sheet-print-page {
+    display: block;
+    break-after: auto;
+  }
+
+  #print-sheet .sheet-print-page + .sheet-print-page {
+    break-before: page;
+  }
+
+  #print-sheet .sheet-print-page-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+    break-after: avoid;
+  }
+
+  #print-sheet .sheet-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  /* Whatever the screen's width, a column is no wider than the paper */
+  #print-sheet .sheet-column {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #print-sheet .sheet-group,
+  #print-sheet .sheet-stat,
+  #print-sheet .sheet-row,
+  #print-sheet .sheet-card,
+  #print-sheet .sheet-chips li,
+  #print-sheet .sheet-ability,
+  #print-sheet .sheet-entry,
+  #print-sheet .sheet-entry-about,
+  #print-sheet .sheet-track,
+  #print-sheet .sheet-key {
+    break-inside: avoid;
+  }
+
+  #print-sheet .sheet-group-head {
+    break-after: avoid;
+  }
+
+  #print-sheet .sheet-group {
+    /* The screen's clipped corners and shadows are not for paper */
+    box-shadow: none;
+  }
+
+  /* What a group shows in a scrolled box is all of it on paper */
+  #print-sheet .sheet-group-body {
+    max-height: none;
+    overflow: visible;
+  }
+
+  #print-sheet .sheet-list-table {
+    width: 100%;
+  }
+
+  #print-sheet .sheet-key {
+    margin-top: 0.75rem;
+  }
+
+  /* Nothing on paper can be pressed or typed into */
+  #print-sheet button,
+  #print-sheet input,
+  #print-sheet textarea,
+  #print-sheet .sheet-list-tools,
+  #print-sheet .sheet-compact,
+  #print-sheet .sheet-act {
+    display: none !important;
+  }
+
+  #print-sheet a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

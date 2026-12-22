@@ -1,0 +1,267 @@
+# What a character can do: wake up, go places, pick things up, hold and drop them, hit, throw, sneak up and wait
+
+action "wake_up" {
+  label = "Wake up"
+  actor = character
+  when  = !self.AWAKE
+
+  message = "${self.name} wake up. ${self.location.description}"
+
+  effect "set" {
+    attribute = self.AWAKE
+    value     = true
+  }
+}
+
+action "go_to" {
+  label = "Go to ${input.target.name}"
+  actor = character
+  when  = self.AWAKE
+
+  input "target" {
+    options = self.location.EXITS
+  }
+
+  message = "${self.name} go to ${input.target.name}. ${input.target.description}"
+
+  effect "move" {
+    entity = self
+    to     = input.target
+  }
+}
+
+action "pick_up" {
+  label = "Pick up ${input.target.name}"
+  actor = character
+  when  = self.AWAKE
+
+  input "target" {
+    select {
+      from = item
+      in   = self.location
+    }
+  }
+
+  message = "${self.name} pick up ${input.target.name}%{ if self.hand != null }. Hand full, so ${input.target.name} go in bag%{ endif }."
+
+  # An empty hand takes it; otherwise it goes into the inventory, and Hold
+  # swaps what is in hand
+  effect "move" {
+    when   = self.hand == null
+    entity = input.target
+    to     = self.hand
+  }
+  effect "move" {
+    when   = self.hand != null
+    entity = input.target
+    to     = self.inventory
+  }
+}
+
+action "hold" {
+  label = "Hold ${input.target.name}"
+  actor = character
+  when  = self.AWAKE
+
+  input "target" {
+    options = self.inventory
+  }
+
+  message = "${self.name} hold ${input.target.name}."
+
+  # Juggling what is in hand is free, so it does not let time pass
+  takes = 0
+
+  effect "move" {
+    when   = self.hand != null
+    entity = self.hand
+    to     = self.inventory
+  }
+  effect "move" {
+    entity = input.target
+    to     = self.hand
+  }
+}
+
+action "drop" {
+  label = "Drop ${input.target.name}"
+  actor = character
+  when  = self.AWAKE
+
+  input "target" {
+    options = contents(self)
+  }
+
+  message = "${self.name} drop ${input.target.name}."
+
+  takes = 0
+
+  effect "move" {
+    entity = input.target
+    to     = self.location
+  }
+}
+
+# The Rabbit starts "far" away, so it cannot be hit:
+# it has to be bonked with a thrown stone, or crept up on
+action "hit" {
+  label = "Hit ${input.target.name}${odds(call.hit, input.target)}"
+  actor = character
+  when  = self.AWAKE
+
+  input "target" {
+    select {
+      from  = creature
+      in    = self.location
+      where = !each.BONKED
+    }
+  }
+
+  require {
+    condition = contains(self.hand.TAGS, "weapon")
+    reason    = "Nothing to hit with in hand"
+  }
+  require {
+    condition = input.target.DISTANCE == "near"
+    reason    = "${input.target.name} too far to hit"
+  }
+
+  # Strong arms and a big stick both help, 10% for each point, as shown on
+  # the sheet; there is no Hit skill to improve
+  let {
+    strength = self.STR
+    weapon   = bonk_of(self.hand, "weapon")
+  }
+
+  effect "check" "hit" {
+    chance = (let.strength + let.weapon) * 10
+    target = input.target
+    tags   = [roll_tag.hit]
+  }
+
+  message = text.hit_result
+
+  effect "bonk" {
+    when   = call.hit.success
+    target = input.target
+    amount = self.HIT_BONK
+  }
+}
+
+action "throw" {
+  label = "Throw ${default(self.hand.name, "something")} at ${input.target.name}${odds(call.throw, input.target)}"
+  actor = character
+  when  = self.AWAKE
+
+  input "target" {
+    select {
+      from  = creature
+      in    = self.location
+      where = !each.BONKED
+    }
+  }
+
+  require {
+    condition = self.hand != null
+    reason    = "Nothing in hand to throw"
+  }
+  require {
+    condition = contains(self.hand.TAGS, "throwable")
+    reason    = "${self.hand.name} not good for throw"
+  }
+
+  # Each part of the chance is its own value, so the Timeline records them
+  # all
+  let {
+    item_mod   = default(self.hand.THROW_MOD, 0)
+    difficulty = input.target.DISTANCE == "far" ? -10 : 10
+    # A stone thrown from far away bonks half as hard, rounded up
+    bonk = input.target.DISTANCE == "far" ? ceil(self.THROW_BONK / 2) : self.THROW_BONK
+  }
+
+  effect "skill_check" "throw" {
+    skill    = self.THROW
+    modifier = let.item_mod + let.difficulty
+    target   = input.target
+    tags     = [roll_tag.throw]
+  }
+
+  message = text.throw_result
+
+  effect "bonk" {
+    when   = call.throw.success
+    target = input.target
+    amount = let.bonk
+  }
+  # A miss from far away brings the target closer to look; the check has
+  # already startled it
+  effect "set" {
+    when      = !call.throw.success && input.target.DISTANCE == "far"
+    attribute = input.target.DISTANCE
+    value     = "near"
+  }
+  effect "move" {
+    entity = self.hand
+    to     = self.location
+  }
+}
+
+action "sneak_up" {
+  label = "Sneak up on ${input.target.name}${odds(call.sneak, input.target)}"
+  actor = character
+  when  = self.AWAKE
+
+  input "target" {
+    select {
+      from  = creature
+      in    = self.location
+      where = each.DISTANCE == "far" && !each.BONKED
+    }
+  }
+
+  effect "skill_check" "sneak" {
+    skill  = self.SNEAK
+    target = input.target
+    tags   = [roll_tag.sneak]
+  }
+
+  message = text.sneak_result
+
+  effect "set" {
+    when      = call.sneak.success
+    attribute = input.target.DISTANCE
+    value     = "near"
+  }
+}
+
+# Does nothing but let a round pass, e.g. for a startled creature to calm
+# down
+action "wait" {
+  label = "Wait"
+  actor = character
+  when  = self.AWAKE
+
+  message = "${self.name} wait."
+}
+
+# Only on a map with positions, so no scenario without one lists it
+action "walk" {
+  label = "Walk"
+  actor = character
+  free  = true
+  takes = 0
+  when  = self.position != null && self.AWAKE
+
+  input "route" {
+    path {
+      limit = 8
+    }
+  }
+
+  message = "${self.name} walk."
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+  }
+}

@@ -1,0 +1,76 @@
+# What a card costs in Moxie, and the Course Credit it needs, by its rarity
+table "rarities" {
+  key  = "RARITY"
+  rows = [
+    { RARITY = "common", PRICE = 5, CREDIT = 0 },
+    { RARITY = "uncommon", PRICE = 8, CREDIT = 2 },
+    { RARITY = "rare", PRICE = 12, CREDIT = 5 },
+  ]
+
+  column "RARITY" {
+    type = string
+  }
+  column "PRICE" {
+    type = number
+  }
+  column "CREDIT" {
+    type = number
+  }
+}
+
+# The Course Credit a character needs for the skill after those they have,
+# by how many they have
+table "skill_credit" {
+  key  = "KNOWN"
+  rows = [
+    { KNOWN = "0", CREDIT = 0 },
+    { KNOWN = "1", CREDIT = 2 },
+    { KNOWN = "2+", CREDIT = 5 },
+  ]
+
+  column "KNOWN" {
+    type = range
+  }
+  column "CREDIT" {
+    type = number
+  }
+}
+
+# What a quest pays, by its size
+table "quests" {
+  key  = "SIZE"
+  rows = [
+    { SIZE = "small", CREDIT = 1, MOXIE = 4 },
+    { SIZE = "normal", CREDIT = 2, MOXIE = 6 },
+    { SIZE = "big", CREDIT = 3, MOXIE = 10 },
+  ]
+
+  column "SIZE" {
+    type = string
+  }
+  column "CREDIT" {
+    type = number
+  }
+  column "MOXIE" {
+    type = number
+  }
+}
+
+# The stunts a character starts with, by their In-Group's tag: leaning to it,
+# or an even mix for those with none
+table "starting_stunts" {
+  key  = "TAG"
+  rows = [
+    { TAG = "Physical", STUNTS = [sprint, sprint, leap, wall_run, shortcut, study, cram, improvise] },
+    { TAG = "Academic", STUNTS = [study, study, cram, cram, study, sprint, leap, improvise] },
+    { TAG = "Extracurricular", STUNTS = [improvise, improvise, power_chord, power_chord, improvise, sprint, leap, study] },
+    { TAG = "none", STUNTS = [sprint, leap, shortcut, study, cram, study, improvise, power_chord] },
+  ]
+
+  column "TAG" {
+    type = string
+  }
+  column "STUNTS" {
+    type = list(definition(stunt))
+  }
+}

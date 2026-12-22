@@ -1,0 +1,106 @@
+# The smallest game which makes a thing with values, names it in an entity's
+# attribute, rolls on a random table of text, and takes a held thing out of the
+# world, so what those store is in the layout test whatever other games' plays
+# reach (see crates/charming-rpg-storage/tests/layout.rs). It is only ever put in a
+# stack for testing (see scripts/test-web.sh).
+system "keeps" {
+  name        = "Keeps"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "A keeper who finds, names and loses a keepsake: a small game for the layout test."
+}
+
+entity_type "place" {
+  is_map = true
+}
+
+entity_type "keepsake" {
+  attribute "WORTH" {
+    type    = number
+    default = 0
+    label   = "Worth"
+  }
+}
+
+entity_type "keeper" {
+  attribute "FOUND" {
+    type    = number
+    default = 0
+    label   = "Found"
+  }
+
+  attribute "FAVOURITE" {
+    type    = keeper
+    default = null
+    label   = "Favourite"
+  }
+
+  container "pocket" {
+    holds = keepsake
+  }
+}
+
+definition "trinket" {
+  type = keepsake
+  name = "Trinket"
+}
+
+table "finds" {
+  rows = [
+    { ROLL = "1", WHERE = "under a stone", HOW = "by luck" },
+    { ROLL = "2", WHERE = "in the grass", HOW = "by looking" },
+  ]
+  key  = "ROLL"
+  dice = "1d2"
+  said = "${row.WHERE}"
+
+  column "ROLL" {
+    type = range
+  }
+  column "WHERE" {
+    type = string
+  }
+  column "HOW" {
+    type = string
+  }
+}
+
+action "find" {
+  label = "Find a keepsake"
+  actor = keeper
+
+  roll "where" {
+    table = table.finds
+  }
+
+  message = "${self.name} finds a keepsake ${roll.where.row.WHERE}."
+
+  effect "create" {
+    definition = definition.trinket
+    to         = self.pocket
+    values {
+      WORTH = self.FOUND + 1
+    }
+  }
+  effect "change" {
+    attribute = self.FOUND
+    by        = 1
+  }
+  effect "set" {
+    when      = self.FAVOURITE == null
+    attribute = self.FAVOURITE
+    value     = self
+  }
+}
+
+action "lose" {
+  label = "Lose a keepsake"
+  actor = keeper
+  when  = self.FAVOURITE != null && length(self.pocket) > 0
+
+  message = "${self.name} loses a keepsake."
+
+  effect "remove" {
+    entity = self.pocket[0]
+  }
+}

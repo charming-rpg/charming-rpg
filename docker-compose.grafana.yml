@@ -1,0 +1,89 @@
+# The Grafana stack beside Charming, on this computer: traces in Tempo, the
+# log in Loki and metrics in Prometheus, seen in Grafana, with Alloy taking
+# them from Charming (see Traces, logs and metrics in docs/server/api-server.md). Used beside
+# docker-compose.yml, and docker-compose.envoy.yml if it is used, by adding it
+# to COMPOSE_FILE in .env. Only Grafana's port is published, on this computer
+# only.
+services:
+  charming:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_METRIC_EXPORT_INTERVAL: "15000"
+      CHARMING_LOG_FORMAT: json
+    labels:
+      # Alloy reads the log of a container with this label alone, so the
+      # stacks the page's tests start beside it are left out
+      charming.logs: loki
+
+  alloy:
+    image: grafana/alloy:v1.20.1
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./deploy/grafana/config.alloy:/etc/alloy/config.alloy:ro
+      # To read Charming's log from Docker, which lets Alloy ask Docker
+      # anything: keep this stack to a computer of your own
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+
+  tempo:
+    image: grafana/tempo:3.0.0
+    command: ["-config.file=/etc/tempo.yaml"]
+    # Its files belong to the user it runs as
+    user: "0"
+    volumes:
+      - ./deploy/grafana/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+
+  loki:
+    image: grafana/loki:3.7.11
+    # The image's own configuration: one process, its files kept in a volume
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - loki-data:/loki
+
+  prometheus:
+    image: prom/prometheus:v3.15.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # Written to by Alloy, with Charming's metrics, and by Tempo, with
+      # each route's rate, errors and time, linked to traces by exemplars
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    volumes:
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.2.4
+    environment:
+      # On this computer only, with nobody to sign in: give it a password
+      # and turn these off before it is reachable from anywhere else
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3300}:3000"
+    depends_on:
+      - tempo
+      - loki
+      - prometheus
+
+volumes:
+  alloy-data:
+  tempo-data:
+  loki-data:
+  prometheus-data:
+  grafana-data:

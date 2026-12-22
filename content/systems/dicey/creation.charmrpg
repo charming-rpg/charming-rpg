@@ -1,0 +1,184 @@
+# What it costs to have an attribute at a rating: dearer towards the top
+table "rank_costs" {
+  key  = "RATING"
+  rows = [
+    { RATING = 1, COST = 0 },
+    { RATING = 2, COST = 1 },
+    { RATING = 3, COST = 2 },
+    { RATING = 4, COST = 3 },
+    { RATING = 5, COST = 5 },
+    { RATING = 6, COST = 7 },
+  ]
+
+  column "RATING" {
+    type = number
+  }
+  column "COST" {
+    type = number
+  }
+}
+
+# How a character is made (see Creation in docs/engine/characters.md). Budgets are worked out from what is
+# chosen, so changing an earlier choice has nothing to refund.
+choice_process "creation" {
+  label   = "Make a character"
+  creates = hero
+  sheet   = character_sheet
+
+  budget "attribute_points" {
+    label   = "Attribute points"
+    short   = "For your six attributes."
+    help    = "Must all be spent. Ranks 5 and 6 cost 2 each."
+    total   = 14
+    unspent = "must_spend"
+  }
+  budget "skill_points" {
+    label   = "Skill points"
+    short   = "For skills. Wits adds more."
+    help    = "2, plus 1 for each Wits. What is left is lost."
+    total   = 2 + self.WITS
+    unspent = "lost"
+  }
+  budget "coin" {
+    label   = "Coin"
+    short   = "For gear."
+    help    = "What is left carries over."
+    unit    = "coin"
+    units   = "coin"
+    total   = self.PURSE
+    unspent = "carried"
+  }
+
+  step "name" {
+    kind       = "text"
+    label      = "Name"
+    short      = "What is your character called?"
+    attribute  = self.name
+    max_length = 60
+  }
+
+  step "attributes" {
+    kind    = "assign"
+    revisit = "gm"
+    label   = "Attributes"
+    short   = "Rate each from 1 to 6."
+    help    = "The rating is added to Tests, and is how many d6 it gives a Pool. Ranks 5 and 6 cost 2 points each. All 14 points must be spent."
+    min     = 1
+    max     = 6
+    cost    = { attribute_points = table.rank_costs[this.value].COST }
+
+    option "BRAWN" {}
+    option "FINESSE" {}
+    option "GRIT" {}
+    option "WITS" {}
+    option "NERVE" {}
+    option "CHARM" {}
+  }
+
+  step "skills" {
+    kind    = "assign"
+    revisit = "gm"
+    label   = "Skills"
+    short   = "Each rank costs more than the last."
+    help    = "Ranks cost 1, 2, then 3 points. Points left here are lost."
+    min     = 0
+    max     = 3
+    cost    = { skill_points = skill_cost(this.value) }
+
+    option "FENCING" {
+      require {
+        condition = self.BRAWN >= 2 || self.FINESSE >= 2
+        reason    = "Needs Brawn or Finesse 2"
+      }
+    }
+    option "PROWLING" {
+      require {
+        condition = self.FINESSE >= 2
+        reason    = "Needs Finesse 2"
+      }
+    }
+    option "LORE" {
+      require {
+        condition = self.WITS >= 2
+        reason    = "Needs Wits 2"
+      }
+    }
+    option "HAGGLING" {
+      require {
+        condition = self.CHARM >= 3
+        reason    = "Needs Charm 3"
+      }
+    }
+    option "TUMBLING" {
+      require {
+        condition = self.FINESSE >= 3 && self.PROWLING >= 1
+        reason    = "Needs Finesse 3 and Prowling 1"
+      }
+    }
+  }
+
+  step "coin" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Coin"
+    short     = "What you start with."
+    help      = "It is rolled once, and is yours to spend on the next three steps. What you do not spend carries over."
+    dice      = "${self.CHARM + 2}d6"
+    attribute = self.PURSE
+    unit      = "coin"
+    because   = "Charm has changed since this was rolled"
+  }
+
+  step "weapon" {
+    kind    = "choose"
+    revisit = "never"
+    label   = "Weapon"
+    short   = "Choose one, or none."
+    help    = "A light weapon swings on Finesse, and anything else on Brawn."
+    from    = weapon
+    to      = self.weapon
+    cost    = { coin = price(this.option, self.HAGGLING) }
+
+    require {
+      condition = self.BRAWN >= this.option.NEEDS_BRAWN
+      reason    = "Needs Brawn ${this.option.NEEDS_BRAWN}"
+    }
+  }
+
+  step "armour" {
+    kind    = "choose"
+    revisit = "never"
+    label   = "Armour"
+    short   = "Choose one, or none."
+    help    = "Heavy armour is noisy, which is taken from Prowling."
+    from    = armour
+    to      = self.armour
+    cost    = { coin = price(this.option, self.HAGGLING) }
+
+    require {
+      condition = self.BRAWN >= this.option.NEEDS_BRAWN
+      reason    = "Needs Brawn ${this.option.NEEDS_BRAWN}"
+    }
+  }
+
+  step "trinket" {
+    kind    = "choose"
+    revisit = "never"
+    label   = "Trinket"
+    short   = "Choose one, or none."
+    from    = trinket
+    to      = self.trinket
+    cost    = { coin = price(this.option, self.HAGGLING) }
+  }
+
+  finish {
+    LIFE = self.STAMINA
+    COIN = this.left.coin
+  }
+
+  # Coin belongs to play once the character is made, so an edit leaves it
+  # alone (see Editing a character in play in docs/engine/characters.md)
+  on_edit {
+    COIN = "keep"
+  }
+}

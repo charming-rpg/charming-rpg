@@ -1,0 +1,279 @@
+/* A player's screen on a phone (see A phone in Playing in docs/page/playing.md): the
+   header is one row, and the actions are a sheet over the lower part of the
+   map, opened from a dock at the foot which is always in sight. */
+@media (max-width: 54rem) {
+  .play-root {
+    --dock: 3.8rem;
+  }
+
+  .bar-phone {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    padding: 0.35rem 0.6rem;
+    min-height: 3rem;
+  }
+
+  .bar-phone h1 {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bar-phone .bar-primary {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0.3rem;
+  }
+
+  .bar-phone button, .bar-menu > summary {
+    min-height: 40px;
+    padding-block: 0.2rem;
+  }
+
+  .bar-menu > summary {
+    display: flex;
+    align-items: center;
+    padding-inline: 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .bar-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .bar-menu[open] > summary {
+    background: var(--paper);
+  }
+
+  .bar-menu-card {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    border-bottom: 2px solid var(--accent);
+    background: var(--panel);
+    box-shadow: 0 0.5rem 0.75rem rgba(0, 0, 0, 0.25);
+  }
+
+  .bar-menu-card .where {
+    min-width: 0;
+  }
+
+  /* The dock: always in sight at the foot, under what waits (z-index 20) */
+  .turn-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 19;
+    display: flex;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    height: var(--dock);
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+    padding: 0.4rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
+    border-top: 2px solid var(--line);
+    background: var(--panel);
+    box-shadow: 0 -0.2rem 0.5rem rgba(0, 0, 0, 0.15);
+  }
+
+  .turn-dock.mine {
+    border-top-color: var(--accent);
+  }
+
+  /* A session's start or end, told over the page, is above the dock too, not
+     over the hit points and the Actions button (see Told of a session
+     starting in docs/page/playing.md) */
+  body:has(.turn-dock) .told {
+    bottom: calc(3.8rem + 0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* What waits is above the dock, so it covers the sheet and not the dock */
+  .play-root:has(.turn-dock) .notices {
+    bottom: var(--dock);
+  }
+
+  /* Over the sheet of actions, at most a few lines, scrolled, so the
+     player's own line and their first actions stay in sight */
+  .play-root:has(.actions-sheet.open) .notices {
+    max-height: max(4.5rem, min(9rem, calc(100dvh / 3 - var(--dock))));
+  }
+
+  /* The band sits over the page and does not make it longer, or a scroll
+     bar comes with it and narrows the map: the page has the dock's room
+     already, and the sheet scrolls by itself */
+  #app:has(.turn-dock):has(.notices > :not(:empty):not(.notices-more)) {
+    padding-bottom: 0;
+  }
+
+  /* Its words wrap within it, and Dismiss stays under them */
+  .notices .said {
+    overflow-wrap: anywhere;
+  }
+
+  .dock-state {
+    display: grid;
+    overflow: hidden;
+    white-space: nowrap;
+    flex: 1 1 8rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.85rem;
+  }
+
+  .dock-state > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dock-left {
+    color: var(--quiet);
+    font-size: 0.8rem;
+  }
+
+  /* The player's own line, in the dock's second row: their bars and marks,
+     hit points and what hurts them, as their sheet draws its line, without
+     its stats or its bars' pictures, and cut short, so the dock is as tall as
+     it was and the map keeps its room (the stats are on the sheet) */
+  .dock-own {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.8rem;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .dock-own .own-lines {
+    display: block;
+    margin: 0;
+  }
+
+  .dock-own .own-line {
+    display: block;
+  }
+
+  .dock-own .own-name,
+  .dock-own .own-line + .own-line,
+  .dock-own .sheet-form.form-line .sheet-stat,
+  .dock-own .sheet-form.form-line .sheet-meter {
+    display: none;
+  }
+
+  .dock-own .own-line .sheet-form.form-line {
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .dock-buttons {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .dock-buttons button {
+    min-height: 44px;
+    padding-inline: 0.9rem;
+  }
+
+  /* Each keeps its place and width, "Actions" or "Hide actions", and End
+     turn's place is kept at other times, so no button comes under a thumb
+     as a turn arrives */
+  .dock-buttons .dock-actions {
+    width: 8rem;
+    padding-inline: 0.4rem;
+  }
+
+  .dock-buttons .dock-end {
+    width: 6.5rem;
+    padding-inline: 0.4rem;
+  }
+
+  .dock-end-room {
+    visibility: hidden;
+  }
+
+  /* Room for the dock under the page */
+  .play-root {
+    padding-bottom: var(--dock);
+  }
+
+  /* The folded panels go away, the sheet of actions does not */
+  .play.with-map .map-side.folded {
+    display: contents;
+  }
+
+  .play.with-map .map-side.folded > :not(.actions-sheet) {
+    display: none;
+  }
+
+  .actions-sheet {
+    display: none;
+  }
+
+  /* Over the lower part of the map, which neither moves nor shrinks under
+     it, so what was under a finger stays under it */
+  .actions-sheet.open {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--dock);
+    z-index: 18;
+    display: block;
+    max-height: 40dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Room at its foot for the band of what waits, which covers it, as it
+       has a height (`--band`, set by `keepRoomForBand`), so the last action
+       can be scrolled clear of it, and the sheet itself, which the map is
+       framed above, is as it was */
+    padding-bottom: var(--band, 0px);
+    border-top: 2px solid var(--accent);
+    background: var(--panel);
+    box-shadow: 0 -0.3rem 0.6rem rgba(0, 0, 0, 0.2);
+  }
+
+  .actions-sheet > .panel-out {
+    display: none;
+  }
+
+  /* The player's own line stays at the top of the sheet as it scrolls */
+  .actions-sheet > .own-lines {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0.4rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  /* Zoom and Fit, lifted above the open sheet (`liftMapControls` in play.js) */
+  .map-view-buttons.lifted {
+    position: relative;
+    z-index: 19;
+    justify-self: end;
+    border-radius: 6px;
+    background: var(--panel);
+    box-shadow: 0 0 0.4rem rgba(0, 0, 0, 0.25);
+  }
+}

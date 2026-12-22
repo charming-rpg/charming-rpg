@@ -1,0 +1,94 @@
+# Two Bonk with a strange mushroom (see Swap and possession in docs/engine/seats.md): Uugh and Ugga wake up as
+# each other, and a moth lets Ugga fly for a while
+
+scenario "swap_bonk" {
+  name               = "Swap Bonk"
+  version            = "0.1.0"
+  system             = uugh
+  min_system_version = "0.1.0"
+  players            = [uugh, ugga]
+}
+
+action "eat_mushroom" {
+  label = "Eat the mushroom"
+  actor = character
+  when  = played_by(entity.uugh) == entity.uugh && played_by(entity.ugga) == entity.ugga
+
+  effect "play" {
+    seat  = entity.uugh
+    as    = entity.ugga
+    lasts = 3
+  }
+  effect "play" {
+    seat  = entity.ugga
+    as    = entity.uugh
+    lasts = 3
+  }
+}
+
+action "ride_moth" {
+  label = "Be the moth"
+  actor = character
+  when  = seat_playing(entity.moth) == null
+
+  effect "play" {
+    seat = self
+    as   = entity.moth
+  }
+}
+
+action "stop_being_moth" {
+  label = "Stop being the moth"
+  actor = character
+  when  = seat_playing(self) != null && self == entity.moth
+
+  effect "end_play" {
+    seat = self
+  }
+}
+
+entity "cave" {
+  type        = place
+  name        = "Cave"
+  description = "Dark. Smell of old fire. Odd mushroom in corner."
+  EXITS       = []
+}
+
+entity "uugh" {
+  type        = character
+  name        = "Uugh"
+  description = "Big. Hairy. Hungry."
+  location    = cave
+  STR         = 3
+  INT         = 1
+  BNK         = 2
+  LIF         = 5
+  THROW       = 40
+  SNEAK       = 30
+}
+
+entity "ugga" {
+  type        = character
+  name        = "Ugga"
+  description = "Small. Quick. Also hungry."
+  location    = cave
+  STR         = 2
+  INT         = 2
+  BNK         = 1
+  LIF         = 4
+  THROW       = 50
+  SNEAK       = 40
+}
+
+entity "moth" {
+  type        = character
+  name        = "Moth"
+  description = "Small. Dusty. Likes the light."
+  location    = cave
+  STR         = 1
+  INT         = 1
+  BNK         = 1
+  LIF         = 1
+  THROW       = 5
+  SNEAK       = 60
+}

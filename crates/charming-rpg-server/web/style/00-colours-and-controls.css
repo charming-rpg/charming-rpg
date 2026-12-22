@@ -1,0 +1,358 @@
+/* Each kind of block its own light colour, with dark text, in either
+   scheme: the graph's nodes and the workshop's blocks share them */
+:root {
+  --kind-attribute: #e4eed7;
+  --kind-derived: #d4e7d5;
+  --kind-event: #daebff;
+  --kind-action: #dcdff9;
+  --kind-command: #c6e1f0;
+  --kind-ask: #ebe1fa;
+  --kind-rule: #ffe0ce;
+  --kind-watcher: #fadbc0;
+  --kind-reaction: #fbcfc9;
+  --kind-procedure: #d2f1f0;
+  --kind-function: #cbe7ef;
+  --kind-definition: #e8e6e3;
+  --kind-status: #ffdbd6;
+  --kind-roll-modifier: #c8e4da;
+  --kind-roll-tag: #d4eaf9;
+  --kind-outcome: #cbdfcf;
+  --kind-encounter: #e8d3b1;
+  --kind-ink: #222222;
+  /* The same hues made strong, for blocks with white words on them, each
+     at least 4.6 to 1 against white */
+  --kind-rule-strong: #b15f37;
+  --kind-rule-edge: #8c4522;
+  --kind-attribute-strong: #697b49;
+  --kind-attribute-edge: #4e5d32;
+  --kind-status-strong: #be534e;
+  --kind-status-edge: #973a37;
+  --kind-event-strong: #5277a6;
+  --kind-event-edge: #3a5a83;
+  --kind-action-strong: #5d6298;
+  --kind-action-edge: #434775;
+  --kind-command-strong: #1a6482;
+  --kind-command-edge: #004762;
+  --kind-function-strong: #276f81;
+  --kind-function-edge: #0d5261;
+  --kind-procedure-strong: #338080;
+  --kind-procedure-edge: #1b6262;
+  --kind-encounter-strong: #774900;
+  --kind-encounter-edge: #573000;
+  --kind-definition-strong: #746e68;
+  --kind-definition-edge: #57524d;
+  --kind-watcher-strong: #985600;
+  --kind-watcher-edge: #753c00;
+  --kind-reaction-strong: #973f38;
+  --kind-reaction-edge: #722722;
+  --kind-ask-strong: #7c659b;
+  --kind-ask-edge: #5e4a78;
+  --kind-roll-modifier-strong: #236857;
+  --kind-roll-modifier-edge: #074b3c;
+  --kind-roll-tag-strong: #427495;
+  --kind-roll-tag-edge: #2b5773;
+  --kind-outcome-strong: #346240;
+  --kind-outcome-edge: #1d4529;
+  --kind-derived-strong: #46704b;
+  --kind-derived-edge: #2e5333;
+  --kind-map-strong: #25634b;
+  --kind-map-edge: #0c4632;
+  --kind-sheet-strong: #655f29;
+  --kind-sheet-edge: #494312;
+  --kind-system-strong: #5d5852;
+  --kind-system-edge: #423d38;
+  /* No node of the graph's: maps, sheets and the system, and who takes
+     part in an encounter, apart from it */
+  /* The eight colours an entity's block wears by its sort: the sheet the
+     game draws it by (see k-look in 17-blocks.css) */
+  --look-0-strong: #773d73;
+  --look-0-edge: #572554;
+  --look-1-strong: #a75c84;
+  --look-1-edge: #844366;
+  --look-2-strong: #8a5269;
+  --look-2-edge: #68394d;
+  --look-3-strong: #00606b;
+  --look-3-edge: #004751;
+  --look-4-strong: #936e11;
+  --look-4-edge: #725200;
+  --look-5-strong: #7a414e;
+  --look-5-edge: #592935;
+  --look-6-strong: #4a5900;
+  --look-6-edge: #313d00;
+  --look-7-strong: #1e845c;
+  --look-7-edge: #006543;
+  --kind-creature-strong: #435688;
+  --kind-creature-edge: #2b3b65;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: #f6f3ec;
+  --panel: #fffdf8;
+  --ink: #26221c;
+  --quiet: #6f675a;
+  --line: #d9d1c1;
+  /* A control's edge, 3 to 1 on its panel and its paper (WCAG 1.4.11); --line
+   * is for dividers, which need not be seen so */
+  --edge: #8a8173;
+  --accent: #8a3b12;
+  --on-accent: #fffdf8;
+  --waiting: #fbeec8;
+  --waiting-ink: #5c4300;
+  /* A note on the map, as a sticky note is */
+  --note-paper: #fff3a3;
+  --note-edge: #d8c25a;
+  --note-ink: #3a2f00;
+  --error: #a3201a;
+  --info: #205f74;
+  --map-ground: #ece5d3;
+  --map-grid: #c9bfa9;
+  --map-wall: #3f372b;
+  --map-back: #d5ccb9;
+  --map-reach: rgba(32, 95, 116, 0.22);
+  --map-pass: rgba(32, 95, 116, 0.1);
+  --map-choice: rgba(138, 59, 18, 0.16);
+  --map-land: #8c7a55;
+  --map-unseen: #16130f;
+  --map-remembered: rgba(22, 19, 15, 0.58);
+  --map-region: rgba(32, 95, 116, 0.2);
+  --map-area: rgba(138, 59, 18, 0.34);
+  --map-zone: #6b5a8c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #191714;
+    --panel: #23201b;
+    --ink: #ece6da;
+    --quiet: #a69c8b;
+    --line: #3d382f;
+    --edge: #756c5d;
+    --accent: #e39a63;
+    --on-accent: #23180f;
+    --waiting: #3b3013;
+    --waiting-ink: #f4dc9c;
+    --note-paper: #e6d77e;
+    --note-edge: #a8973f;
+    --note-ink: #231c00;
+    --error: #f08a80;
+    --info: #86c7dc;
+    --map-ground: #2c2822;
+    --map-grid: #453f35;
+    --map-wall: #d8cfbe;
+    --map-back: #141210;
+    --map-reach: rgba(134, 199, 220, 0.24);
+    --map-pass: rgba(134, 199, 220, 0.11);
+    --map-choice: rgba(227, 154, 99, 0.16);
+    --map-land: #8c7a55;
+    --map-unseen: #050403;
+    --map-remembered: rgba(5, 4, 3, 0.62);
+    --map-region: rgba(134, 199, 220, 0.2);
+    --map-area: rgba(227, 154, 99, 0.36);
+    --map-zone: #b3a2d6;
+    /* The blocks' saturated colours, darkened and muted to sit with the
+     * page, still white text on each at 4.5 to 1 or more */
+    --kind-rule-strong: #96654f;
+    --kind-rule-edge: #7b503c;
+    --kind-attribute-strong: #697457;
+    --kind-attribute-edge: #535d43;
+    --kind-status-strong: #9e5f5a;
+    --kind-status-edge: #824a46;
+    --kind-event-strong: #5c728e;
+    --kind-event-edge: #485b74;
+    --kind-action-strong: #606484;
+    --kind-action-edge: #4b4e6a;
+    --kind-command-strong: #406577;
+    --kind-command-edge: #2e4e5e;
+    --kind-function-strong: #476c76;
+    --kind-function-edge: #34555e;
+    --kind-procedure-strong: #507877;
+    --kind-procedure-edge: #3c6060;
+    --kind-encounter-strong: #6e5325;
+    --kind-encounter-edge: #553e14;
+    --kind-definition-strong: #6f6c68;
+    --kind-definition-edge: #585552;
+    --kind-watcher-strong: #855e3a;
+    --kind-watcher-edge: #6b4928;
+    --kind-reaction-strong: #85504a;
+    --kind-reaction-edge: #6a3c37;
+    --kind-ask-strong: #736787;
+    --kind-ask-edge: #5c516d;
+    --kind-roll-modifier-strong: #44685d;
+    --kind-roll-modifier-edge: #315147;
+    --kind-roll-tag-strong: #547084;
+    --kind-roll-tag-edge: #40596a;
+    --kind-outcome-strong: #49634e;
+    --kind-outcome-edge: #354c3a;
+    --kind-derived-strong: #556d56;
+    --kind-derived-edge: #405642;
+    --kind-map-strong: #426354;
+    --kind-map-edge: #2f4c3f;
+    --kind-sheet-strong: #646143;
+    --kind-sheet-edge: #4e4b30;
+    --kind-system-strong: #5f5c58;
+    --kind-system-edge: #494643;
+    --look-0-strong: #704d6d;
+    --look-0-edge: #573954;
+    --look-1-strong: #90637a;
+    --look-1-edge: #764e62;
+    --look-2-strong: #7d5b68;
+    --look-2-edge: #644652;
+    --look-3-strong: #1e6167;
+    --look-3-edge: #084a4f;
+    --look-4-strong: #836d42;
+    --look-4-edge: #6a5730;
+    --look-5-strong: #725056;
+    --look-5-edge: #5a3b41;
+    --look-6-strong: #535d31;
+    --look-6-edge: #3e4720;
+    --look-7-strong: #497a62;
+    --look-7-edge: #36624d;
+    --kind-creature-strong: #505c7a;
+    --kind-creature-edge: #3b4660;
+  }
+}
+
+/* Over the waiting colour, which is lighter than the panel in the dark, a
+ * control's edge is lighter too, to stay 3 to 1 on it */
+@media (prefers-color-scheme: dark) {
+  .waits, .stale, .told .told-note, .auto-gm, .wz-waiting, .wz-asking, .map-notice {
+    --edge: #928667;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.1rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  color: var(--quiet);
+  cursor: not-allowed;
+}
+
+button.main {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* A filled button which cannot be pressed yet, e.g. Create before a
+ * scenario is chosen, is not the heaviest thing on the page */
+button.main:disabled {
+  border-color: var(--line);
+  border-style: dashed;
+  background: transparent;
+  color: var(--quiet);
+}
+
+/* A button which says why it cannot be used when pressed, such as Next
+ * with a choice still to make, looks as a disabled one does. */
+button[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--quiet);
+  cursor: not-allowed;
+}
+
+button.main[aria-disabled="true"] {
+  border-color: var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+
+input, select {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+/* A tick box or a radio as wide as itself, beside its words */
+/* A placeholder in the quiet colour, AA on the paper, not the browser's
+ * paler grey (a review measured New file's at 4.16) */
+::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* A filled button is the accent itself, so its own ring would not show: it
+ * has the ink's, with a gap of the panel's between them. */
+button.main:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+/* A button which takes something away looks lighter than the one beside
+ * it: plain, in the error's colour, and outlined when pointed at. */
+button.remove {
+  border-color: transparent;
+  background: transparent;
+  color: var(--error);
+}
+
+button.remove:hover:not(:disabled) {
+  border-color: var(--error);
+}
+
+/* An element which draws itself, in a part drawn with Preact (see vdom.js) */
+.dom,
+.play-root {
+  display: contents;
+}
+
+.dom[hidden] {
+  display: none;
+}

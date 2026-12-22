@@ -1,0 +1,87 @@
+# How a character is made (see Creation in docs/engine/characters.md). It has no budgets, and what changes
+# with a calling is worked out, not written down: a Medic gets a step of their
+# own, and some moves are for one calling only.
+choice_process "creation" {
+  label   = "Join the crew"
+  creates = crew
+  sheet   = character_sheet
+
+  step "name" {
+    kind       = "text"
+    label      = "Name"
+    short      = "What does the harbour call you?"
+    attribute  = self.name
+    max_length = 60
+  }
+
+  step "calling" {
+    kind    = "choose"
+    revisit = "gm"
+    label   = "Calling"
+    short   = "Choose one."
+    help    = "Some moves are only for one calling."
+    from    = calling
+    to      = self.calling
+    min     = 1
+    max     = 1
+  }
+
+  step "stats" {
+    kind    = "assign"
+    revisit = "gm"
+    label   = "Stats"
+    short   = "Give each stat one of these values."
+    help    = "Choosing a value already given swaps the two."
+    min     = -1
+    max     = 2
+    values  = [2, 1, 0, -1]
+    format  = "signed"
+    # "Choose for me": a calling's best stat highest
+    suggest = (self.calling == null ? null : (is_a(self.calling, definition.medic) ? { HEART = 2, SENSE = 1, SALT = 0, SHADOW = -1 } : (
+        is_a(self.calling, definition.diver) ? { SALT = 2, SENSE = 1, HEART = 0, SHADOW = -1 } : { SHADOW = 2, SENSE = 1, SALT = 0, HEART = -1 })))
+
+    option "SALT" {}
+    option "SHADOW" {}
+    option "HEART" {}
+    option "SENSE" {}
+  }
+
+  step "kit" {
+    kind    = "choose"
+    revisit = "gm"
+    label   = "Field kit"
+    short   = "Medics only. Choose what you carry."
+    when    = is_a(self.calling, definition.medic)
+    from    = kit
+    to      = self.kit
+    min     = 1
+    max     = 1
+  }
+
+  step "moves" {
+    kind      = "choose"
+    revisit   = "gm"
+    label     = "Moves"
+    short     = "Choose 2."
+    from      = move
+    to        = self.moves
+    min       = 2
+    max       = 2
+    filter_by = this.option.GROUP
+
+    require {
+      condition = this.option.ONLY == null || this.option.ONLY == self.calling.definition
+      reason    = "Only for a ${this.option.ONLY}"
+    }
+  }
+
+  step "promise" {
+    kind       = "text"
+    revisit    = "gm"
+    label      = "A promise"
+    short      = "Something you swore to someone. You may leave this empty."
+    attribute  = self.PROMISE
+    max_length = 80
+    required   = false
+  }
+}

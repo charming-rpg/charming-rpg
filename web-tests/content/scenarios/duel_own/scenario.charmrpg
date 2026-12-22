@@ -1,0 +1,46 @@
+# Duel Own: two fighters of different level, for the page's test of a command's
+# choice which reads `self` (see Commands in docs/dsl/commands.md)
+
+scenario "duel_own" {
+  name               = "Duel Own"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+  LEVEL    = 3
+}
+
+# For the page's test of a choice which starts with nothing chosen: the first
+# fighter of a lower level, or none where there is none
+command "dare" {
+  label = "Dare"
+  for   = fighter
+
+  param "whom" {
+    type    = fighter
+    label   = "Whom"
+    options = filter(contents(self.location), is_a(each, entity_type.fighter) && each != self)
+    default = first(filter(contents(self.location), is_a(each, entity_type.fighter) && each.LEVEL < self.LEVEL))
+  }
+
+  message = "${self.name} dares ${param.whom.name}."
+}

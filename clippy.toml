@@ -1,0 +1,7 @@
+# Unordered collections make action lists, views, transcripts and replays
+# differ between runs. Use BTreeMap/BTreeSet, or an insertion-ordered map.
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "iteration order is random; use BTreeMap or an insertion-ordered map (see Ordering in docs/dsl/language-rules.md)" },
+    { path = "std::collections::HashSet", reason = "iteration order is random; use BTreeSet or an insertion-ordered set (see Ordering in docs/dsl/language-rules.md)" },
+]
+allow-unwrap-in-tests = true

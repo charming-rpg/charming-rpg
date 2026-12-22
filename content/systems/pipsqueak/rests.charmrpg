@@ -1,0 +1,431 @@
+# Rest and healing (SRD l.453-459): "There are three ways your mouse can rest and
+# recover."
+#
+# * Short rest: takes 1 Turn. d6+1 HP. Pipsqueak's own: it clears Frightened
+#   (conditions.charmrpg), and ends being incapacitated, if an ally has tended to
+#   it (l.443)
+# * Long rest: takes 1 Watch. A meal and some sleep restore all HP. If HP was
+#   already full, d6 to an attribute score, which the player chooses (l.458),
+#   Restore Attribute below. The meal is a ration, which is marked: with none,
+#   nothing is healed (PLAN.md, The SRD leaves to the GM, 7). It clears Exhausted
+#   and Drained, and is the Watch's rest which a day needs
+# * Full rest: takes a week, back in safety. Every attribute to its most, every
+#   Condition cleared (l.459). A week of food and board in a settlement costs
+#   20p
+#
+# Each is the GM's command for the party, and takes its time: the GM is asked for
+# it, and the rest is done as it ends, so a fight which breaks it off (Break off
+# the rest) withdraws both. A full rest is asked for at length, as docs/dsl/effects.md says
+# (`long = true`), and may be a week of Rounds in one answer
+
+event "rest_ends" {
+  param "kind" {
+    type = string
+  }
+}
+
+# How much of an attribute is lost
+function "deficit" {
+  param "who" {
+    type = being
+  }
+  param "attribute" {
+    type = string
+  }
+
+  value = switch(param.attribute, { STR = param.who.MAX_STR - param.who.STR, DEX = param.who.MAX_DEX - param.who.DEX, WIL = param.who.MAX_WIL - param.who.WIL }, 0)
+}
+
+# A short rest (l.455): d6+1 HP, which cannot go over the most
+procedure "short_rest" {
+  roll "heal" {
+    label = "the short rest"
+    dice  = "1d6"
+  }
+
+  effect "change" {
+    attribute = self.HP
+    by        = min(roll.heal.total + 1, self.MAX_HP - self.HP)
+  }
+  effect "clear_conditions" {
+    target = self
+    by     = "short rest"
+  }
+  effect "end_status" {
+    when   = self.TENDED
+    status = incapacitated
+    target = self
+  }
+
+  result {
+    healed = min(roll.heal.total + 1, self.MAX_HP - self.HP)
+  }
+}
+
+# A long rest (l.456-458): the ration is the meal. A creature, which has no pack
+# to keep one, is not asked for it
+function "fed" {
+  param "who" {
+    type = being
+  }
+
+  value = !is_a(param.who, entity_type.mouse) || length(rations_of(param.who)) > 0
+}
+
+procedure "long_rest" {
+  effect "change" {
+    when      = fed(self) && self.HP < self.MAX_HP
+    attribute = self.HP
+    by        = self.MAX_HP - self.HP
+  }
+  effect "clear_conditions" {
+    target = self
+    by     = "meal"
+    when   = fed(self)
+  }
+  effect "clear_conditions" {
+    target = self
+    by     = "long rest"
+  }
+}
+
+# A full rest (l.459): everything back
+procedure "full_rest" {
+  effect "change" {
+    when      = self.HP < self.MAX_HP
+    attribute = self.HP
+    by        = self.MAX_HP - self.HP
+  }
+  effect "change" {
+    when      = self.STR < self.MAX_STR
+    attribute = self.STR
+    by        = self.MAX_STR - self.STR
+  }
+  effect "change" {
+    when      = self.DEX < self.MAX_DEX
+    attribute = self.DEX
+    by        = self.MAX_DEX - self.DEX
+  }
+  effect "change" {
+    when      = self.WIL < self.MAX_WIL
+    attribute = self.WIL
+    by        = self.MAX_WIL - self.WIL
+  }
+  effect "clear_conditions" {
+    target = self
+    by     = "full rest"
+  }
+  effect "end_status" {
+    status = incapacitated
+    target = self
+  }
+}
+
+# What only a mouse has (first, so that it reads HP before the rest heals it): the ration marked as its meal, whether it ate and
+# slept, the d6 owed to an attribute when HP was already full, and a week's board
+# in a settlement, 20p, or what it has (Pipsqueak's own reading)
+rule "mouse_rested" {
+  applies_to = mouse
+  on         = rest_ends
+  when       = !has_status(self, status.dead)
+
+  let {
+    fed   = length(rations_of(self)) > 0
+    board = in_settlement(self) ? min(20, self.PIPS) : 0
+  }
+
+  effect "mark_usage" {
+    when = trigger.kind == "long" && let.fed
+    item = first(rations_of(self))
+    dots = 1
+  }
+  effect "set" {
+    when      = trigger.kind == "long" && let.fed && self.HP >= self.MAX_HP && needs_restoring(self) && !is_a(self, entity_type.hireling)
+    attribute = self.RESTORE_OWED
+    value     = true
+  }
+  effect "set" {
+    when      = (trigger.kind == "long" && let.fed) || trigger.kind == "full"
+    attribute = self.ATE
+    value     = true
+  }
+  effect "set" {
+    when      = trigger.kind == "long" || trigger.kind == "full"
+    attribute = self.RESTED
+    value     = true
+  }
+  effect "change" {
+    when      = trigger.kind == "full" && let.board > 0
+    attribute = self.PIPS
+    by        = -let.board
+  }
+}
+
+rule "rest_ended" {
+  applies_to = being
+  on         = rest_ends
+  when       = !has_status(self, status.dead)
+
+  effect "short_rest" {
+    when = trigger.kind == "short"
+  }
+  effect "long_rest" {
+    when = trigger.kind == "long"
+  }
+  effect "full_rest" {
+    when = trigger.kind == "full"
+  }
+}
+
+# The GM's commands, for the whole party at once. The key is the one rest of
+# each being, so that breaking it off withdraws the time asked for and the end
+command "short_rest" {
+  label    = "Short rest"
+  for      = being
+  party    = true
+  party_at = ["party", "time"]
+  help     = "Takes a Turn. d6+1 HP, and Frightened is cleared. One who was tended to is no longer incapacitated."
+
+  message = "${self.name} rests for a Turn."
+
+  effect "request_time" {
+    amount = 10
+    reason = "A short rest"
+    key    = ["rest", self]
+  }
+  effect "schedule" {
+    event  = rest_ends
+    target = self
+    after  = 10
+    key    = ["rest", self]
+    args {
+      kind = "short"
+    }
+  }
+  # Its hirelings rest as it does, as they sleep where it sleeps (l.249: a Condition is
+  # cleared by the rest it names; l.636: warbands "recover ... like individuals do, with
+  # Short, Long and Full rests"; the SRD says no more of a hireling's)
+  effect "schedule" {
+    for_each = commanding(self)
+    event    = rest_ends
+    target   = each
+    after    = 10
+    key      = ["rest", each]
+    args {
+      kind = "short"
+    }
+  }
+}
+
+command "long_rest" {
+  label    = "Long rest"
+  for      = being
+  party    = true
+  party_at = ["party", "time"]
+  help     = "Takes a Watch. A ration is the meal, and marked: with none, no HP is healed. All HP, or, if it was full, d6 to an attribute the player chooses. Clears Exhausted and Drained."
+
+  message = "${self.name} rests for a Watch."
+
+  effect "request_time" {
+    amount = 360
+    long   = true
+    reason = "A long rest"
+    key    = ["rest", self]
+  }
+  effect "schedule" {
+    event  = rest_ends
+    target = self
+    after  = 360
+    key    = ["rest", self]
+    args {
+      kind = "long"
+    }
+  }
+  # Its hirelings rest as it does, as they sleep where it sleeps (l.249: a Condition is
+  # cleared by the rest it names; l.636: warbands "recover ... like individuals do, with
+  # Short, Long and Full rests"; the SRD says no more of a hireling's)
+  effect "schedule" {
+    for_each = commanding(self)
+    event    = rest_ends
+    target   = each
+    after    = 360
+    key      = ["rest", each]
+    args {
+      kind = "long"
+    }
+  }
+}
+
+command "full_rest" {
+  label    = "Full rest"
+  for      = being
+  party    = true
+  party_at = ["party", "time"]
+  help     = "Takes a week, back in safety. Every attribute to its most, every Condition cleared. In a settlement it costs 20p."
+
+  message = "${self.name} rests for a week."
+
+  effect "request_time" {
+    amount = 10080
+    long   = true
+    reason = "A full rest"
+    key    = ["rest", self]
+  }
+  effect "schedule" {
+    event  = rest_ends
+    target = self
+    after  = 10080
+    key    = ["rest", self]
+    args {
+      kind = "full"
+    }
+  }
+  # Its hirelings rest as it does, as they sleep where it sleeps (l.249: a Condition is
+  # cleared by the rest it names; l.636: warbands "recover ... like individuals do, with
+  # Short, Long and Full rests"; the SRD says no more of a hireling's)
+  effect "schedule" {
+    for_each = commanding(self)
+    event    = rest_ends
+    target   = each
+    after    = 10080
+    key      = ["rest", each]
+    args {
+      kind = "full"
+    }
+  }
+}
+
+command "break_off_rest" {
+  label = "Break off the rest"
+  for   = being
+  help  = "A fight or a noise ends a rest unfinished: the time asked for is withdrawn, and nothing is healed."
+
+  message = "${self.name}'s rest is broken off."
+
+  effect "unschedule" {
+    key = ["rest", self]
+  }
+  effect "unschedule" {
+    for_each = commanding(self)
+    key      = ["rest", each]
+  }
+}
+
+# A long rest with HP already full restores d6 to an attribute score (l.458). The score is the
+# player's to choose, the most hurt first. The rest's end asks each mouse which it is, as a Prompt,
+# and the action is what is left if the player puts it off. It is owed only where something is
+# down, and is offered only while it is (`needs_restoring`)
+function "needs_restoring" {
+  param "who" {
+    type = being
+  }
+
+  value = param.who.STR < param.who.MAX_STR || param.who.DEX < param.who.MAX_DEX || param.who.WIL < param.who.MAX_WIL
+}
+
+procedure "restore_d6" {
+  param "attribute" {
+    type = string
+  }
+
+  roll "restore" {
+    label = "the restoring"
+    dice  = "1d6"
+  }
+
+  let {
+    back = min(roll.restore.total, deficit(self, param.attribute))
+  }
+
+  effect "change" {
+    when      = param.attribute == "STR"
+    attribute = self.STR
+    by        = let.back
+  }
+  effect "change" {
+    when      = param.attribute == "DEX"
+    attribute = self.DEX
+    by        = let.back
+  }
+  effect "change" {
+    when      = param.attribute == "WIL"
+    attribute = self.WIL
+    by        = let.back
+  }
+  effect "set" {
+    attribute = self.RESTORE_OWED
+    value     = false
+  }
+
+  result {
+    rolled = roll.restore.total
+    back   = let.back
+  }
+}
+
+reaction "rest_restores" {
+  actor    = mouse
+  actor_is = "target"
+  on       = rest_ends
+  # The rest's own d6, not an act: an insensible mouse takes it too, which is how WIL comes back
+  unable = true
+  # A mouse no seat plays takes the most hurt, as the first option is
+  unplayed = true
+  when     = trigger.kind == "long" && self.RESTORE_OWED && !has_status(self, status.dead)
+
+  label = "${self.name}: roll a d6 to restore a score. No keeps the d6 for later, in Actions."
+
+  input "attribute" {
+    label        = "Restore which score?"
+    options      = sort_by(filter(["STR", "DEX", "WIL"], deficit(self, each) > 0), -deficit(self, each))
+    option_label = "${each}, ${deficit(self, each)} down"
+  }
+
+  message = "${self.name} chooses ${input.attribute}."
+
+  effect "restore_d6" {
+    attribute = input.attribute
+  }
+}
+
+# What is left if the player did not answer the rest's question, or the GM wants it by hand. Its
+# label names the score, as the list is made for each score down
+action "restore_attribute" {
+  label = "Restore ${input.attribute} by the rest's d6"
+  actor = mouse
+  # The rest's own d6, not an act: an insensible mouse takes it too, which is how
+  # WIL comes back (l.458), but a dead one does not
+  unable = true
+  when   = self.RESTORE_OWED && needs_restoring(self) && !has_status(self, status.dead)
+
+  input "attribute" {
+    label        = "Restore which score?"
+    options      = sort_by(filter(["STR", "DEX", "WIL"], deficit(self, each) > 0), -deficit(self, each))
+    option_label = "${each}, ${deficit(self, each)} down"
+  }
+
+  message = "${self.name} restores ${call.back.back} to ${input.attribute} (a d6: ${call.back.rolled})."
+
+  effect "restore_d6" "back" {
+    attribute = input.attribute
+  }
+}
+
+# What the GM is asked as a session starts (l.453-459)
+session_question "rested" {
+  question     = "Did the party rest since last time?"
+  from_session = 2
+
+  answer "long" {
+    label   = "Long rest"
+    command = long_rest
+  }
+  answer "short" {
+    label   = "Short rest"
+    command = short_rest
+  }
+  answer "full" {
+    label   = "Full rest"
+    command = full_rest
+  }
+}

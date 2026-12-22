@@ -1,0 +1,1 @@
+This page says what the Charming software does. Charming is free software, given as it is, with no warranty (see its MIT licence). Whoever runs this server is responsible for running it, and for any words of their own on this page, which are marked as theirs.

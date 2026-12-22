@@ -1,0 +1,307 @@
+# Blows, boons and rests
+
+roll_tag "attack" {
+  label = "Attack"
+}
+roll_flag "advantage" {
+  label = "Advantage"
+}
+
+recovery "night" {
+  label      = "A night's rest"
+  applies_to = hero
+}
+
+event "struck" {}
+
+action "strike" {
+  label     = "Strike ${input.target.name}"
+  actor     = hero
+  announces = true
+
+  input "target" {
+    select {
+      from = foe
+      in   = self.location
+    }
+  }
+
+  costs {
+    STAMINA = let.price
+  }
+  instead "desperate" {
+    GRIT = 1
+  }
+
+  let {
+    price = 1
+  }
+
+  roll "hit" {
+    dice     = "1d20"
+    tags     = [attack]
+    succeeds = this.total >= 8
+  }
+
+  message = "${self.name} strikes ${input.target.name}: ${roll.hit.total}."
+
+  effect "change" {
+    when      = roll.hit.succeeded
+    attribute = input.target.LIFE
+    by        = -1
+  }
+}
+
+status "dazed" {
+  applies_to = hero
+  label      = "Dazed"
+
+  param "depth" {
+    type    = number
+    default = 1
+  }
+}
+
+status "pinned" {
+  applies_to = hero
+  label      = "Pinned"
+  counts_as  = [dazed]
+  refuses    = [dazed]
+  repeat     = "stack"
+  max        = 3
+
+  require {
+    condition = source == null || source != self
+    reason    = "${self.name} cannot pin themselves."
+  }
+
+  final {
+    REACH = 0
+  }
+
+  rule "squeeze" {
+    on = each_turn
+    of = source
+
+    effect "change" {
+      values {
+        LIFE = -1
+      }
+    }
+  }
+}
+
+# Another spend, which the action it changes pays besides its own
+action_modifier "heavy_blow" {
+  label   = "Heavy blow"
+  actor   = hero
+  ability = definition.spark_a
+  group   = "Blows"
+  fits    = true
+  when    = self.GRIT > 0
+  message = " Heavily."
+
+  costs {
+    STAMINA = 1
+  }
+  effect "change" {
+    attribute = self.GRIT
+    by        = 0
+  }
+}
+
+# Chooses several foes, and walks a route
+action "scatter" {
+  label = "Scatter"
+  actor = hero
+
+  input "foes" {
+    options = filter(contents(self.location), is_a(each, entity_type.foe))
+    count   = 1
+    repeat  = true
+  }
+
+  input "route" {
+    path {
+      limit  = self.REACH
+      cost   = each.distance
+      counts = "time"
+    }
+  }
+
+  message = "${self.name} scatters ${length(input.foes)}."
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+    forced = true
+  }
+}
+
+# Asks the GM may make of the heroes, with what is worked out of the answers
+ask "nerve" {
+  label    = "Nerve"
+  for      = hero
+  question = "Hold your nerve?"
+
+  roll "try" {
+    dice     = "1d20"
+    succeeds = this.total >= 10
+  }
+
+  result {
+    held = roll.try.succeeded
+  }
+
+  together {
+    let {
+      steady = count(answers, each.held)
+    }
+    message = "${let.steady} held."
+  }
+}
+
+# A hero holds an action to take when another is hurt
+ready "ally_hurt" {
+  label = "When a friend is hurt"
+  actor = hero
+  on    = hurt
+  when  = trigger.target != self
+
+  costs {
+    STAMINA = 1
+  }
+}
+
+event "hurt" {}
+
+# A rule's roll with a term which tags itself, called by an action
+procedure "wound" {
+  param "kind" {
+    type = string
+  }
+  param "target" {}
+
+  roll "blow" {
+    against = param.target
+    term "force" {
+      dice = "1d4"
+      tags = [roll_tag_named(param.kind)]
+    }
+    term "plain" {
+      dice = 1
+    }
+  }
+
+  result {
+    total = roll.blow.total
+  }
+}
+
+action "hurt_foe" {
+  label = "Hurt ${input.target.name}"
+  actor = hero
+
+  input "target" {
+    select {
+      from = foe
+      in   = self.location
+    }
+  }
+
+  effect "wound" "hit" {
+    kind   = "attack"
+    target = input.target
+  }
+
+  effect "change" {
+    attribute = input.target.LIFE
+    by        = -(call.hit.total % 3)
+  }
+  effect "emit" {
+    event  = hurt
+    target = input.target
+  }
+}
+
+# Whoever has it takes the most from healing
+status "mended" {
+  applies_to = hero
+  label      = "Mended"
+
+  roll_modifier {
+    holder   = "rolled_against"
+    rolls    = [heal]
+    maximise = true
+  }
+}
+
+# Sleeps a night: takes a boon, counts the tally and gets back what a night gives
+action "sleep" {
+  label   = "Sleep"
+  actor   = hero
+  message = "${self.name} sleeps.${for_gm(" The GM may say what they dream.")}"
+
+  effect "set" {
+    attribute = self.TALLY
+    value     = [self.LEVEL, 2, 3]
+  }
+  effect "set" {
+    attribute = self.BOONS
+    value     = [status.dazed]
+  }
+  effect "recover" {
+    recovery = night
+  }
+}
+
+# Ends by itself: after a while, or once it has counted in a roll
+status "rattled" {
+  applies_to = being
+  label      = "Rattled"
+
+  stores {
+    NOTE = null
+  }
+}
+
+status "ward" {
+  applies_to = being
+  label      = "Ward"
+  charges    = 1
+
+  roll_modifier {
+    rolls = [attack]
+    add   = 1
+  }
+}
+
+status "wary" {
+  applies_to = being
+  label      = "Wary"
+}
+
+action "steady" {
+  label = "Steady yourself"
+  actor = hero
+
+  effect "status" {
+    when   = !has_status(self, status.rattled)
+    status = rattled
+    target = self
+  }
+  effect "status" {
+    when   = !has_status(self, status.ward)
+    status = ward
+    target = self
+  }
+  effect "status" {
+    status = wary
+    target = self
+    lasts  = 1
+  }
+  effect "emit" {
+    event  = each_turn
+    target = self
+  }
+}

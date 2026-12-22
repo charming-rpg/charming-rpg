@@ -1,0 +1,61 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "canopy": {
+      "subject": "Forest canopy seen from far above: about five large round tree crowns across the picture, each crown 20 feet wide, deep green leaves, dark shadowed gaps between the crowns",
+      "seeds": [
+        401,
+        402,
+        403,
+        404
+      ],
+      "keep": [
+        403,
+        402
+      ]
+    },
+    "leaf_litter": {
+      "subject": "Forest floor of fallen leaves in muted browns, ochre and dull olive green, with twigs and patches of dark soil, natural muted autumn colours, not bright orange",
+      "seeds": [
+        421,
+        422,
+        423,
+        424
+      ],
+      "keep": [
+        423
+      ]
+    },
+    "ferns": {
+      "subject": "Dense green ferns and low undergrowth covering a forest floor, about thirty fern fronds across the picture",
+      "seeds": [
+        407,
+        408
+      ],
+      "keep": [
+        407
+      ]
+    },
+    "moss": {
+      "subject": "Thick soft green moss with small grey stones and thin roots showing through",
+      "seeds": [
+        409,
+        410
+      ],
+      "keep": [
+        409
+      ]
+    },
+    "pine_needles": {
+      "subject": "Forest floor carpeted with brown pine needles and a few small pine cones",
+      "seeds": [
+        411,
+        412
+      ],
+      "keep": [
+        412
+      ]
+    }
+  }
+}

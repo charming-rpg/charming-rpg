@@ -1,0 +1,655 @@
+/* The first screen, signed in or not, is over the picture, and wears the look
+ * of the parchment theme (content/themes/parchment): paper, ink and gold,
+ * cut-corner panels, and a book face for headings. The picture is not changed
+ * by either colour scheme. */
+
+.start {
+  --paper: #f3ead6;
+  --panel: #fbf5e6;
+  --ink: #2b2116;
+  --quiet: #74634a;
+  --line: #cdb88e;
+  --edge: #8c7a58;
+  --accent: #8a2f1b;
+  --on-accent: #fbf5e6;
+  --gold: #a57d2c;
+  --book: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --cut: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  color: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  .start {
+    --paper: #1d1913;
+    --panel: #27211a;
+    --ink: #efe4cc;
+    --quiet: #b3a283;
+    --line: #5a4b33;
+    --edge: #7f6f55;
+    --accent: #e08a62;
+    --on-accent: #1d1913;
+    --gold: #d7b061;
+  }
+}
+
+.start::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #2c3b47 url("backdrop.webp") 50% 62% / cover no-repeat;
+}
+
+.start h1, .start h2, .start h3, .start summary {
+  font-family: var(--book);
+}
+
+.start h2 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+
+.start h2::before, .start h2::after {
+  content: "◆";
+  content: "◆" / "";
+  margin-inline: 0.4rem;
+  color: var(--gold);
+  font-size: 0.6rem;
+  vertical-align: middle;
+}
+
+.start h2::before {
+  margin-left: 0;
+}
+
+/* A game system's shelf, or the drafts. */
+.start h3 {
+  margin: 0.25rem 0 0.5rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--quiet);
+  font-size: 1.05rem;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+/* Signed in there is more to see. The characters take the wide column, and
+ * the worlds, joining one and making one are beside them. On a phone they
+ * stack, worlds first. */
+.start-wide {
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  align-items: start;
+  max-width: 72rem;
+}
+
+.start-wide > h1 {
+  grid-area: 1 / 1;
+  align-self: center;
+  color: #fbf5e6;
+  font-size: 2.25rem;
+  font-weight: 600;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 65%);
+}
+
+.start-wide > .who {
+  grid-area: 1 / 2;
+  justify-self: end;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  clip-path: var(--cut);
+}
+
+/* What the user asked of the operator, on a line of its own under the buttons */
+.who > .removal-status:not(:empty) {
+  flex: 1 0 100%;
+  font-size: 0.9rem;
+}
+
+/* Each button on one line, so they stay one height, and the row wraps
+   instead: in the narrow column, Operator functions and Sign out each
+   broke in two beside Help */
+.start-wide > .who > button {
+  white-space: nowrap;
+}
+
+.start-wide > .said {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.start-wide > .characters {
+  grid-column: 1;
+}
+
+.start-side {
+  display: grid;
+  grid-column: 2;
+  gap: 1rem;
+}
+
+@media (max-width: 52rem) {
+  .start-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .start-wide > h1, .start-wide > .who, .start-wide > .said,
+  .start-wide > .characters {
+    grid-area: auto;
+  }
+
+  /* Sign out is last in the page, for the Tab order, and first by sight */
+  .start-wide > h1 {
+    order: -2;
+  }
+
+  .start-wide > .who {
+    order: -1;
+    justify-self: stretch;
+  }
+
+  .start-side {
+    display: contents;
+  }
+
+  .start-side > .worlds {
+    order: 1;
+  }
+
+  .start-wide > .characters {
+    order: 2;
+  }
+
+  .start-side > .join {
+    order: 3;
+  }
+
+  .start-side > .new-world {
+    order: 4;
+  }
+}
+
+/* A GM's first screen: what they come for in the wide column, their worlds,
+ * their characters, then the Workshop, and their pictures and sounds beside
+ * them, the page wider on a wide screen, so more cards fit in a row. */
+.start-gm {
+  grid-template-columns: minmax(17rem, 26rem) minmax(0, 1fr);
+  max-width: 140rem;
+}
+
+/* The header keeps its sides: the name on the left, who is signed in on the right */
+.start-gm > h1 {
+  grid-area: 1 / 1 / 2 / 3;
+}
+
+.start-gm > .who {
+  grid-area: 1 / 2;
+}
+
+.start-main {
+  display: grid;
+  grid-column: 2;
+  gap: 1rem;
+  align-content: start;
+}
+
+.start-gm > .start-side {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.start-gm > .start-main {
+  grid-row: 3;
+}
+
+/* On a narrow screen one column, the header's too: these come after the
+ * column rules of .start-gm and .start-player, so they win there */
+@media (max-width: 52rem) {
+  .start.start-gm, .start.start-player {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .start.start-gm > .start-main, .start.start-gm > .start-side, .start.start-player > .start-main {
+    display: grid;
+    grid-area: auto;
+  }
+
+  .start.start-gm > h1, .start.start-gm > .who {
+    grid-area: auto;
+  }
+
+  /* The pictures and sounds are on the left on a wide screen, and last on a phone */
+  .start.start-gm > .start-side {
+    order: 1;
+  }
+
+  .start-wide > .help-card {
+    grid-area: auto;
+  }
+}
+
+/* A player's first screen: one column, in the order a player wants it,
+ * their worlds then their characters, on a phone as on a large screen. */
+/* The name keeps the width it needs, and who is signed in takes the rest,
+ * its buttons wrapping there, so Remove my account… never covers the name */
+.start-player {
+  grid-template-columns: auto minmax(0, 1fr);
+  max-width: 60rem;
+}
+
+.start-player > .start-main {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+/* House rules in New world: each layer ticked, and where it goes */
+.new-world .house-rules {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+/* Each house rule's tick box beside its words, not a line above them, as
+   the first screen's labels otherwise stack */
+.start .house-rules label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.new-world .house-rule select,
+.house-rules .house-rule select {
+  margin-left: 0.5rem;
+}
+.new-world .house-rule .hint,
+.house-rules .house-rule .hint {
+  margin: 0 0 0.4rem 1.5rem;
+}
+.start .join .said:empty, .start .new-world .said:empty {
+  display: none;
+}
+
+.start .join .said, .start .new-world .said {
+  margin: 0;
+  padding: 0;
+}
+
+.start .more-options > summary {
+  cursor: pointer;
+  color: var(--quiet);
+}
+
+.start .more-options[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+/* Buttons which unfold a form below them, one at a time. */
+.drawer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* A form the page opened, for someone with no world, sits under the button of
+ * the same words: its heading is for a screen reader alone */
+.drawer.opened-by-page > form > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Open, a button looks pressed, not filled, filled or not when folded: the
+ * form's own button is then the one to press */
+.drawer-bar button[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.start .drawer > form,
+.start .drawer > .dom > form {
+  padding: 0.9rem 1rem;
+  border-radius: 6px;
+  background: var(--paper);
+  clip-path: none;
+}
+
+/* A form takes its panel, and what is in it keeps a width to read, not
+ * stretched across a wide screen */
+.start .drawer > form > *,
+.start .drawer > .dom > form > * {
+  max-width: 40rem;
+}
+
+.start .drawer:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+/* The worlds, a row each, Open at the end of each. */
+.world-lead:empty {
+  display: none;
+}
+
+.world-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.world-table th, .world-table td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Open first, at the cell's start, so it is in the same place down the
+   list whether Remove, a GM's alone, follows it or not. The cell stays a
+   table cell, as the row's others are, so it is as tall as the row and its
+   buttons sit on the row's middle, beside the text, however many lines a
+   world's name, id and Last played take */
+.world-table .world-do {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.world-table .world-do > * + * {
+  margin-left: 0.35rem;
+}
+
+/* On a phone, Open and Remove stack, so a world made from a design, with
+   its Made from, still fits the screen */
+@media (max-width: 30rem) {
+  .world-table .world-do {
+    white-space: normal;
+  }
+
+  .world-table th, .world-table td {
+    padding: 0.3rem 0.25rem;
+  }
+}
+
+/* On a phone, every button and field on the first screens is as high as a
+ * finger needs, 44 pixels (a checkbox, a radio and a file chooser are not
+ * fields to press) */
+@media (max-width: 40rem) {
+  .start button,
+  .start input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+  .start select {
+    min-height: 44px;
+  }
+}
+
+/* Made from, in every row, breaks where it must so the table fits a phone */
+.world-table .world-scenario {
+  overflow-wrap: anywhere;
+}
+
+.world-table th {
+  color: var(--quiet);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.world-table .world-id {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A world by its scenario's name, with the id under it, and what is wrong
+   with one which will not open */
+.world-table .world-key,
+.world-table .world-session,
+.world-table .world-next,
+.world-table .world-broken {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.world-table .world-broken {
+  color: var(--error);
+}
+
+/* A world with a session being played, said in words, in the accent */
+.world-table .world-session {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* What the game asks the GM as a session starts (see Session questions in
+   DSL.md): each question a group of answers, and the party to run them for */
+.session-question {
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.75rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.session-question legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+}
+
+/* Notices about the user, from the stream of their own: a session started
+   in one of their worlds, over whatever page is open, to put away (see Told
+   of a session starting in PAGE.md) */
+.told {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 100;
+  display: grid;
+  gap: 0.5rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+}
+
+.told .told-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--waiting);
+  color: var(--waiting-ink);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+}
+
+.told .told-note.quiet {
+  font-size: 0.9rem;
+}
+
+.told .told-note span {
+  flex: 1 1 12rem;
+}
+
+/* Operator functions, for the server's operators (see Operator functions in
+ * docs/page/playing.md): a table to search and sort, each row's roles as chips and what
+ * can be done at its end, and what the operators did under it. */
+.start-wide.users-page {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 96rem;
+}
+
+.start-wide.users-page > * {
+  grid-area: auto;
+  grid-column: 1 / -1;
+}
+
+.users-head h1 {
+  margin: 0;
+  color: #fbf5e6;
+  font-size: 2.25rem;
+  font-weight: 600;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 65%);
+}
+
+.users-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+/* Safety and privacy, the first sign-in page (see The first sign-in page
+ * in MVP62.md): one column, as wide as reads well, each section a panel,
+ * the operator's words and what changed since the last read marked. */
+.start-wide.welcome-page {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 48rem;
+}
+
+.start-wide.welcome-page > * {
+  grid-area: auto;
+  grid-column: 1 / -1;
+}
+
+.welcome-page .welcome-lead {
+  margin: 0;
+}
+
+.welcome-page .welcome-section h2 {
+  margin-top: 0;
+}
+
+.welcome-by {
+  margin: -0.25rem 0 0.5rem;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.welcome-changed {
+  border-left: 0.3rem solid var(--accent);
+}
+
+.welcome-mark {
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--accent);
+  color: var(--paper, #fbf5e6);
+  font-size: 0.875rem;
+}
+
+/* The page's words, as an operator changes them, and what saving said */
+.welcome-said.error {
+  color: var(--error);
+}
+
+.welcome-edit {
+  margin: 1rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line, rgb(0 0 0 / 15%));
+}
+
+.welcome-edit h3 {
+  margin: 0 0 0.5rem;
+}
+
+.welcome-edit textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.welcome-edit input[type="number"] {
+  display: block;
+  width: 8rem;
+  margin-top: 0.25rem;
+}
+
+.welcome-age {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.welcome-age input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.users-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.users-tools label {
+  flex: 0 1 24rem;
+}
+
+.users-list {
+  overflow-x: auto;
+}
+
+.users-table th button.sort {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.users-table .user-worlds {
+  max-width: 18rem;
+  overflow-wrap: anywhere;
+}
+
+.user-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+.user-role {
+  display: inline-block;
+  margin: 0 0.25rem 0.15rem 0;
+  padding: 0 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.user-role.blocked {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.users-table tr.user-blocked td {
+  background: color-mix(in srgb, var(--error) 6%, transparent);
+}
+
+/* The first screen's designs, found in by name or game system */
+.workshop-panel .designs-find {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.6rem 0 0.2rem;
+  max-width: 24rem;
+}

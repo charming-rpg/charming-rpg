@@ -1,0 +1,125 @@
+# A small game for testing the page's lists of what a thing carries: a pack
+# counted by the size of what is in it, which may be filled past its limit,
+# and a two-handed axe, which fills both paws (see Sizes and Filling several
+# slots in docs/dsl/containers.md). It is only ever put in a stack for testing (see
+# scripts/test-web.sh).
+system "carry" {
+  name        = "Carry"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "A porter and a pack: a small game for testing sizes and slots filled together."
+}
+
+entity_type "place" {
+  is_map = true
+}
+
+entity_type "thing" {
+  attribute "SLOTS" {
+    type    = number
+    default = 1
+    label   = "Slots"
+  }
+  attribute "TWO_HANDED" {
+    type    = bool
+    default = false
+    label   = "Two-handed"
+  }
+}
+
+entity_type "porter" {
+  attribute "LEVEL" {
+    type    = number
+    default = 1
+    label   = "Level"
+  }
+  attribute "STAMINA" {
+    type    = number
+    default = 0
+    label   = "Stamina"
+    short   = "What the porter has to keep on."
+  }
+  container "pack" {
+    label    = "Pack"
+    holds    = thing
+    capacity = 4
+    size     = each.SLOTS
+    overfill = true
+  }
+  slot "main_paw" {
+    label = "Main paw"
+    holds = thing
+    spans = each.TWO_HANDED ? ["off_paw"] : []
+  }
+  slot "off_paw" {
+    label = "Off paw"
+    holds = thing
+  }
+  derived "ENCUMBERED" {
+    label = "Encumbered"
+    value = over(self, "pack")
+  }
+}
+
+# A curse which holds a thing in the paw it is in, for the GM's Move to ask
+# whether to move it anyway (see Held in place in docs/dsl/statuses.md)
+status "cursed" {
+  applies_to = thing
+  label      = "Cursed"
+  pins       = "${self.name} is cursed, and will not leave ${self.location.name}'s paw."
+}
+
+# A porter is made with a name, and gains levels with no class to raise: it
+# rolls, and its Level and Stamina go up (see Advancement in docs/dsl/choice-processes.md)
+sheet "porter_sheet" {
+  subject_type = porter
+  page "main" {
+    label = "Porter"
+    group "scores" {
+      label = "Scores"
+      row "level" {
+        value = subject.LEVEL
+      }
+      row "stamina" {
+        value = subject.STAMINA
+      }
+    }
+  }
+}
+
+view "porter_view" {
+  subject = viewer
+  sheet   = porter_sheet
+}
+
+choice_process "making" {
+  label   = "Make a porter"
+  creates = porter
+  sheet   = porter_view
+
+  step "name" {
+    kind      = "text"
+    label     = "Name"
+    short     = "What is the porter called?"
+    attribute = self.name
+  }
+}
+
+choice_process "growing" {
+  label    = "Level up"
+  advances = porter
+  sheet    = porter_view
+
+  step "toughen" {
+    kind      = "roll"
+    label     = "Toughen"
+    short     = "Roll for stamina."
+    dice      = "1d6"
+    attribute = self.STAMINA
+    revisit   = "never"
+  }
+
+  finish {
+    LEVEL = self.LEVEL + 1
+  }
+}

@@ -1,0 +1,93 @@
+# Tricks: what changes a roll, stops an act, teaches and makes things
+
+roll_tag "heal" {
+  label = "Heal"
+}
+roll_tag "spark" {
+  label = "Spark"
+}
+
+sustain "focus" {
+  applies_to = hero
+  label      = "Focus"
+  limit      = 2
+  when_full  = "end_oldest"
+}
+
+event "fetched" {
+  param "who" {
+    type    = hero
+    default = null
+  }
+  param "count" {
+    type    = number
+    default = 1
+  }
+}
+
+# What a hero hears of what is fetched
+rule "fetched_heard" {
+  applies_to = hero
+  on         = fetched
+
+  message = "${self.name} hears of ${trigger.count} fetched."
+}
+
+# A rule on a roll which has been made, changing it in each way
+rule "meddle" {
+  applies_to = hero
+  on         = engine.roll_made
+  rolls      = [attack]
+  when       = trigger.roll.natural == 1
+
+  effect "replace_roll" {
+    roll   = trigger.roll
+    value  = 10
+    source = self
+  }
+}
+
+rule "bless_the_roll" {
+  applies_to = hero
+  on         = engine.roll_made
+  rolls      = [attack]
+  when       = self.MARKED
+  priority   = "last"
+
+  effect "set_outcome" {
+    roll      = trigger.roll
+    succeeded = true
+    source    = self
+  }
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = "1d4"
+    source = self
+    tags   = [roll_tag.spark]
+  }
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.face == 1
+    keep = "higher"
+  }
+}
+
+# A hero who takes the stance of a flinch, and stops an act as it begins
+reaction "flinch" {
+  actor     = hero
+  on        = engine.action_started
+  when      = trigger.target != self
+  label     = "Flinch from ${trigger.target.name}'s act?"
+  announces = true
+  source    = first(abilities(self))
+
+  require {
+    condition = self.GRIT > 0
+    reason    = "No grit left"
+  }
+
+  effect "stop_act" {
+    act    = trigger.origin
+    refund = [STAMINA]
+  }
+}

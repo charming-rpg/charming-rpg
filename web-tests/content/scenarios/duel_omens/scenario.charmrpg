@@ -1,0 +1,31 @@
+# Duel Omens: Red and Blue in the arena at night, for the page's test of a table whose roll
+# does something (see `rolled_by` in Random tables in docs/dsl/tables.md). Its own scenario,
+# so the omen's command is offered in no other test's world
+
+scenario "duel_omens" {
+  name               = "Duel Omens"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  content_notes      = ["duels to the death"]
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}

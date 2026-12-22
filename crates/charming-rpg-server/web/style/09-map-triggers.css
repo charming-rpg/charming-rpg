@@ -1,0 +1,306 @@
+/* On a phone the map takes the screen, and the rest folds away under it. */
+@media (max-width: 54rem) {
+  .play.with-map, .table.with-map {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    gap: 0;
+  }
+
+  .table.with-map .table-list {
+    display: none;
+    order: 3;
+    margin: 0 0.75rem 0.75rem;
+  }
+
+  .table.with-map.unfolded .table-list {
+    display: block;
+  }
+
+  .map-pane {
+    grid-template-rows: auto minmax(22rem, 1fr) auto auto;
+    min-height: calc(100dvh - 9rem);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .map-fold, .map-log {
+    display: inline-block;
+  }
+
+  .map-middle {
+    flex-direction: column;
+  }
+
+  .map-toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .map-tool-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .map-tool {
+    min-width: 0;
+  }
+
+  .map-side {
+    max-height: none;
+    padding: 0.75rem;
+    overflow: visible;
+  }
+
+  .map-side.folded {
+    display: none;
+  }
+
+  .map-tray {
+    max-height: 7rem;
+    overflow-y: auto;
+  }
+}
+
+/* Triggers, for the GM alone. */
+
+.map-overlay-trigger {
+  fill: var(--waiting);
+  fill-opacity: 0.28;
+  stroke: var(--waiting-ink);
+  stroke-opacity: 0.5;
+  stroke-dasharray: 4 3;
+}
+
+.map-overlay-trigger.is-spent {
+  fill-opacity: 0.08;
+  stroke-opacity: 0.25;
+}
+
+.map-trigger-pin path {
+  fill: var(--waiting-ink);
+  stroke: var(--panel, #fff);
+  stroke-width: 1;
+}
+
+.map-trigger-pin circle {
+  fill: var(--panel, #fff);
+}
+
+.map-trigger-pin.is-spent {
+  opacity: 0.4;
+}
+
+.map-trigger-list {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.map-trigger {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.map-trigger > span:not(.map-trigger-state),
+.map-trigger > .buttons {
+  grid-column: 1 / -1;
+}
+
+.map-trigger-state {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.map-trigger-off,
+.map-trigger-spent {
+  opacity: 0.7;
+}
+
+.map-trigger-note {
+  white-space: pre-wrap;
+}
+
+dialog .map-option textarea {
+  flex: 1;
+  min-width: min(22rem, 60vw);
+  font: inherit;
+}
+
+/* Add a trigger: one layout, each question's words on the left and its
+   answer beside them, the game's values for what happens too; each choice
+   of what happens on a line of its own, its circle before its words; a
+   number as wide as a number; and Save in sight however far it scrolls */
+.map-trigger-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.map-trigger-form > .map-option,
+.map-trigger-values > .field {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.map-trigger-form > .map-option > select,
+.map-trigger-form > .map-option > input[type="text"],
+.map-trigger-values > .field > select,
+.map-trigger-values > .field > input {
+  justify-self: start;
+  width: auto;
+  max-width: 100%;
+}
+
+.map-trigger-values > .field > input[inputmode="decimal"] {
+  width: 6rem;
+}
+
+.map-trigger-values > .field > input:not([inputmode="decimal"]) {
+  width: min(22rem, 100%);
+}
+
+.map-trigger-form > .map-option > input[type="checkbox"] {
+  justify-self: start;
+}
+
+.map-trigger-what {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.map-trigger-what .map-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.map-trigger-values {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.map-trigger-values:empty {
+  display: none;
+}
+
+.map-trigger-form > .buttons {
+  position: sticky;
+  bottom: -1rem;
+  z-index: 1;
+  padding: 0.6rem 0 1rem;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+@media (min-width: 54.01rem) {
+  .map-tool {
+    padding-block: 0.15rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Choosing several, drawing and the keyboard's place on the map. */
+
+.token.is-picked .token-chosen {
+  stroke: var(--info);
+  opacity: 1;
+}
+
+.map-box {
+  fill: var(--map-region);
+  stroke: var(--info);
+  stroke-dasharray: 6 4;
+}
+
+.map-drawing {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+text.map-drawing {
+  font-size: 16px;
+  font-weight: 600;
+  paint-order: stroke;
+}
+
+.map-drawing.is-secret {
+  stroke-dasharray: 2 6;
+}
+
+.map-cursor {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+/* What is happening now, over the map, as it is what a player is deciding */
+.above-map {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1rem 0;
+}
+
+.above-map .view-panel {
+  border-color: var(--accent, var(--line));
+  border-width: 2px;
+}
+
+.has-detail {
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+
+/* Cards with pictures, in a row which wraps */
+.view-panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.game-card {
+  width: 5.5rem;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: help;
+}
+
+.game-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 416 / 576;
+  object-fit: cover;
+}
+
+.game-card figcaption {
+  padding: 0.15rem 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.15;
+}
+
+.above-map .view-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  align-items: flex-start;
+}
+
+.above-map .view-panel > h3, .above-map .view-panel > p {
+  flex-basis: 100%;
+  margin-block: 0;
+}

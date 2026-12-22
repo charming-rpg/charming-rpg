@@ -1,0 +1,72 @@
+# Plains: grounds and walls for maps, made by scripts/tile-art.py from art/prompts.json
+# (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "plains" {
+  label   = "Plains"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "earth" {
+    label = "Bare earth"
+    image = ["earth.webp", "earth_2.webp"]
+    span  = 4
+    turn  = true
+    color = "#6d523b"
+  }
+  ground "gravel" {
+    label = "Gravel"
+    image = ["gravel.webp"]
+    span  = 3
+    turn  = false
+    color = "#8c857f"
+  }
+  ground "grass" {
+    label = "Grass"
+    image = ["grass.webp"]
+    span  = 4
+    turn  = true
+    color = "#69891f"
+  }
+  ground "dug_earth" {
+    label = "Dug earth"
+    image = ["dug_earth.webp"]
+    span  = 3
+    turn  = false
+    color = "#422a1c"
+  }
+  ground "wildflowers" {
+    label = "Wildflowers"
+    image = ["wildflowers.webp"]
+    span  = 4
+    turn  = true
+    color = "#95a53d"
+  }
+  ground "tall_grass" {
+    label = "Tall grass"
+    image = ["tall_grass.webp"]
+    span  = 4
+    turn  = true
+    color = "#827d41"
+  }
+  ground "scrub" {
+    label = "Scrub"
+    image = ["scrub.webp"]
+    span  = 6
+    turn  = false
+    color = "#bd933c"
+  }
+
+  order = ["earth", "gravel", "grass", "dug_earth", "wildflowers", "tall_grass", "scrub"]
+
+  wall "stakes" {
+    label = "Stake fence"
+    image = "stake_fence.webp"
+    width = 0.2
+    span  = 2
+  }
+  wall "dry_stone" {
+    label = "Dry-stone wall"
+    image = "dry_stone_wall.webp"
+    width = 0.3
+    span  = 2
+  }
+}

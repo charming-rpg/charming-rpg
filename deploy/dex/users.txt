@@ -1,0 +1,17 @@
+# Everyone who can sign in: email and username. Add a line, run
+# scripts/setup.sh --no-start, then docker compose up -d --force-recreate dex
+# (a restart keeps the old config; see Adding a user in SERVER.md). A new user's password is written
+# to deploy/dex/credentials.generated. Removing a line stops that user signing
+# in, and their session is refused at its next refresh. Operators of the server
+# are named by `--oidc-admins`.
+admin@example.org   admin
+gm@example.org      gm
+player@example.org  player
+player2@example.org player2
+newgm@example.org   newgm
+newplayer@example.org newplayer
+leaver@example.org    leaver
+tabber@example.org    tabber
+reader@example.org    reader
+newcomer@example.org  newcomer
+invited@example.org  invited

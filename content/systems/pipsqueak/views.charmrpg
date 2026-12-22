@@ -1,0 +1,132 @@
+# What the page shows (SRD l.221-249, l.890-896): the place, the mouse, its sheet, and for the GM
+# the party's health, Conditions, light and the clock of the encounter checks
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 12
+}
+
+# The map of where the mouse is: the meadow, a hamlet, or a site
+panel "map" {
+  kind = "map"
+  map  = subject.map
+}
+
+panel "place" {
+  kind  = "summary"
+  title = subject.location.name
+  text  = subject.location.description
+
+  list "Here" {
+    select {
+      in      = subject.location
+      exclude = [subject]
+    }
+  }
+  list "Exits" {
+    items = subject.location.EXITS
+  }
+}
+
+# The Watch and the day, and on a site the encounter check: rolled every third Turn (l.890), so
+# the Turns since the last are one or two, or none just after it
+function "clock_text" {
+  param "party" {}
+
+  let {
+    next = 3 - param.party.TURNS
+  }
+
+  value = "${param.party.WATCH} Watch, day ${param.party.DAY}. ${on_site() ? "On a site: the next encounter check is in ${let.next} Turn${let.next == 1 ? "" : "s"}." : "Not on a site: the Morning and Evening Watch roll the check."}"
+}
+
+# One mouse, as the GM reads it down the party: its health, what it carries which hurts, and its light
+function "party_line" {
+  param "who" {}
+  param "now" {
+    type = number
+  }
+
+  let {
+    conditions = conditions_of(param.who)
+  }
+
+  value = "${param.who.name}: HP ${param.who.HP}/${param.who.MAX_HP}, STR ${param.who.STR}, DEX ${param.who.DEX}, WIL ${param.who.WIL}. ${length(let.conditions) == 0 ? "No Conditions" : join(let.conditions, ", ")}. ${light_text(param.who, param.now)}. ${slots_text(param.who)}."
+}
+
+# The GM's, on the party: who is hurt, with what, and how long the light lasts
+panel "party" {
+  kind    = "summary"
+  title   = "The party"
+  text    = "${clock_text(subject)}\n${join([for m in seated() : party_line(m, time.now)], "\n")}"
+  visible = false
+}
+
+panel "party_mice" {
+  kind    = "entity_list"
+  title   = "Mice"
+  visible = false
+
+  list "Mice" {
+    items = seated()
+  }
+}
+
+# A creature the GM runs, as the GM reads it: its scores, what it wants, and how it hurts
+panel "creature_notes" {
+  kind    = "summary"
+  title   = subject.name
+  text    = "HP ${subject.HP}/${subject.MAX_HP}, STR ${subject.STR}, DEX ${subject.DEX}, WIL ${subject.WIL}, armour ${subject.ARMOUR}. ${subject.SPECIAL}${subject.SPECIAL == "" ? "" : ". "}Critical damage: ${subject.CRITICAL == "" ? "the standard" : subject.CRITICAL}. Wants ${subject.WANTS}."
+  visible = false
+}
+
+# A mouse looked at, by whoever sees it: how it stands, as the party's line says it to the
+# GM, without its light or its pack, so a friend at 0 HP or down is learnt by looking (l.443)
+function "mouse_look" {
+  param "who" {}
+
+  let {
+    conditions = conditions_of(param.who)
+    stops      = [for s in statuses(param.who) : s.name if s.stops_acting && !s.condition]
+    states     = concat(let.conditions, let.stops)
+  }
+
+  value = "${param.who.name}: HP ${param.who.HP} of ${param.who.MAX_HP}, STR ${param.who.STR}, DEX ${param.who.DEX}, WIL ${param.who.WIL}. ${length(let.states) == 0 ? "No Conditions" : join(let.states, ", ")}."
+}
+
+panel "mouse_look" {
+  kind  = "summary"
+  title = subject.name
+  text  = mouse_look(subject)
+}
+
+view "look_mouse" {
+  subject_type = mouse
+  panels       = [mouse_look]
+}
+
+view "play" {
+  subject = viewer
+  panels  = [map, place, actions, event_log]
+}
+
+view "character_sheet" {
+  subject = viewer
+  sheet   = mouse
+}
+
+view "the_party" {
+  label        = "The party"
+  subject_type = party
+  panels       = [party, party_mice, event_log]
+}
+
+view "creature" {
+  subject_type = creature
+  panels       = [creature_notes]
+}

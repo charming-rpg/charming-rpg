@@ -1,0 +1,39 @@
+# How a move comes out: 2d6 and a stat, 6 or less a miss, 7 to 9 a success
+# at a cost, and 10 or more a success (see Outcomes in docs/dsl/rolls.md)
+outcome "move" {
+  label = "Move"
+
+  grade "miss" {
+    label = "Miss"
+  }
+  grade "partial" {
+    label = "Success at a cost"
+  }
+  grade "full" {
+    label = "Success"
+  }
+
+  default       = miss
+  succeeds_from = partial
+}
+
+# A move, rolled with a stat
+procedure "roll_move" {
+  param "stat" {
+    type = number
+  }
+
+  roll "move" {
+    dice    = "2d6"
+    outcome = move
+    grades {
+      partial = this.total + param.stat >= 7
+      full    = this.total + param.stat >= 10
+    }
+  }
+
+  result {
+    grade = roll.move.grade
+    total = roll.move.total + param.stat
+  }
+}

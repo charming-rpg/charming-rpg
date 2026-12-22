@@ -1,0 +1,85 @@
+# The barn floor: where the cat lies, 26 inches by 14, a plank floor strewn with straw, a sack of
+# grain to the east for the cat's throne, and a hole in the wainscot to the west where the mice
+# come in. A warband's scale is large: it fills a doorway, and a cat fills the barn
+map "barn" {
+  type        = place
+  name        = "The barn floor"
+  description = "Boards, straw and a stack of sacks. The cat lies on the highest, with one eye open."
+  grid        = "square"
+  columns     = 26
+  rows        = 14
+  scale       = 1
+  ambient     = 2
+  fog         = "off"
+
+  tilesets  = ["undergrowth"]
+  base      = "floorboards"
+  wall_look = "skirting"
+
+  ground "straw" {
+    cells = [rect(point(14, 1), point(25, 12)), rect(point(8, 10), point(12, 13))]
+  }
+  ground "concrete" {
+    cells = [rect(point(0, 0), point(5, 4))]
+  }
+  ground "leaf_litter" {
+    cells = [rect(point(6, 0), point(10, 2))]
+  }
+
+  # In from the hole in the wainscot
+  entry {
+    at = point(2, 7)
+  }
+
+  region "wainscot" {
+    label = "The hole in the wainscot"
+    cells = [rect(point(0, 5), point(1, 9))]
+  }
+  region "sacks" {
+    label = "The sacks: the cat's throne"
+    cells = [rect(point(17, 3), point(22, 9))]
+  }
+
+  wall {
+    points = [point(0, 0), point(26, 0), point(26, 14), point(0, 14), point(0, 0)]
+  }
+  # The sacks, which a mouse cannot climb and a cat sits on
+  wall {
+    points = [point(17, 3), point(23, 3), point(23, 10), point(17, 10), point(17, 3)]
+    look   = "brick"
+  }
+
+  layer "marks" {
+    mark {
+      at   = point(1, 7)
+      text = "The hole in the wainscot, home."
+      icon = "door"
+    }
+    mark {
+      at   = point(21, 5)
+      text = "The cat's tithe: the grain the hamlet has paid so far."
+      icon = "treasure"
+    }
+  }
+
+  layer "notes" {
+    visible = false
+    mark {
+      at   = point(19, 6)
+      text = "Read aloud: 'Marmalade stretches, which takes a long time. He is the size of the barn. He looks at the warband the way a mouse looks at a ripe berry, and then at the captain, and yawns.' The cat WANTS to be served (SRD l.954): ask the Reaction roll when the herald speaks. A 2 is Hostile: he swats the herald, and how have they angered him? 3-5, Unfriendly: how can he be appeased? 6-8, Unsure: he wants fealty and a bribe, 400p or more, and a mouse a month. 9-11, Talkative: he will take the bribe and a promise. 12, Helpful. Pledging fealty is the story's end 'Fealty'. If the party fights, a cat is a creature of the warband's own scale, so the warband's d6 blows are not enhanced: its armour of 1 takes one off each. Use the warband's Attack. His swipe is d6 and his bite d8, and both count on a warband, as he is warband scale too. Two attacks with a comma are both made each turn (the cat makes a swipe and a bite)."
+      icon = "danger"
+    }
+    mark {
+      at   = point(8, 6)
+      text = "The warband breaks at its first critical damage: the captain can Rally it, or the GM does. At half STR it makes a WIL save or routs. The cat, at his first critical damage, runs: morale, l.918. Mark the Turn: a fight is one Turn."
+      icon = "note"
+    }
+  }
+
+  trigger "audience" {
+    label  = "The cat's court"
+    where  = region.sacks
+    on     = "enter"
+    remind = "The herald is within the cat's reach: Reaction roll for him, and a WIL save if he goes on with the bribe in the cat's face."
+  }
+}

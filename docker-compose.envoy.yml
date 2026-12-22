@@ -1,0 +1,73 @@
+# Envoy in front of the stack (see Behind Envoy in docs/server/stack.md): HTTPS on 443
+# with the host's own certificate, Charming under /charming and Dex under
+# /charming/dex, on CHARMING_PUBLIC_HOST from .env. The certificate is
+# fullchain.pem and privkey.pem, as certbot names them, in ENVOY_CERT_DIR
+# from .env, or else deploy/envoy/certs.
+# Used beside docker-compose.yml, e.g. with
+# COMPOSE_FILE=docker-compose.yml:docker-compose.envoy.yml in .env.
+services:
+  # The host's certificate and key for Envoy, and for Charming what it trusts
+  # of the issuer, now reached through Envoy: the stack's authority, the
+  # web's, and the host certificate's own, if its directory has ca.crt. A
+  # renewed certificate is taken up by running this, and Envoy, again.
+  envoy-secrets:
+    image: envoyproxy/envoy:v1.32.3
+    volumes:
+      - ${ENVOY_CERT_DIR:-./deploy/envoy/certs}:/src/host:ro
+      - ./deploy/certs/ca.crt:/src/stack-ca.crt:ro
+      - envoy-secrets:/secrets
+      - oidc-ca:/oidc
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /src/host/fullchain.pem /secrets/tls.crt &&
+        cp /src/host/privkey.pem /secrets/tls.key &&
+        cp /src/stack-ca.crt /secrets/stack-ca.crt &&
+        chown 101:101 /secrets/tls.key &&
+        chmod 0444 /secrets/tls.crt /secrets/stack-ca.crt &&
+        chmod 0400 /secrets/tls.key &&
+        cat /src/stack-ca.crt /etc/ssl/certs/ca-certificates.crt > /oidc/ca.crt &&
+        if [ -f /src/host/ca.crt ]; then cat /src/host/ca.crt >> /oidc/ca.crt; fi &&
+        chmod 0444 /oidc/ca.crt
+
+  envoy:
+    image: envoyproxy/envoy:v1.32.3
+    command: ["envoy", "-c", "/etc/envoy/envoy.yaml"]
+    volumes:
+      - ./deploy/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - envoy-secrets:/etc/envoy/secrets:ro
+    # IPv4 only: the firewall forwards to it, and a client's own address is
+    # kept, which the password form's check reads.
+    ports:
+      - "0.0.0.0:443:443"
+    # Envoy runs as its own user, which may then listen on 443.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    networks:
+      default:
+        # Charming reaches the issuer by the public name, here.
+        aliases:
+          - ${CHARMING_PUBLIC_HOST?Set CHARMING_PUBLIC_HOST in .env}
+    restart: unless-stopped
+    depends_on:
+      envoy-secrets:
+        condition: service_completed_successfully
+      charming:
+        condition: service_started
+      dex:
+        condition: service_started
+
+  charming:
+    environment:
+      CHARMING_BASE_PATH: /charming
+      CHARMING_OIDC_ISSUER: https://${CHARMING_PUBLIC_HOST?Set CHARMING_PUBLIC_HOST in .env}/charming/dex
+      CHARMING_OIDC_CA: /etc/charming/oidc/ca.crt
+    volumes:
+      - oidc-ca:/etc/charming/oidc:ro
+    depends_on:
+      envoy-secrets:
+        condition: service_completed_successfully
+
+volumes:
+  envoy-secrets:
+  oidc-ca:

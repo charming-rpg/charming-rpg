@@ -1,0 +1,148 @@
+# Uugh touch the wrong thing, and be sheep for a while (see Statuses in docs/engine/statuses.md). It tries
+# every part of a status: replacing and storing values, a closed hand, actions
+# taken away and given, time running out, ending early, and what carries over.
+
+scenario "woolly_morning" {
+  name               = "Woolly Morning"
+  version            = "0.1.0"
+  system             = uugh
+  min_system_version = "0.1.0"
+  player             = uugh
+}
+
+group "form" {
+  label = "Form"
+}
+
+status "sheep" {
+  applies_to = character
+  label      = "Sheep"
+  group      = form
+  closes     = [hand]
+  removes    = [hit, throw, pick_up, hold, drop]
+  adds       = [baa]
+
+  values {
+    name        = "${under.name} Sheep"
+    description = "Woolly. Small. Still hungry."
+    STR         = 1
+    INT         = min(under.INT, 1)
+  }
+
+  # Sheep have their own Life. Thorns take it first.
+  stores {
+    LIF = 3
+  }
+
+  on_start {
+    message = "Uugh go small. Uugh go woolly. Hand not hand now."
+  }
+
+  on_end {
+    message = "Wool fall off. Uugh is Uugh."
+
+    # What the thorns did past the sheep's Life, Uugh feel
+    effect "change" {
+      attribute = self.LIF
+      by        = instance.LIF
+      when      = instance.LIF < 0
+    }
+  }
+}
+
+action "touch_totem" {
+  label = "Touch Bone Totem"
+  actor = character
+  when  = self.AWAKE && self.location == entity.cave && !has_status(self, status.sheep)
+
+  message = "Totem hum."
+
+  effect "status" {
+    status = sheep
+    target = self
+    lasts  = 6
+  }
+}
+
+action "baa" {
+  label = "Baa"
+  actor = character
+
+  message = "${self.name} say baa."
+}
+
+action "walk_in_thorns" {
+  label = "Walk in Thorns"
+  actor = character
+  when  = self.AWAKE && self.location == entity.outside
+
+  message = "Thorns! ${self.name} hurt."
+
+  effect "change" {
+    attribute = self.LIF
+    by        = -2
+  }
+}
+
+action "sleep" {
+  label = "Sleep"
+  actor = character
+  when  = self.AWAKE && self.location == entity.cave && self.hand != null
+
+  effect "end_scenario" {
+    message = "Uugh hold ${self.hand.name}. Uugh sleep. Strange day."
+  }
+}
+
+# A sheep with no Life left is only Uugh again
+rule "sheep_worn_out" {
+  applies_to = character
+  when       = has_status(self, status.sheep)
+  becomes    = self.LIF <= 0
+
+  effect "end_status" {
+    status = sheep
+    target = self
+  }
+}
+
+rule "uugh_bonked" {
+  on   = bonked
+  when = trigger.target == entity.uugh
+
+  effect "end_scenario" {
+    message = "Uugh bonked by thorns. Uugh sleep now."
+  }
+}
+
+entity "cave" {
+  type        = place
+  name        = "Cave"
+  description = "Dark. Bone Totem in corner. Totem look back."
+  EXITS       = [outside]
+}
+
+entity "outside" {
+  type        = place
+  name        = "Outside"
+  description = "Bright! Grass. Many thorns."
+  EXITS       = [cave]
+}
+
+entity "uugh" {
+  type        = character
+  name        = "Uugh"
+  description = "Big. Hairy. Hungry."
+  location    = cave
+  STR         = 3
+  INT         = 1
+  BNK         = 2
+  LIF         = 5
+  THROW       = 40
+  SNEAK       = 30
+}
+
+entity "branch" {
+  definition = tree_branch
+  location   = cave
+}

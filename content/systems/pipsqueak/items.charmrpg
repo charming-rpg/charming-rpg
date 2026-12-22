@@ -1,0 +1,170 @@
+# Gear and prices (SRD l.219-384, l.660-795): the things a mouse carries, with the price of each in pips.
+
+# Gear and its prices (SRD l.664-720, 751-757: Tools, mouse made; Tools, human made; Clothing),
+# and Travel rations of Lodging and food (l.766). A row with OWN true is Pipsqueak's own price
+# and size, for a background's item which the SRD does not price (see P-2 in LICENCE.md).
+# SLOTS is how many inventory slots it takes (l.223): one unless the SRD says. USED_UP: it is
+# gone when its usage dots are all marked (l.253).
+table "items" {
+  source = "items.csv"
+  key    = "id"
+  type   = item
+  column "id" {
+    type = string
+  }
+  column "SOURCE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Weapons (SRD l.272-324, and the Weapons and armour prices, l.724-735). The first six rows are the
+# classes, as the SRD gives them. DIE_ONE is the damage die in one paw, DIE_BOTH in both, 0 where it
+# cannot be wielded so: Light d6 in either paw, Medium d6 in one and d8 in both, Heavy d10 in both,
+# Improvised d6, Light ranged d6 in the main paw, Heavy ranged d8 in both. SLOTS: a weapon wielded in
+# both paws takes two (l.223). The rows after are the named weapons of the backgrounds (l.105-127),
+# each of its class, at the class's price.
+table "weapons" {
+  source = "weapons.csv"
+  key    = "id"
+  type   = weapon
+  column "id" {
+    type = string
+  }
+}
+
+# Armour (SRD l.340-356 and l.734-735). Both kinds "prevent 1 damage" in the SRD's words, though
+# it may be a slip: Pipsqueak follows the SRD. SLOTS is two, the slots it fills (off paw and one body
+# slot, or two body slots). Shield & jerkin and Lead coat are the backgrounds' own named armour
+# (l.105, l.106), of their class and at its price.
+table "armour" {
+  source = "armour.csv"
+  key    = "id"
+  type   = armour
+  column "id" {
+    type = string
+  }
+}
+
+# Ammunition (SRD l.326-338 and l.732-733). Carried in a body slot.
+table "ammunition" {
+  source = "ammunition.csv"
+  key    = "id"
+  type   = ammunition
+  column "id" {
+    type = string
+  }
+}
+
+# Light sources (SRD l.360-368 and l.741-747). They "mark usage every 6 Turns" (BURNS); a lantern
+# needs oil and an electric lantern batteries, which are supplies (GIVES_LIGHT false), and an electric
+# lantern has six usage dots (l.368). A torch, oil and batteries are used up when their dots are
+# marked.
+table "lights" {
+  source = "lights.csv"
+  key    = "id"
+  type   = light_source
+  column "id" {
+    type = string
+  }
+}
+
+# The two rows of Weapons and armour (SRD l.736-737) which are not a price in pips. The note is
+# Pipsqueak's own reading, for a GM looking at it.
+table "price_rules" {
+  source = "price_rules.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+  column "PRICE" {
+    type    = string
+    default = ""
+  }
+  column "NOTE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Lodging and food (SRD l.759-769). Travel rations is also an item to carry, in items.csv, at this
+# price.
+table "lodging" {
+  source = "lodging.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+  column "PRICE" {
+    type = number
+  }
+  column "PER" {
+    type    = string
+    default = ""
+  }
+}
+
+# Transport hire (SRD l.771-779): "Prices are per mouse, per hex."
+table "transport" {
+  source = "transport.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+  column "PRICE" {
+    type = number
+  }
+  column "PER" {
+    type    = string
+    default = ""
+  }
+}
+
+# A definition for each row, named by its key, e.g. `definition.bedroll`
+definition "gear" {
+  for_each    = table.items
+  type        = item
+  attributes  = row
+  ignore      = ["SOURCE"]
+  description = "${row.name}, from ${row.SOURCE}."
+}
+
+definition "weapon" {
+  for_each    = table.weapons
+  type        = weapon
+  attributes  = row
+  description = "${row.WEAPON_CLASS} weapon, wielded in: ${row.WIELDED}."
+}
+
+definition "armour" {
+  for_each    = table.armour
+  type        = armour
+  attributes  = row
+  description = "Worn in: ${row.WORN_IN}."
+}
+
+definition "ammunition" {
+  for_each    = table.ammunition
+  type        = ammunition
+  attributes  = row
+  description = "Carried in: ${row.CARRIED_IN}."
+}
+
+definition "light_source" {
+  for_each    = table.lights
+  type        = light_source
+  attributes  = row
+  description = "${row.name}, for light."
+}

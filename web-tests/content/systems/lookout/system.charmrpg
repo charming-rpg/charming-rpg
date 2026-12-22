@@ -1,0 +1,38 @@
+# The smallest game whose rule leaves the GM a note which offers a command (see `remind` in
+# docs/dsl/effects.md), for the page's test of a reminder's button, and for the layout test. It is
+# only ever put in a stack for testing (see scripts/test-web.sh).
+system "lookout" {
+  name        = "Lookout"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "A watcher whose overhearing something is the GM's to act on: a small game for a reminder's command."
+}
+
+entity_type "place" {
+  is_map = true
+}
+
+entity_type "watcher" {}
+
+# Overhearing leaves the GM a reminder, with a way to act on it
+command "overhear" {
+  label   = "Overhear"
+  for     = watcher
+  one     = true
+  message = "${self.name} overhears something."
+
+  effect "remind" {
+    title   = "${self.name} hears a whisper."
+    note    = "Something stirs: decide what it is."
+    entity  = self
+    command = "decide"
+    label   = "Decide what it is"
+  }
+}
+
+command "decide" {
+  label   = "Decide"
+  for     = watcher
+  one     = true
+  message = "${self.name} learns what it was."
+}

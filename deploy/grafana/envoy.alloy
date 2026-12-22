@@ -1,0 +1,94 @@
+// Envoy's metrics, access log and traces, to Prometheus, Loki and Tempo (see
+// Envoy's own metrics, log and traces in docs/server/stack.md).
+
+// Its traces, by OTLP over HTTP on a port of their own, with what a span
+// says of the client left out: its request's query, which holds codes (the
+// sign-in's, a file's signature), its address and its browser
+otelcol.receiver.otlp "envoy" {
+  http {
+    endpoint = "0.0.0.0:4319"
+  }
+
+  output {
+    traces = [otelcol.processor.transform.envoy.input]
+  }
+}
+
+otelcol.processor.transform "envoy" {
+  error_mode = "ignore"
+
+  trace_statements {
+    context    = "span"
+    statements = [
+      `replace_pattern(attributes["http.url"], "[?].*$", "")`,
+      `delete_key(attributes, "peer.address")`,
+      `delete_key(attributes, "user_agent")`,
+    ]
+  }
+
+  output {
+    traces = [otelcol.exporter.otlphttp.tempo.input]
+  }
+}
+
+// Its statistics, from the listener which passes them alone
+prometheus.scrape "envoy" {
+  targets      = [{"__address__" = "envoy:9902", "app" = "envoy"}]
+  metrics_path = "/stats/prometheus"
+  job_name     = "envoy"
+  forward_to   = [prometheus.remote_write.prometheus.receiver]
+}
+
+// The log: the access log, a JSON object on each line of standard output,
+// and Envoy's own say on standard error, from the container labelled for it
+discovery.relabel "envoy" {
+  targets = discovery.docker.charming.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_charming_app"]
+    regex         = "envoy"
+    action        = "keep"
+  }
+}
+
+loki.source.docker "envoy" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.envoy.output
+  labels     = {app = "envoy"}
+  forward_to = [loki.process.envoy.receiver]
+}
+
+// The access log's route a label, its trace beside each line, and its own
+// time the line's
+loki.process "envoy" {
+  stage.match {
+    selector = "{app=\"envoy\"} |~ \"^[{]\""
+
+    stage.json {
+      expressions = {
+        route    = "route",
+        time     = "time",
+        trace_id = "trace_id",
+      }
+    }
+
+    stage.labels {
+      values = {
+        route = "",
+      }
+    }
+
+    stage.structured_metadata {
+      values = {
+        trace_id = "",
+      }
+    }
+
+    stage.timestamp {
+      source = "time"
+      format = "RFC3339"
+    }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}

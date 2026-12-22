@@ -1,0 +1,10 @@
+id,name,NUMBER,WAGE,FORM
+torchbearer,Torchbearer,d6,1,torchbearer
+labourer,Labourer,d6,2,labourer
+tunnel_digger,Tunnel digger,d4,5,tunnel_digger
+armourer_blacksmith,Armourer/blacksmith,d2,8,armourer_blacksmith
+local_guide,Local guide,d4,10,local_guide
+mouse_at_arms,Mouse-at-arms,d6,10,mouse_at_arms
+scholar,Scholar,d2,20,scholar
+knight,Knight,d3,25,knight
+interpreter,Interpreter,d2,30,interpreter

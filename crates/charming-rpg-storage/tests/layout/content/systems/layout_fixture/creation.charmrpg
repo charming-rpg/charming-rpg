@@ -1,0 +1,84 @@
+# How a hero is made, and how a hero gains a level
+
+choice_process "creation" {
+  label       = "Make a hero"
+  creates     = hero
+  sheet       = sheet
+  sheet_pages = [main]
+
+  budget "points" {
+    label   = "Points"
+    short   = "For tally marks."
+    total   = 2
+    when    = self.LEVEL > 0
+    unspent = "lost"
+  }
+
+  step "name" {
+    kind      = "text"
+    label     = "Name"
+    short     = "What is your hero called?"
+    attribute = self.name
+  }
+
+  step "tally" {
+    kind  = "assign"
+    label = "Tally"
+    min   = 0
+    max   = 2
+    cost  = { points = this.value }
+
+    option "LEVEL" {
+      when = self.LEVEL > 0
+    }
+  }
+
+  step "calling" {
+    kind  = "choose"
+    label = "Calling"
+    from  = calling
+    to    = self.calling
+    min   = 1
+    max   = 1
+  }
+
+  step "kit" {
+    kind  = "choose"
+    label = "Kit"
+    from  = item
+    to    = self.pack
+    all   = true
+    count = this.option.WEIGHT
+  }
+
+  step "sparks" {
+    kind   = "choose"
+    label  = "Sparks"
+    from   = spark
+    source = self.calling
+    min    = 1
+    max    = 1
+  }
+
+  step "tricks" {
+    kind   = "choose"
+    label  = "Tricks"
+    from   = spark
+    source = first(self.pack)
+    min    = 0
+    max    = 1
+  }
+
+  step "ready" {
+    kind  = "choose"
+    label = "Ready"
+    from  = spark
+    ready = true
+    min   = 0
+    max   = 1
+  }
+
+  on_edit {
+    LIFE = "raise"
+  }
+}

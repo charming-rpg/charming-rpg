@@ -1,0 +1,1 @@
+${self.name} hit ${input.target.name} with ${self.hand.name}: rolled ${call.hit.dice_text}, needed ${call.hit.chance} or less (Strength ${let.strength} + ${self.hand.name} ${let.weapon}, times 10). %{ if call.hit.success }Bonk!%{ else }Miss! ${input.target.name} ${miss_reaction(input.target)}%{ endif }

@@ -1,0 +1,27 @@
+# At your Harm, you are out: a crew whose Hurt reaches the Harm they can take
+# makes no more moves, until something mends them below it. The GM can still
+# ask them to weather what comes.
+status "out" {
+  applies_to = crew
+  label      = "Out"
+  visible    = true
+  removes    = [steady_yourself, read_the_swell, hold_your_breath]
+  until      = self.HURT < self.HARM
+
+  on_start {
+    message = "${self.name} is out."
+  }
+  on_end {
+    message = "${self.name} is back on their feet."
+  }
+}
+
+rule "taken_out" {
+  applies_to = crew
+  becomes    = self.HURT >= self.HARM
+
+  effect "status" {
+    status = out
+    target = self
+  }
+}

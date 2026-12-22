@@ -1,0 +1,12 @@
+# Dicey's own dice (see Dice in docs/dsl/dice.md).
+
+# A skull is an ill omen: half a Pool's dice or more showing one is a glitch.
+symbol "skull" {
+  label = "Skull"
+}
+
+# A Pool's die: a d6 with a skull on the 1.
+die "omen" {
+  label = "Omen die"
+  faces = [{ value = 1, symbols = [skull] }, 2, 3, 4, 5, 6]
+}

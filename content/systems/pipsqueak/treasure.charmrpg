@@ -1,0 +1,1401 @@
+# Treasure (SRD l.1918-2032): the tables of a hoard, the magic swords and their curses.
+
+# Treasure (SRD l.1931-1945): roll d20 twice for a hoard, and once more for each question answered
+# yes (l.1924-1929). A "Roll for ..." row rolls the table it names, as G3a's `rolls`: a trinket,
+# a box of pips (d6 x 100, a table of its own, below), a magic sword (its power, its class, and
+# whether it is cursed). KIND says what the piece is, for the rule which stocks a hoard.
+table "treasure" {
+  source = "treasure.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Treasure"
+  said   = "${row.TREASURE}"
+  rolls  = "NEXT"
+  column "ROLL" {
+    type = range
+  }
+  column "TREASURE" {
+    type    = string
+    default = ""
+  }
+  column "KIND" {
+    type    = string
+    default = ""
+  }
+  column "NEXT" {
+    type    = string
+    default = ""
+  }
+}
+
+# d6 x 100 pips, as a table with a row for each total (dice in a cell are not built)
+table "box_pips" {
+  source = "tables/box_pips.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  said   = "${row.PIPS} pips"
+  column "ROLL" {
+    type = range
+  }
+  column "PIPS" {
+    type = number
+  }
+}
+table "bag_pips" {
+  source = "tables/bag_pips.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  said   = "${row.PIPS} pips"
+  column "ROLL" {
+    type = range
+  }
+  column "PIPS" {
+    type = number
+  }
+}
+table "purse_pips" {
+  source = "tables/purse_pips.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  said   = "${row.PIPS} pips"
+  column "ROLL" {
+    type = range
+  }
+  column "PIPS" {
+    type = number
+  }
+}
+table "scatter_pips" {
+  source = "tables/scatter_pips.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  said   = "${row.PIPS} pips"
+  column "ROLL" {
+    type = range
+  }
+  column "PIPS" {
+    type = number
+  }
+}
+
+# d6 packs of rations, d6 bundles of torches (l.1985-1986)
+table "ration_packs" {
+  source = "tables/ration_packs.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  said   = "${row.COUNT} packs"
+  column "ROLL" {
+    type = range
+  }
+  column "COUNT" {
+    type = number
+  }
+}
+table "torch_bundles" {
+  source = "tables/torch_bundles.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  said   = "${row.COUNT} bundles"
+  column "ROLL" {
+    type = range
+  }
+  column "COUNT" {
+    type = number
+  }
+}
+
+# Trinkets (SRD l.1947-1954).
+table "trinkets" {
+  source = "tables/trinkets.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Trinket"
+  said   = "${row.TRINKET}"
+  column "ROLL" {
+    type = range
+  }
+  column "TRINKET" {
+    type    = string
+    default = ""
+  }
+}
+
+# Valuable treasure (SRD l.1956-1963). PRICE and SLOTS are read from the words in brackets: one slot if none.
+table "valuable_treasure" {
+  source = "tables/valuable_treasure.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Valuable treasure"
+  said   = "${row.TREASURE}"
+  column "ROLL" {
+    type = range
+  }
+  column "TREASURE" {
+    type    = string
+    default = ""
+  }
+  column "PRICE" {
+    type = number
+  }
+  column "SLOTS" {
+    type = number
+  }
+}
+
+# Large treasure (SRD l.1965-1972). PRICE and SLOTS are read from the words in brackets.
+table "large_treasure" {
+  source = "tables/large_treasure.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Large treasure"
+  said   = "${row.TREASURE}"
+  column "ROLL" {
+    type = range
+  }
+  column "TREASURE" {
+    type    = string
+    default = ""
+  }
+  column "PRICE" {
+    type = number
+  }
+  column "SLOTS" {
+    type = number
+  }
+}
+
+# Unusual treasure (SRD l.1974-1981). PRICE is read from the words in brackets, the price to the buyer named: 0 where none is given.
+table "unusual_treasure" {
+  source = "tables/unusual_treasure.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Unusual treasure"
+  said   = "${row.TREASURE}"
+  column "ROLL" {
+    type = range
+  }
+  column "TREASURE" {
+    type    = string
+    default = ""
+  }
+  column "PRICE" {
+    type = number
+  }
+  column "SLOTS" {
+    type = number
+  }
+}
+
+# Useful treasure (SRD l.1983-1990). The packs of rations and bundles of torches roll how many.
+table "useful_treasure" {
+  source = "tables/useful_treasure.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Useful treasure"
+  said   = "${row.TREASURE}"
+  rolls  = "NEXT"
+  column "ROLL" {
+    type = range
+  }
+  column "TREASURE" {
+    type    = string
+    default = ""
+  }
+  column "KIND" {
+    type    = string
+    default = ""
+  }
+  column "NEXT" {
+    type    = string
+    default = ""
+  }
+}
+
+# Magic swords, weapon class (SRD l.1998-2002). The SRD's spaces are tidied. WEAPON is the id of the weapon class in weapons.csv.
+table "sword_classes" {
+  source = "tables/sword_classes.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Magic sword: weapon class"
+  said   = "${row.CLASS}"
+  rolls  = "NEXT"
+  column "ROLL" {
+    type = range
+  }
+  column "CLASS" {
+    type    = string
+    default = ""
+  }
+  column "WEAPON" {
+    type    = string
+    default = ""
+  }
+  # The magic sword of that class, a definition below
+  column "FORM" {
+    type = definition
+  }
+  column "NEXT" {
+    type    = string
+    default = ""
+  }
+}
+
+# Whether the sword is cursed (l.2019): a 1 in 6 chance, which rolls the curse
+table "sword_cursed" {
+  source = "tables/sword_cursed.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Magic sword: cursed?"
+  said   = "${row.RESULT}"
+  rolls  = "NEXT"
+  column "ROLL" {
+    type = range
+  }
+  column "RESULT" {
+    type    = string
+    default = ""
+  }
+  column "NEXT" {
+    type    = string
+    default = ""
+  }
+}
+
+# Magic swords (SRD l.1992-2015). Magic swords only mark usage when a 6 is rolled (l.1994). WHEN
+# and EFFECT are the two halves of POWER: "while wielded" or "critical damage", and what follows.
+table "magic_swords" {
+  source = "tables/magic_swords.csv"
+  key    = "ROLL"
+  dice   = "1d10"
+  label  = "Magic sword"
+  said   = "${row.SWORD}: ${row.POWER}"
+  rolls  = "NEXT"
+  column "ROLL" {
+    type = range
+  }
+  column "SWORD" {
+    type    = string
+    default = ""
+  }
+  column "POWER" {
+    type    = string
+    default = ""
+  }
+  column "WHEN" {
+    type    = string
+    default = ""
+  }
+  column "EFFECT" {
+    type    = string
+    default = ""
+  }
+  # What the sword's power is called in rules: the status it gives while wielded, or the
+  # critical damage rule (see sword_critical)
+  column "KEY" {
+    type = string
+  }
+  column "NEXT" {
+    type    = string
+    default = ""
+  }
+}
+
+# Cursed swords (SRD l.2017-2032): a magic sword has a 1-in-6 chance of being cursed, and the curse binds it to the mouse who first holds it.
+table "curses" {
+  source = "tables/curses.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Curse"
+  said   = "${row.CURSE}"
+  column "ROLL" {
+    type = range
+  }
+  column "CURSE" {
+    type    = string
+    default = ""
+  }
+  column "LIFTED_BY" {
+    type    = string
+    default = ""
+  }
+  column "KEY" {
+    type = string
+  }
+}
+
+# A magic sword (l.1992-2015): a weapon of a class (l.1998-2002), with a power (a d10) and a curse
+# one time in six (l.2017-2032). It only marks usage when a 6 is rolled (l.1994), which the GM's
+# command Mark sword usage rolls
+entity_type "magic_sword" {
+  extends = weapon
+  label   = "Magic sword"
+
+  # What it is called in rules, so a rule can ask for the one power (the KEY of magic_swords.csv)
+  attribute "POWER" {
+    type    = string
+    label   = "Power"
+    short   = "What the sword does, while it is wielded or at critical damage."
+    default = ""
+  }
+  # The curse it is under, or none (the KEY of curses.csv), and what lifts it
+  attribute "CURSE" {
+    type    = string
+    label   = "Curse"
+    short   = "A cursed sword has no power, and binds to its bearer until the curse is lifted."
+    default = ""
+  }
+  attribute "LIFTED_BY" {
+    type    = string
+    label   = "The curse is lifted by"
+    default = ""
+  }
+  # What it is called: "Wrought iron", "Rusty nail". The name of a made thing is its definition's
+  attribute "SWORD" {
+    type    = string
+    label   = "Sword"
+    default = ""
+  }
+}
+
+# A class of sword. "While wielded" powers are given by the sword in a paw (a slot grants what it
+# holds), and not by one in the pack. A cursed sword has "no beneficial power" (l.2021): its curse
+# is what it gives. Once lifted, the sword regains its power (l.2022).
+#
+# A cursed sword "binds to the mouse who first holds" it and "cannot be removed from the mouse's
+# inventory" (l.2020-2021): the first time it is in a paw, the status `bound_sword` starts, which
+# pins it (see Held in place in docs/dsl/statuses.md), and Lift the curse ends it. Pipsqueak reads
+# "holds" as held in a paw, as a mouse carrying one in its pack is not yet bound, and "where it is"
+# as that paw: the sword does not even pass to the other paw. The GM can move it anyway
+definition "magic_medium_weapon" {
+  type         = magic_sword
+  name         = "Magic sword"
+  description  = "A magic Medium weapon: d6 in one paw, d8 in both, with a power found by rolling. Its Power says what it does: a power \"while wielded\" is given while it is in a paw, and one for \"critical damage\" when its bearer deals critical damage. A 6 on a usage roll marks a dot, and none otherwise. A cursed sword has no power, and binds to the paw which first holds it."
+  WEAPON_CLASS = "Medium"
+  DIE_ONE      = 6
+  DIE_BOTH     = 8
+  WIELDED      = "Main paw/both paws"
+  PRICE        = 0
+  SLOTS        = 1
+
+  grant "wrought_iron" {
+    status = iron_steady
+    label  = "While wielded"
+    when   = self.POWER == "wrought_iron" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "intricate_fae" {
+    status = fae_disguise
+    label  = "While wielded"
+    when   = self.POWER == "intricate_fae" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "toy_soldier" {
+    status = soldier_sabre
+    label  = "While wielded"
+    when   = self.POWER == "toy_soldier" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "water_worn_glass" {
+    status = held_breath
+    label  = "While wielded"
+    when   = self.POWER == "water_worn_glass" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "congealed_shadow" {
+    status = shadow_cloaked
+    label  = "While wielded"
+    when   = self.POWER == "congealed_shadow" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "curse_critical_disadvantage" {
+    status = curse_critical_disadvantage
+    label  = "While the curse remains"
+    when   = self.CURSE == "critical_disadvantage"
+  }
+  grant "curse_double_exhausted" {
+    status = curse_double_exhausted
+    label  = "While the curse remains"
+    when   = self.CURSE == "double_exhausted"
+  }
+  grant "curse_must_not_attack" {
+    status = curse_must_not_attack
+    label  = "While the curse remains"
+    when   = self.CURSE == "must_not_attack"
+  }
+  grant "curse_reaction_minus_one" {
+    status = curse_reaction_minus_one
+    label  = "While the curse remains"
+    when   = self.CURSE == "reaction_minus_one"
+  }
+  grant "curse_fright_at_allies" {
+    status = curse_fright_at_allies
+    label  = "While the curse remains"
+    when   = self.CURSE == "fright_at_allies"
+  }
+  grant "curse_spell_curse" {
+    status = spell_curse
+    label  = "While the curse remains"
+    when   = self.CURSE == "spell_curse"
+  }
+}
+definition "magic_light_weapon" {
+  type         = magic_sword
+  name         = "Magic sword"
+  description  = "A magic Light weapon: d6 in either paw, with a power found by rolling. Its Power says what it does: a power \"while wielded\" is given while it is in a paw, and one for \"critical damage\" when its bearer deals critical damage. A 6 on a usage roll marks a dot, and none otherwise. A cursed sword has no power, and binds to the paw which first holds it."
+  WEAPON_CLASS = "Light"
+  DIE_ONE      = 6
+  DIE_BOTH     = 0
+  WIELDED      = "Main paw/off paw"
+  PRICE        = 0
+  SLOTS        = 1
+
+  grant "wrought_iron" {
+    status = iron_steady
+    label  = "While wielded"
+    when   = self.POWER == "wrought_iron" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "intricate_fae" {
+    status = fae_disguise
+    label  = "While wielded"
+    when   = self.POWER == "intricate_fae" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "toy_soldier" {
+    status = soldier_sabre
+    label  = "While wielded"
+    when   = self.POWER == "toy_soldier" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "water_worn_glass" {
+    status = held_breath
+    label  = "While wielded"
+    when   = self.POWER == "water_worn_glass" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "congealed_shadow" {
+    status = shadow_cloaked
+    label  = "While wielded"
+    when   = self.POWER == "congealed_shadow" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "curse_critical_disadvantage" {
+    status = curse_critical_disadvantage
+    label  = "While the curse remains"
+    when   = self.CURSE == "critical_disadvantage"
+  }
+  grant "curse_double_exhausted" {
+    status = curse_double_exhausted
+    label  = "While the curse remains"
+    when   = self.CURSE == "double_exhausted"
+  }
+  grant "curse_must_not_attack" {
+    status = curse_must_not_attack
+    label  = "While the curse remains"
+    when   = self.CURSE == "must_not_attack"
+  }
+  grant "curse_reaction_minus_one" {
+    status = curse_reaction_minus_one
+    label  = "While the curse remains"
+    when   = self.CURSE == "reaction_minus_one"
+  }
+  grant "curse_fright_at_allies" {
+    status = curse_fright_at_allies
+    label  = "While the curse remains"
+    when   = self.CURSE == "fright_at_allies"
+  }
+  grant "curse_spell_curse" {
+    status = spell_curse
+    label  = "While the curse remains"
+    when   = self.CURSE == "spell_curse"
+  }
+}
+definition "magic_heavy_weapon" {
+  type         = magic_sword
+  name         = "Magic sword"
+  description  = "A magic Heavy weapon: d10 in both paws, with a power found by rolling. Its Power says what it does: a power \"while wielded\" is given while it is in a paw, and one for \"critical damage\" when its bearer deals critical damage. A 6 on a usage roll marks a dot, and none otherwise. A cursed sword has no power, and binds to the paw which first holds it."
+  WEAPON_CLASS = "Heavy"
+  DIE_ONE      = 0
+  DIE_BOTH     = 10
+  WIELDED      = "Both paws"
+  PRICE        = 0
+  SLOTS        = 2
+
+  grant "wrought_iron" {
+    status = iron_steady
+    label  = "While wielded"
+    when   = self.POWER == "wrought_iron" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "intricate_fae" {
+    status = fae_disguise
+    label  = "While wielded"
+    when   = self.POWER == "intricate_fae" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "toy_soldier" {
+    status = soldier_sabre
+    label  = "While wielded"
+    when   = self.POWER == "toy_soldier" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "water_worn_glass" {
+    status = held_breath
+    label  = "While wielded"
+    when   = self.POWER == "water_worn_glass" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "congealed_shadow" {
+    status = shadow_cloaked
+    label  = "While wielded"
+    when   = self.POWER == "congealed_shadow" && self.CURSE == "" && is_a(bearer, entity_type.mouse) && (bearer.main_paw == self || bearer.off_paw == self)
+  }
+  grant "curse_critical_disadvantage" {
+    status = curse_critical_disadvantage
+    label  = "While the curse remains"
+    when   = self.CURSE == "critical_disadvantage"
+  }
+  grant "curse_double_exhausted" {
+    status = curse_double_exhausted
+    label  = "While the curse remains"
+    when   = self.CURSE == "double_exhausted"
+  }
+  grant "curse_must_not_attack" {
+    status = curse_must_not_attack
+    label  = "While the curse remains"
+    when   = self.CURSE == "must_not_attack"
+  }
+  grant "curse_reaction_minus_one" {
+    status = curse_reaction_minus_one
+    label  = "While the curse remains"
+    when   = self.CURSE == "reaction_minus_one"
+  }
+  grant "curse_fright_at_allies" {
+    status = curse_fright_at_allies
+    label  = "While the curse remains"
+    when   = self.CURSE == "fright_at_allies"
+  }
+  grant "curse_spell_curse" {
+    status = spell_curse
+    label  = "While the curse remains"
+    when   = self.CURSE == "spell_curse"
+  }
+}
+
+# What binds a cursed sword (l.2020-2021). It pins the sword where it is, and says why
+status "bound_sword" {
+  applies_to  = magic_sword
+  label       = "Bound"
+  pins        = "${self.name} is cursed, and will not leave ${self.location.name}'s paw."
+  description = "A cursed sword binds to the mouse who first holds it, and cannot be removed from its inventory until the curse is lifted."
+}
+
+# The first time a cursed sword is in a mouse's paw, it binds to that mouse
+rule "curse_binds" {
+  applies_to = magic_sword
+  becomes    = self.CURSE != "" && is_a(self.location, entity_type.mouse) && (self.location.main_paw == self || self.location.off_paw == self)
+
+  effect "status" {
+    status = status.bound_sword
+    target = self
+  }
+}
+
+roll_tag "reaction" {
+  label = "Reaction roll"
+}
+
+# The powers of l.2003-2015 which are "while wielded", as statuses a sword in a paw gives
+status "iron_steady" {
+  applies_to  = being
+  label       = "Wrought iron"
+  description = "While wielded: you roll critical damage saves with Advantage."
+
+  roll_modifier {
+    rolls = [critical_save]
+    flag  = advantage
+  }
+}
+status "fae_disguise" {
+  applies_to  = being
+  label       = "Fae design"
+  description = "While wielded: you may disguise yourself as any mouse-sized creature."
+}
+status "soldier_sabre" {
+  applies_to  = being
+  label       = "Toy soldier's sabre"
+  description = "While wielded: if you lead a warband, they have +1 Armour."
+}
+status "held_breath" {
+  applies_to  = being
+  label       = "Water-worn glass"
+  description = "While wielded: you can hold your breath underwater for 1 Turn."
+}
+status "shadow_cloaked" {
+  applies_to  = being
+  label       = "Congealed shadow"
+  description = "While wielded: you are invisible when standing perfectly still."
+}
+
+# The curses (l.2024-2031). Where a curse changes a roll it is a roll modifier; where it changes a
+# choice or what is felt, it says so and the GM applies it
+status "curse_critical_disadvantage" {
+  applies_to  = being
+  label       = "Cursed: critical saves"
+  description = "Cursed sword: you roll critical damage saves with Disadvantage."
+
+  roll_modifier {
+    rolls = [critical_save]
+    flag  = disadvantage
+  }
+}
+status "curse_double_exhausted" {
+  applies_to  = being
+  label       = "Cursed: weariness"
+  description = "Cursed sword: when you gain an Exhausted Condition, gain another. The GM gives the second."
+}
+status "curse_must_not_attack" {
+  applies_to  = being
+  label       = "Cursed: bloodlust"
+  description = "Cursed sword: make a WIL save to not attack when threatened."
+}
+status "curse_reaction_minus_one" {
+  applies_to  = being
+  label       = "Cursed: unwelcome"
+  description = "Cursed sword: reaction rolls are made with a -1 modifier."
+
+  roll_modifier {
+    rolls = [reaction]
+    add   = -1
+  }
+}
+status "curse_fright_at_allies" {
+  applies_to  = being
+  label       = "Cursed: dread"
+  description = "Cursed sword: if you see an ally take damage, take a Frightened Condition. The GM gives it."
+}
+status "spell_curse" {
+  applies_to  = being
+  label       = "Cursed: spells drain"
+  description = "Cursed sword: spells cast in your presence always mark usage."
+}
+
+# A hoard: what a roll of the treasure table has stocked. Its treasure is in it until a mouse takes
+# it; its pips are a heap which a mouse takes as a share. It stands in the place it was found
+entity_type "hoard" {
+  label = "Hoard"
+
+  attribute "PIPS" {
+    type    = number
+    label   = "Pips"
+    default = 0
+    min     = 0
+  }
+
+  container "loot" {
+    label = "Treasure"
+    holds = item
+  }
+}
+
+# What a hoard held which is not a sword or a spell: its words are WHAT, as the name of a thing made
+# is its definition's
+entity_type "found_treasure" {
+  extends = treasure
+  label   = "Found treasure"
+
+  attribute "WHAT" {
+    type    = string
+    label   = "What it is"
+    default = ""
+  }
+}
+
+definition "found_treasure" {
+  type        = found_treasure
+  name        = "Found treasure"
+  description = "Something a hoard held, with its price and its size."
+}
+# A lost mouse, willing to help (l.1990), is a hireling with the typical stats (l.577), a hireling
+# made for the GM to roll (see hirelings.charmrpg)
+definition "lost_mouse" {
+  type        = hireling
+  name        = "Lost mouse"
+  description = "A lost mouse, willing to help."
+  HP          = 3
+  MAX_HP      = 3
+  STR         = 7
+  MAX_STR     = 7
+  DEX         = 7
+  MAX_DEX     = 7
+  WIL         = 7
+  MAX_WIL     = 7
+}
+
+# One piece of a hoard (l.1931-1990): the row of the treasure table it rolled, and `then`, the roll
+# its row made on the table it names, whose own `then` is the next, and so on. A sword is its power
+# (then), its class (then.then), whether cursed (then.then.then), and the curse
+# (then.then.then.then). Each is its own roll on the Timeline
+procedure "hoard_piece" {
+  param "hoard" {
+    type = hoard
+  }
+  param "row" {}
+  param "then" {}
+
+  let {
+    kind     = param.row.KIND
+    named    = default(try(param.then.row.TREASURE, null), "")
+    sword    = default(try(param.then.row.SWORD, null), "")
+    cursed   = default(try(param.then.then.then.then.row.KEY, null), "")
+    useful   = default(try(param.then.row.KIND, null), "")
+    how_many = default(try(param.then.then.row.COUNT, null), 0)
+  }
+
+  # Pips
+  effect "change" {
+    when      = let.kind == "pips"
+    attribute = param.hoard.PIPS
+    by        = default(try(param.then.row.PIPS, null), 0)
+  }
+
+  # A magic sword
+  effect "create" {
+    when       = let.kind == "magic_sword"
+    definition = default(try(param.then.then.row.FORM, null), definition.magic_medium_weapon)
+    to         = param.hoard.loot
+    values {
+      SWORD     = let.sword
+      POWER     = default(try(param.then.row.KEY, null), "")
+      CURSE     = let.cursed
+      LIFTED_BY = let.cursed == "" ? "" : default(try(param.then.then.then.then.row.LIFTED_BY, null), "")
+    }
+  }
+
+  # A random spell
+  effect "create" {
+    when       = let.kind == "spell"
+    definition = default(try(param.then.row.TABLET, null), definition.fireball)
+    to         = param.hoard.loot
+  }
+
+  # A trinket, or treasure with a price and a size: the slots and price are those of the words
+  effect "create" {
+    when       = let.kind == "trinket"
+    definition = definition.found_treasure
+    to         = param.hoard.loot
+    values {
+      WHAT  = default(try(param.then.row.TRINKET, null), "Trinket")
+      PRICE = 0
+    }
+  }
+  effect "create" {
+    when       = let.kind == "valuable" || let.kind == "unusual" || let.kind == "large"
+    definition = definition.found_treasure
+    to         = param.hoard.loot
+    values {
+      WHAT  = let.named
+      PRICE = default(try(param.then.row.PRICE, null), 0)
+      SLOTS = default(try(param.then.row.SLOTS, null), 1)
+    }
+  }
+
+  # Useful treasure: d6 packs of rations or bundles of torches, a weapon, armour or item for the
+  # GM to choose, or a lost mouse
+  effect "create" {
+    for_each   = let.kind == "useful" && let.useful == "rations" ? range(0, let.how_many) : []
+    definition = definition.travel_rations
+    to         = param.hoard.loot
+  }
+  effect "create" {
+    for_each   = let.kind == "useful" && let.useful == "torches" ? range(0, let.how_many) : []
+    definition = definition.torches
+    to         = param.hoard.loot
+  }
+  effect "create" {
+    when       = let.kind == "useful" && (let.useful == "weapon" || let.useful == "armour" || let.useful == "utility")
+    definition = definition.found_treasure
+    to         = param.hoard.loot
+    values {
+      WHAT  = "${default(try(param.then.row.TREASURE, null), "")} (the GM chooses)"
+      PRICE = 0
+    }
+  }
+  effect "create" {
+    when       = let.kind == "useful" && let.useful == "mouse"
+    definition = definition.lost_mouse
+    to         = param.hoard.location
+  }
+}
+
+# Roll a hoard (l.1924-1929): d20 twice, and once more for each question which is true
+command "roll_hoard" {
+  label = "Stock a hoard"
+  for   = hoard
+  help  = "Rolls d20 twice on the Treasure table, and once more for each question answered yes, and puts what it rolls in the hoard."
+
+  param "former_mouse_place" {
+    type    = bool
+    label   = "In a former mouse settlement, castle or dungeon?"
+    default = false
+  }
+  param "magical" {
+    type    = bool
+    label   = "In a highly magical area?"
+    default = false
+  }
+  param "guarded" {
+    type    = bool
+    label   = "Defended by a great beast or devious trap?"
+    default = false
+  }
+  param "adversity" {
+    type    = bool
+    label   = "Did the mice overcome great adversity to find it?"
+    default = false
+  }
+
+  let {
+    count = 2 + (param.former_mouse_place ? 1 : 0) + (param.magical ? 1 : 0) + (param.guarded ? 1 : 0) + (param.adversity ? 1 : 0)
+  }
+
+  roll "first" {
+    table = table.treasure
+  }
+  roll "second" {
+    table = table.treasure
+  }
+  roll "third" {
+    when  = let.count >= 3
+    table = table.treasure
+  }
+  roll "fourth" {
+    when  = let.count >= 4
+    table = table.treasure
+  }
+  roll "fifth" {
+    when  = let.count >= 5
+    table = table.treasure
+  }
+  roll "sixth" {
+    when  = let.count >= 6
+    table = table.treasure
+  }
+
+  message = "${self.name} is stocked with ${let.count} rolls of treasure."
+
+  effect "hoard_piece" {
+    hoard = self
+    row   = roll.first.row
+    then  = roll.first.then
+  }
+  effect "hoard_piece" {
+    hoard = self
+    row   = roll.second.row
+    then  = roll.second.then
+  }
+  effect "hoard_piece" {
+    when  = let.count >= 3
+    hoard = self
+    row   = roll.third.row
+    then  = roll.third.then
+  }
+  effect "hoard_piece" {
+    when  = let.count >= 4
+    hoard = self
+    row   = roll.fourth.row
+    then  = roll.fourth.then
+  }
+  effect "hoard_piece" {
+    when  = let.count >= 5
+    hoard = self
+    row   = roll.fifth.row
+    then  = roll.fifth.then
+  }
+  effect "hoard_piece" {
+    when  = let.count >= 6
+    hoard = self
+    row   = roll.sixth.row
+    then  = roll.sixth.then
+  }
+}
+
+# A magic sword only marks usage when a 6 is rolled (l.1994)
+command "mark_sword_usage" {
+  label = "Mark sword usage"
+  for   = magic_sword
+  help  = "Rolls a d6: only a 6 marks a usage dot on a magic sword."
+
+  roll "wear" {
+    label = "the wear"
+    dice  = "1d6"
+    tags  = [usage]
+  }
+
+  message = "${self.name}: ${roll.wear.total}${roll.wear.total == 6 ? ", a usage is marked." : ", no usage."}"
+
+  effect "mark_usage" {
+    when = roll.wear.total == 6
+    item = self
+    dots = 1
+  }
+}
+
+# The curse is lifted (l.2022): the sword regains its power
+command "lift_curse" {
+  label = "Lift the curse"
+  for   = magic_sword
+  help  = "The curse's condition is met: the sword is free of it, and regains its power."
+  when  = self.CURSE != ""
+
+  note = "Lifted by ${self.LIFTED_BY}."
+
+  message = "The curse of ${self.name} is lifted."
+
+  effect "set" {
+    entity = self
+    values {
+      CURSE     = ""
+      LIFTED_BY = ""
+    }
+  }
+  effect "end_status" {
+    status = status.bound_sword
+    target = self
+  }
+}
+
+# A magic sword's critical damage power (l.2003-2015), "as well as" the creature's own critical
+# damage (PLAN.md, 13). The rule is on `critical_dealt`: combat.charmrpg sends it to whoever took
+# critical damage, with the attacker, where the attacker is a mouse (a sword in its paw gives the power). A cursed sword gives no power
+event "critical_dealt" {
+  param "attacker" {
+    type = being
+  }
+}
+
+# The magic sword in a mouse's paw which has a power for critical damage, and is not cursed: the
+# one a critical blow "takes its toll" with. A dagger, or a sword whose power is another, has none
+function "critical_sword" {
+  param "attacker" {}
+
+  value = is_a(param.attacker, entity_type.mouse) ? first(filter([param.attacker.main_paw, param.attacker.off_paw], is_a(each, entity_type.magic_sword) && each.CURSE == "" && contains(["rusty_nail", "snake_fang", "wolf_tooth", "silver_needle", "thorny_rose"], each.POWER))) : null
+}
+
+procedure "sword_critical" {
+  param "attacker" {
+    type = mouse
+  }
+  param "victim" {
+    type = being
+  }
+
+  let {
+    sword = critical_sword(param.attacker)
+    power = let.sword == null ? "" : let.sword.POWER
+    worn  = max_by(filter(param.attacker.pack, is_a(each, entity_type.item) && !is_a(each, entity_type.spell_tablet) && each.USAGE > 0), each.USAGE)
+    card  = first(filter(param.attacker.pack, is_a(each, entity_type.condition_card)))
+  }
+
+  roll "fang" {
+    when  = let.power == "snake_fang"
+    label = "the fang's extra damage"
+    dice  = "1d6"
+    tags  = [damage]
+  }
+
+  # Rusty nail: give a Frightened Condition
+  effect "give_condition" {
+    when      = let.power == "rusty_nail"
+    target    = param.victim
+    condition = "frightened"
+  }
+  # Snake fang: d6 additional damage to DEX
+  effect "change" {
+    when      = let.power == "snake_fang"
+    attribute = param.victim.DEX
+    by        = -default(roll.fang.total, 0)
+  }
+  # Wolf tooth: your next attack is Enhanced (l.2012)
+  effect "status" {
+    when   = let.power == "wolf_tooth"
+    status = next_attack_enhanced
+    target = param.attacker
+  }
+  # Silver sewing needle: clear all usage dots from a non-spell item in your inventory. The GM
+  # may choose another; this is the one most worn
+  effect "set" {
+    when      = let.power == "silver_needle" && let.worn != null
+    attribute = let.worn.USAGE
+    value     = 0
+  }
+  # Thorny rose stem: remove a Condition
+  effect "remove" {
+    when   = let.power == "thorny_rose" && let.card != null
+    entity = let.card
+  }
+}
+
+status "next_attack_enhanced" {
+  applies_to  = being
+  label       = "Enhanced attack"
+  description = "Your next attack is Enhanced: a d12 for the damage die. The GM ends it once the attack is made."
+}
+
+rule "sword_critical_power" {
+  applies_to = being
+  on         = critical_dealt
+  when       = is_a(trigger.attacker, entity_type.mouse) && critical_sword(trigger.attacker) != null
+  message    = "${trigger.attacker.name}'s ${critical_sword(trigger.attacker).SWORD} sword takes its toll on ${self.name}."
+
+  effect "sword_critical" {
+    attacker = trigger.attacker
+    victim   = self
+  }
+}
+
+command "sword_critical" {
+  label = "Sword's critical damage"
+  for   = mouse
+  help  = "The power of the sword in the mouse's paw, for the critical damage it has dealt to the target."
+
+  param "victim" {
+    type  = being
+    label = "To"
+  }
+
+  require {
+    condition = critical_sword(self) != null
+    reason    = "${self.name} holds no magic sword with a power for critical damage."
+  }
+
+  effect "emit" {
+    event  = critical_dealt
+    target = param.victim
+    args {
+      attacker = self
+    }
+  }
+}
+
+# Taking a hoard's treasure and sharing its pips (l.221-241, l.1918-1990). A hoard lies where it
+# was found: a mouse within two inches of it may take what is in it, into a paw, the body or the
+# pack, where the slots allow, and a mouse may give to another next to it (see `give_item`). None
+# of it takes the turn's action or asks for time: it is the table settling who has what, as
+# wielding is. A thing which takes more than a slot is for the pack, but a weapon or armour,
+# which says where it goes
+function "hoard_reach" {
+  param "who" {}
+  param "other" {}
+
+  value = in_range(param.who, param.other, 2)
+}
+
+# Where a thing from a hoard can go: the places for a thing from the pack, and the pack
+function "treasure_places" {
+  param "item" {}
+
+  value = param.item.SLOTS > 1 && !is_a(param.item, entity_type.weapon) && !is_a(param.item, entity_type.armour) ? ["Pack"] : concat(places(param.item), ["Pack"])
+}
+
+# Whether a mouse is one a hoard can be shared with: alive, and a mouse or a hireling which is
+# hired (l.603: a hireling may be given a share; one nobody has hired is no one's to give to)
+function "shares_in_hoard" {
+  param "who" {}
+
+  value = is_a(param.who, entity_type.mouse) && !has_status(param.who, status.dead) && !(is_a(param.who, entity_type.hireling) && param.who.BOSS == null)
+}
+
+action "take_treasure" {
+  label        = "Take from ${input.from.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+  after_end    = true
+  when         = !has_status(self, status.dead)
+
+  input "from" {
+    label = "Take from which hoard?"
+
+    select {
+      from  = hoard
+      where = each.location == self.location && hoard_reach(self, each) && length(each.loot) > 0
+    }
+  }
+  input "item" {
+    label   = "Take what?"
+    options = input.from.loot
+  }
+  input "where" {
+    label   = "Where does it go?"
+    options = count(treasure_places(input.item), fits(self, input.item, each)) > 0 ? filter(treasure_places(input.item), fits(self, input.item, each)) : ["Pack"]
+  }
+
+  require {
+    condition = fits(self, input.item, input.where)
+    reason    = "There is no room in ${lower(input.where)} for ${input.item.name}: the slots it fills must be empty."
+  }
+
+  message = "${self.name} takes ${input.item.name} from ${input.from.name}, into ${input.where == "Pack" ? "the pack" : (input.where == "Body" ? "the body" : lower(input.where))}."
+
+  effect "place" {
+    item  = input.item
+    where = input.where
+  }
+}
+
+# Pips shared out evenly, in whole pips, among those the player chooses; what does not share
+# evenly stays in the hoard
+action "share_hoard_pips" {
+  label        = "Share out the pips of ${input.from.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+  after_end    = true
+  when         = !has_status(self, status.dead)
+
+  input "from" {
+    label = "Share which hoard's pips?"
+
+    select {
+      from  = hoard
+      where = each.location == self.location && hoard_reach(self, each) && each.PIPS > 0
+    }
+  }
+  input "sharers" {
+    label = "Who shares in them?"
+    min   = 1
+    max   = 12
+
+    select {
+      from  = mouse
+      where = shares_in_hoard(each) && each.location == self.location
+    }
+  }
+
+  let {
+    each_gets = floor(input.from.PIPS / length(input.sharers))
+  }
+
+  require {
+    condition = let.each_gets > 0
+    reason    = "There is not a pip each."
+  }
+
+  message = "${self.name} shares out the pips of ${input.from.name}: ${let.each_gets}p each${input.from.PIPS - let.each_gets * length(input.sharers) > 0 ? ", and ${input.from.PIPS - let.each_gets * length(input.sharers)}p which does not share evenly stays in it" : ""}."
+
+  effect "change" {
+    for_each  = input.sharers
+    attribute = each.PIPS
+    by        = let.each_gets
+  }
+  effect "change" {
+    attribute = input.from.PIPS
+    by        = 0 - let.each_gets * length(input.sharers)
+  }
+}
+
+# Giving: an item from a paw, the body or the pack to the pack of a mouse next to it, and pips
+# to a mouse next to it. Who first, so each is offered by name, then what
+action "give_item" {
+  label        = "Give something to ${input.to.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+  after_end    = true
+  when         = length(concat(in_paws(self), on_body(self), self.pack)) > 0
+
+  input "to" {
+    label = "Give to whom?"
+
+    select {
+      from  = mouse
+      where = each != self && shares_in_hoard(each) && each.location == self.location && hoard_reach(self, each)
+    }
+  }
+  input "item" {
+    label   = "Give what?"
+    options = filter(concat(in_paws(self), on_body(self), self.pack), is_a(each, entity_type.item))
+  }
+
+  message = "${self.name} gives ${input.item.name} to ${input.to.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = input.to.pack
+  }
+}
+
+action "give_pips" {
+  label        = "Give pips to ${input.to.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+  after_end    = true
+  when         = self.PIPS > 0
+
+  input "to" {
+    label = "Give to whom?"
+
+    select {
+      from  = mouse
+      where = each != self && shares_in_hoard(each) && each.location == self.location && hoard_reach(self, each)
+    }
+  }
+  input "pips" {
+    label   = "How many pips?"
+    options = filter(union([1, 5, 10, 25, 50, 100, 250, 500, 1000], [self.PIPS]), each <= self.PIPS && each > 0)
+  }
+
+  message = "${self.name} gives ${input.pips}p to ${input.to.name}."
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = 0 - input.pips
+  }
+  effect "change" {
+    attribute = input.to.PIPS
+    by        = input.pips
+  }
+}
+
+# Giving to a creature nobody plays, for a bribe, a toll or a trade (the SRD's reaction roll asks
+# "how can they be appeased?"). The gift is the creature's: an item in its gifts, pips in its PIPS,
+# and what it does for the mice is the GM's to say
+action "give_item_to_creature" {
+  label        = "Give something to ${input.to.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+  after_end    = true
+  when         = length(concat(in_paws(self), on_body(self), self.pack)) > 0
+
+  input "to" {
+    label = "Give to which creature?"
+
+    select {
+      from  = creature
+      where = !has_status(each, status.dead) && each.location == self.location && hoard_reach(self, each)
+    }
+  }
+  input "item" {
+    label   = "Give what?"
+    options = filter(concat(in_paws(self), on_body(self), self.pack), is_a(each, entity_type.item))
+  }
+
+  message = "${self.name} gives ${input.item.name} to ${input.to.name}."
+
+  effect "move" {
+    entity = input.item
+    to     = input.to.gifts
+  }
+}
+
+action "give_pips_to_creature" {
+  label        = "Give pips to ${input.to.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+  after_end    = true
+  when         = self.PIPS > 0
+
+  input "to" {
+    label = "Give to which creature?"
+
+    select {
+      from  = creature
+      where = !has_status(each, status.dead) && each.location == self.location && hoard_reach(self, each)
+    }
+  }
+  input "pips" {
+    label   = "How many pips?"
+    options = filter(union([1, 5, 10, 25, 50, 100, 250, 500, 1000], [self.PIPS]), each <= self.PIPS && each > 0)
+  }
+
+  message = "${self.name} gives ${input.pips}p to ${input.to.name}."
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = 0 - input.pips
+  }
+  effect "change" {
+    attribute = input.to.PIPS
+    by        = input.pips
+  }
+}
+
+# Whose turn it is to be dealt the nth piece among `count` mice: n round the table
+function "deal_turn" {
+  param "n" {
+    type = number
+  }
+  param "count" {
+    type = number
+  }
+
+  value = param.n - floor(param.n / param.count) * param.count
+}
+
+# A piece of treasure into a mouse's pack, said to those who see whose it is
+event "treasure_in_pack" {
+  param "item" {
+    type = item
+  }
+
+  message = "${trigger.target.name} has ${trigger.item.name} in the pack."
+}
+
+# A piece of treasure into a mouse's pack
+procedure "hand_over" {
+  param "item" {
+    type = item
+  }
+  param "who" {
+    type = mouse
+  }
+
+  effect "move" {
+    entity = param.item
+    to     = param.who.pack
+  }
+  effect "emit" {
+    event  = treasure_in_pack
+    target = param.who
+    args {
+      item = param.item
+    }
+  }
+}
+
+# The GM shares a hoard in one press: its pips evenly among the living mice in its place, what does
+# not share evenly staying, and its treasure dealt out one piece to each mouse in turn, into the
+# pack (which may be overfilled, and then the mouse is encumbered, l.262). The players may take
+# and give again, so it is only where they begin
+command "share_hoard" {
+  label = "Share out the hoard"
+  for   = hoard
+  help  = "Shares the pips evenly among the mice in the place, and deals the treasure out a piece to each mouse in turn, into its pack. What does not share evenly stays in the hoard."
+
+  let {
+    mice = filter(contents(self.location), shares_in_hoard(each))
+    each = length(let.mice) > 0 ? floor(self.PIPS / length(let.mice)) : 0
+  }
+
+  require {
+    condition = count(contents(self.location), shares_in_hoard(each)) > 0
+    reason    = "There is no mouse here to share it with."
+  }
+  require {
+    condition = self.PIPS > 0 || length(self.loot) > 0
+    reason    = "There is nothing in ${self.name} to share."
+  }
+
+  message = "${self.name} is shared out among ${length(let.mice)} mice: ${let.each}p each${self.PIPS - let.each * length(let.mice) > 0 ? ", and ${self.PIPS - let.each * length(let.mice)}p which does not share evenly stays in it" : ""}."
+
+  effect "change" {
+    for_each  = let.mice
+    attribute = each.PIPS
+    by        = let.each
+  }
+  effect "change" {
+    attribute = self.PIPS
+    by        = 0 - let.each * length(let.mice)
+  }
+  effect "hand_over" {
+    for_each = self.loot
+    item     = each
+    who      = let.mice[deal_turn(default(index_of(self.loot, each), 0), length(let.mice))]
+  }
+}

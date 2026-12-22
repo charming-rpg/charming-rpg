@@ -1,0 +1,52 @@
+# The smallest game with a roll which a modifier scales, so what such a roll
+# stores is in the layout test whatever other games' plays reach (see
+# crates/charming-rpg-storage/tests/layout.rs). It is only ever put in a stack for
+# testing (see scripts/test-web.sh).
+system "halves" {
+  name        = "Halves"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "A swing, whose roll a modifier scales to nothing: a small game for the layout test."
+}
+
+roll_tag "hit" {
+  label = "Hit"
+}
+
+entity_type "place" {
+  is_map = true
+}
+
+entity_type "swinger" {
+  attribute "BLOWS" {
+    type    = number
+    default = 0
+    label   = "Blows"
+  }
+}
+
+roll_modifier "numbed" {
+  applies_to = swinger
+  holder     = "rolling"
+  rolls      = [hit]
+  scale      = 0
+  round      = "down"
+}
+
+action "swing" {
+  label = "Swing"
+  actor = swinger
+
+  roll "blow" {
+    label = "the blow"
+    dice  = "1d6"
+    tags  = [hit]
+  }
+
+  message = "${self.name} swings: ${roll.blow.total}, blow ${self.BLOWS + 1}."
+
+  effect "change" {
+    attribute = self.BLOWS
+    by        = 1
+  }
+}

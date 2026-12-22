@@ -1,0 +1,626 @@
+# Entity types: the campus, the cards and their kinds, and the decks and hands they are in
+
+entity_type "campus" {
+  is_map = true
+}
+
+# Anything a deck holds. Who sees one is said by where it is: discard piles
+# are public, and a runner's hand, deck and the rest are theirs (see
+# `contents_visible` on `runner` and `table_deck`). Your own deck is yours to
+# know, but only a view sorted by name, so never its order. Anywhere else, a
+# card is nobody's to see.
+entity_type "card" {
+  abstract = true
+  visible  = false
+
+  attribute "TAG" {
+    label  = "Tag"
+    type   = enum
+    values = ["Physical", "Academic", "Extracurricular"]
+  }
+  attribute "RARITY" {
+    label   = "Rarity"
+    type    = enum
+    values  = ["common", "uncommon", "rare"]
+    default = "common"
+  }
+}
+
+entity_type "stunt" {
+  extends = card
+
+  attribute "CHANCE" {
+    label = "Chance"
+    type  = number
+  }
+  attribute "TRICK_MAX" {
+    label = "Trick max"
+    type  = number
+  }
+  attribute "AUTOMATIC" {
+    hidden  = true
+    type    = bool
+    default = false
+  }
+  attribute "SKILL" {
+    hidden  = true
+    type    = string
+    default = ""
+  }
+}
+
+entity_type "trick" {
+  extends = card
+
+  attribute "COST" {
+    label = "Costs (Cool)"
+    type  = number
+  }
+  attribute "BUILDS" {
+    label = "Builds (Cool)"
+    type  = number
+  }
+}
+
+# A bully's move in a card battle
+entity_type "attack" {
+  extends = card
+
+  attribute "DIFFICULTY" {
+    label = "Difficulty"
+    type  = number
+  }
+  derived "REAL_DIFFICULTY" {
+    hidden = true
+    value  = self.DIFFICULTY
+  }
+  derived "KNOWN_DIFFICULTY" {
+    hidden = true
+    value  = self.DIFFICULTY
+  }
+  # The Cool lost by failing to block it
+  attribute "HIT" {
+    label = "Hit"
+    type  = number
+  }
+}
+
+# A deck and its discard pile which belong to nobody
+entity_type "table_deck" {
+  container "cards" {
+    holds   = card
+    ordered = true
+  }
+  container "discard" {
+    holds            = card
+    ordered          = true
+    contents_visible = true
+  }
+}
+
+# A card applied to a place on the map. Someone's obstacle is theirs to see
+# from the start, and everyone sees it once it has turned over.
+entity_type "obstacle" {
+  extends = card
+  visible = self.FACE_UP || viewer == self.BUILDER
+
+  attribute "DIFFICULTY" {
+    label = "Difficulty"
+    type  = number
+  }
+  # The map's region this stands on, once it is on the map
+  attribute "SPOT" {
+    hidden  = true
+    type    = region
+    default = null
+  }
+  attribute "FACE_UP" {
+    hidden  = true
+    type    = bool
+    default = false
+  }
+  # Who placed it. A stock obstacle has nobody
+  attribute "BUILDER" {
+    hidden  = true
+    type    = runner
+    default = null
+  }
+  # What it really is, Trap and all, and what anyone can tell
+  derived "REAL_DIFFICULTY" {
+    hidden = true
+    value  = self.DIFFICULTY + default(self.trap.MODIFIER, 0)
+  }
+  derived "KNOWN_DIFFICULTY" {
+    hidden = true
+    value  = self.DIFFICULTY + (default(self.trap.NOTICED, false) ? self.trap.MODIFIER : 0)
+  }
+
+  slot "trap" {
+    holds = trap
+  }
+
+  token {
+    color   = "#8a7f6d"
+    scenery = true
+  }
+}
+
+# A modifier on an obstacle, hidden until it is noticed or sprung
+entity_type "trap" {
+  extends = card
+  visible = self.NOTICED || viewer == self.BUILDER
+
+  attribute "MODIFIER" {
+    label = "Makes it harder by"
+    type  = number
+  }
+  attribute "NOTICE" {
+    label = "Noticed from"
+    type  = number
+  }
+  attribute "NOTICED" {
+    hidden  = true
+    type    = bool
+    default = false
+  }
+  attribute "BUILDER" {
+    hidden  = true
+    type    = runner
+    default = null
+  }
+  # The table it goes back to
+  attribute "HOME" {
+    hidden  = true
+    type    = table_deck
+    default = null
+  }
+}
+
+# A place a card can go, in a game where the players build the run
+entity_type "spot" {
+  attribute "REGION" {
+    type = region
+  }
+  attribute "TAG" {
+    type   = enum
+    values = ["Physical", "Academic", "Extracurricular"]
+  }
+  # What goes here if no player fills it
+  attribute "STOCK" {
+    type = definition(obstacle)
+  }
+  attribute "FILLED" {
+    type    = bool
+    default = false
+  }
+}
+
+# Something to wear, which changes what a character is
+entity_type "clothing" {
+  attribute "PIECE" {
+    type   = enum
+    values = ["head", "body", "feet", "accessory"]
+  }
+  attribute "EXTRA_COOL" {
+    type    = number
+    default = 0
+  }
+}
+
+entity_type "shop" {}
+
+# Effectively character class, fixed at creation
+entity_type "in_group" {
+  attribute "GROUP_TAG" {
+    type    = string
+    default = ""
+  }
+  attribute "BONUS_COOL" {
+    type    = number
+    default = 0
+  }
+}
+
+# A skill to start with, from a short list set by the In-Group
+entity_type "skill_pick" {
+  attribute "SKILL" {
+    type = string
+  }
+  attribute "GROUPS" {
+    type = list(string)
+  }
+}
+
+# A run with a goal: pick something up, and get it across campus
+entity_type "quest" {
+  attribute "PICKUP" {
+    type = region
+  }
+  attribute "SIZE" {
+    type   = enum
+    values = ["small", "normal", "big"]
+  }
+  # The chance out of 100 of being Caught Cheating at the end
+  attribute "RISK" {
+    type    = number
+    default = 0
+  }
+}
+
+# What a teacher hands out
+entity_type "penalty" {
+  extends = card
+
+  attribute "ADDS_PROBATION" {
+    label   = "Adds Probation"
+    type    = number
+    default = 0
+  }
+  attribute "TAKES_CREDIT" {
+    label   = "Takes Course Credit"
+    type    = number
+    default = 0
+  }
+  attribute "TAKES_COOL" {
+    label   = "Takes Cool"
+    type    = number
+    default = 0
+  }
+}
+
+# What can be bought in a break: a card, something to wear, or a skill
+entity_type "offer" {
+  # The card or clothing which is bought
+  attribute "ITEM" {
+    type    = definition
+    default = null
+  }
+  # Or the skill which is learnt
+  attribute "SKILL" {
+    type    = string
+    default = ""
+  }
+  attribute "KIND" {
+    type   = enum
+    values = ["card", "clothing", "skill"]
+  }
+  attribute "RARITY" {
+    type    = enum
+    values  = ["common", "uncommon", "rare"]
+    default = "common"
+  }
+  # Only clothing has a price of its own
+  attribute "PRICE" {
+    type    = number
+    default = 0
+  }
+  attribute "PIECE" {
+    type    = string
+    default = ""
+  }
+}
+
+entity_type "runner" {
+  token {
+    color = "#2f6fb0"
+  }
+
+  attribute "COOL" {
+    type    = number
+    label   = "Cool"
+    logged  = true
+    default = 5
+    max     = self.MAX_COOL
+  }
+  attribute "MOXIE" {
+    type    = number
+    label   = "Moxie"
+    logged  = true
+    default = 6
+  }
+  attribute "CREDIT" {
+    type    = number
+    label   = "Course Credit"
+    default = 0
+  }
+  attribute "PROBATION" {
+    type    = number
+    label   = "Probation"
+    default = 0
+  }
+  attribute "SKILLS" {
+    type    = list(string)
+    label   = "Skills"
+    default = []
+  }
+  # A character who has just enrolled has no cards until they collect them,
+  # and nothing else to do until then
+  derived "HAS_CARDS" {
+    hidden = true
+    value  = length(self.deck) + length(self.hand) + length(self.discard) > 0
+  }
+  derived "IN_BREAK" {
+    hidden = true
+    value  = !self.READY && self.HAS_CARDS
+  }
+  derived "IN_GROUP" {
+    label = "In-Group"
+    value = default(self.group.name, "none yet")
+  }
+  derived "MAX_COOL" {
+    label = "Max Cool"
+    value = 10 + sum([for c in self.outfit : c.EXTRA_COOL]) + default(self.group.BONUS_COOL, 0)
+  }
+  derived "GROUP_TAG" {
+    hidden = true
+    value  = default(self.group.GROUP_TAG, "")
+  }
+
+  # Across a semester
+  attribute "RUNS_DONE" {
+    seat    = true
+    type    = number
+    label   = "Runs this semester"
+    default = 0
+  }
+  attribute "START" {
+    seat    = true
+    type    = point
+    hidden  = true
+    default = null
+  }
+  # Sitting out the next run, for Detention or Social Work
+  attribute "SITTING_OUT" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  # What the break has seen of each exchange
+  attribute "COOL_TRADED" {
+    seat    = true
+    type    = number
+    hidden  = true
+    default = 0
+  }
+  attribute "COOL_BOUGHT" {
+    seat    = true
+    type    = number
+    hidden  = true
+    default = 0
+  }
+
+  # The break before a run
+  attribute "CHAIN" {
+    seat    = true
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # How many a break fills, which is 2 with four players
+  attribute "CHAIN_SIZE" {
+    seat    = true
+    type    = number
+    hidden  = true
+    default = 0
+  }
+  attribute "OBSTACLES" {
+    seat    = true
+    type    = table_deck
+    default = null
+    hidden  = true
+  }
+  attribute "PENALTIES" {
+    seat    = true
+    type    = table_deck
+    default = null
+    hidden  = true
+  }
+  attribute "QUEST" {
+    seat    = true
+    type    = quest
+    default = null
+    hidden  = true
+  }
+  attribute "CARRYING" {
+    seat    = true
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "TRAPS" {
+    seat    = true
+    type    = table_deck
+    default = null
+    hidden  = true
+  }
+  attribute "DRAFTED" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  attribute "SWAPPED" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  attribute "REPLACED" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  # How many runs this world plays
+  attribute "CREDIT_TO_GRADUATE" {
+    seat    = true
+    type    = number
+    hidden  = true
+    default = 8
+  }
+  attribute "RUNS_TO_PLAY" {
+    seat    = true
+    type    = number
+    hidden  = true
+    default = 4
+  }
+  attribute "TRAP_SET" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  attribute "READY" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+
+  # What this run has come to
+  attribute "RUNNING" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  attribute "RUN_TURN" {
+    seat    = true
+    type    = number
+    hidden  = true
+    default = 0
+  }
+  # The spots this runner has dealt with
+  attribute "PASSED" {
+    seat    = true
+    type    = list(region)
+    hidden  = true
+    default = []
+  }
+  # Finished or lost, so no longer taking turns
+  attribute "OUT" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  attribute "STEPS" {
+    seat    = true
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "PLAYED" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  attribute "FAILED_ONE" {
+    seat    = true
+    type    = bool
+    hidden  = true
+    default = false
+  }
+  attribute "FACING" {
+    seat    = true
+    type    = obstacle
+    default = null
+    hidden  = true
+  }
+  # The bully or teacher this runner is in a battle with
+  attribute "FOE" {
+    seat    = true
+    type    = patroller
+    default = null
+    hidden  = true
+  }
+  # The teacher who has caught them, and what they do about it
+  attribute "CAUGHT_BY" {
+    seat    = true
+    type    = teacher
+    default = null
+    hidden  = true
+  }
+  # Who is about to come after them, once they have got away
+  attribute "FLED_FROM" {
+    seat    = true
+    type    = patroller
+    hidden  = true
+    default = null
+  }
+  # What a stunt is being played against
+  derived "AGAINST" {
+    hidden = true
+    value  = self.incoming != null ? self.incoming : self.FACING
+  }
+  attribute "REDRAWS" {
+    seat    = true
+    type    = number
+    hidden  = true
+    default = 0
+  }
+
+  container "deck" {
+    holds            = card
+    ordered          = true
+    contents_visible = viewer == self
+  }
+  container "discard" {
+    holds            = card
+    ordered          = true
+    contents_visible = true
+  }
+  container "hand" {
+    holds            = card
+    capacity         = 5
+    contents_visible = viewer == self
+  }
+  slot "group" {
+    holds = in_group
+  }
+  container "skill_picks" {
+    holds = skill_pick
+  }
+  slot "penalty" {
+    holds            = penalty
+    contents_visible = viewer == self
+  }
+  # One item in each of head, body, feet and accessory
+  container "outfit" {
+    holds    = clothing
+    capacity = 4
+  }
+  # One obstacle kept back, to replace a stock obstacle on the way
+  slot "reserve" {
+    holds            = obstacle
+    contents_visible = viewer == self
+  }
+  # What was drawn in the break, of which some is kept
+  container "drafted" {
+    holds            = obstacle
+    ordered          = true
+    contents_visible = viewer == self
+  }
+  container "drafted_traps" {
+    holds            = trap
+    ordered          = true
+    contents_visible = viewer == self
+  }
+  # The bully's attack, face up
+  slot "incoming" {
+    holds            = attack
+    contents_visible = viewer == self
+  }
+  # The stunt being played, and the tricks on top of it
+  slot "lead" {
+    holds            = stunt
+    contents_visible = viewer == self
+  }
+  container "tricks" {
+    holds            = trick
+    ordered          = true
+    contents_visible = viewer == self
+  }
+}

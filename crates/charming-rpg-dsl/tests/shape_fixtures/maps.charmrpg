@@ -1,0 +1,106 @@
+# Shape `entity_type.token.badge`, in `entity_type.token`
+entity_type "climber" {
+  token {
+    badge "raised" {
+      text    = "${self.HEIGHT}"
+      when    = self.HEIGHT > 0
+      visible = true
+    }
+  }
+}
+
+# Each of a map's fields with options, for the test which holds each option
+# to the loader as the blocks write it
+map "fixture" {
+  type        = place
+  grid        = "hex"
+  orientation = "pointy"
+  columns     = 4
+  rows        = 4
+  scale       = 5
+  fog         = "sight"
+
+  layer "dark" {
+    from   = "base"
+    sense  = "dark"
+    filter = "grey"
+    mark {
+      at   = point(1, 1)
+      text = "A door"
+      icon = "door"
+    }
+  }
+
+  trigger "pit" {
+    where  = [point(1, 1)]
+    on     = "enter"
+    repeat = "each"
+  }
+}
+
+# Shape `map.ground`, a ground of a map's tile sets painted on its cells
+map "painted" {
+  type     = place
+  grid     = "square"
+  columns  = 4
+  rows     = 4
+  scale    = 5
+  tilesets = ["plains"]
+  base     = "grass"
+
+  ground "earth" {
+    cells = [point(1, 1)]
+  }
+
+  # Shape `map.site`, a place on it which leads to another map
+  site "hut" {
+    at      = point(2, 2)
+    to      = entity.fixture
+    icon    = "village"
+    label   = "The hut"
+    note    = "A shelter"
+    found   = true
+    visible = false
+  }
+}
+
+# Shape `zone.trigger`'s `repeat`, in an entity type's zone, and a light's
+# `stopped_by`
+entity_type "cloud" {
+  token {
+    light {
+      level      = 1
+      radius     = 5
+      stopped_by = "sight"
+    }
+  }
+
+  zone {
+    area = circle(self, 5)
+    who  = true
+
+    trigger "burn" {
+      on     = "enter"
+      repeat = "each_turn"
+    }
+  }
+}
+
+# Shape `map.terrain`, on cells and over an area
+map "marsh" {
+  type    = place
+  grid    = "square"
+  columns = 8
+  rows    = 8
+  scale   = 5
+
+  terrain "mud" {
+    label  = "Mud"
+    color  = "#4f5d3a"
+    ground = "reeds"
+    cells  = [point(1, 1), rect(point(2, 2), point(3, 3))]
+  }
+  terrain "road" {
+    area = line(point(0, 4), point(7, 4), 2)
+  }
+}

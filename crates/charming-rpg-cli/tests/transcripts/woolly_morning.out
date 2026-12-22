@@ -1,0 +1,390 @@
+== Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: Tree branch
+Exits: Outside
+
+== Uugh ==
+Round 0. Life 5. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Wake up
+
+Log:
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: Tree branch
+Exits: Outside
+
+== Uugh ==
+Round 1. Life 5. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Touch Bone Totem
+  2. Go to Outside
+  3. Pick up Tree branch
+  4. Wait
+
+Log:
+  Uugh wake up. Dark. Bone Totem in corner. Totem look back.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh ==
+Round 2. Life 5. In hand: Tree branch.
+Inventory: none
+
+Actions:
+  1. Touch Bone Totem
+  2. Sleep
+  3. Go to Outside
+  4. Drop Tree branch
+  5. Wait
+
+Log:
+  Uugh wake up. Dark. Bone Totem in corner. Totem look back.
+  Uugh pick up Tree branch.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh Sheep ==
+Round 3. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Go to Outside
+  3. Wait
+
+Log:
+  Uugh wake up. Dark. Bone Totem in corner. Totem look back.
+  Uugh pick up Tree branch.
+  Totem hum.
+  Uugh go small. Uugh go woolly. Hand not hand now.
+
+> == Uugh Sheep ==
+Woolly. Small. Still hungry.
+Status: Sheep, 5 rounds left
+Strength: 1 (underneath 3)
+Intelligence: 1
+Bonk: 2
+Life: 3 (underneath 5)
+Bonked: no
+Throw: 40
+Sneak: 30
+Reactions: 1
+Hit Bonk (with what is in hand): 1 (underneath 5) (derived)
+Throw Bonk (with what is in hand): 2 (derived)
+
+== Carrying ==
+In hand: none
+Inventory: none
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh Sheep ==
+Round 4. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Go to Outside
+  3. Wait
+
+Log:
+  Uugh wake up. Dark. Bone Totem in corner. Totem look back.
+  Uugh pick up Tree branch.
+  Totem hum.
+  Uugh go small. Uugh go woolly. Hand not hand now.
+  Uugh Sheep say baa.
+
+> == Outside ==
+Bright! Grass. Many thorns.
+Here: none
+Exits: Cave
+
+== Uugh Sheep ==
+Round 5. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Walk in Thorns
+  3. Go to Cave
+  4. Wait
+
+Log:
+  Uugh pick up Tree branch.
+  Totem hum.
+  Uugh go small. Uugh go woolly. Hand not hand now.
+  Uugh Sheep say baa.
+  Uugh Sheep go to Outside. Bright! Grass. Many thorns.
+
+> == Outside ==
+Bright! Grass. Many thorns.
+Here: none
+Exits: Cave
+
+== Uugh Sheep ==
+Round 6. Life 1. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Walk in Thorns
+  3. Go to Cave
+  4. Wait
+
+Log:
+  Uugh go small. Uugh go woolly. Hand not hand now.
+  Uugh Sheep say baa.
+  Uugh Sheep go to Outside. Bright! Grass. Many thorns.
+  Thorns! Uugh Sheep hurt.
+  Uugh (Sheep)'s life went from 3 to 1.
+
+> == Outside ==
+Bright! Grass. Many thorns.
+Here: none
+Exits: Cave
+
+== Uugh ==
+Round 7. Life 4. In hand: Tree branch.
+Inventory: none
+
+Actions:
+  1. Walk in Thorns
+  2. Go to Cave
+  3. Drop Tree branch
+  4. Wait
+
+Log:
+  Thorns! Uugh Sheep hurt.
+  Uugh (Sheep)'s life went from 1 to -1.
+  Sheep ends on Uugh.
+  Wool fall off. Uugh is Uugh.
+  Uugh's life went from 5 to 4.
+
+> == Uugh ==
+Big. Hairy. Hungry.
+Strength: 3
+Intelligence: 1
+Bonk: 2
+Life: 4
+Bonked: no
+Throw: 40
+Sneak: 30
+Reactions: 1
+Hit Bonk (with what is in hand): 5 (derived)
+Throw Bonk (with what is in hand): 2 (derived)
+
+== Carrying ==
+In hand: Tree branch
+Inventory: none
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh ==
+Round 8. Life 4. In hand: Tree branch.
+Inventory: none
+
+Actions:
+  1. Touch Bone Totem
+  2. Sleep
+  3. Go to Outside
+  4. Drop Tree branch
+  5. Wait
+
+Log:
+  Uugh (Sheep)'s life went from 1 to -1.
+  Sheep ends on Uugh.
+  Wool fall off. Uugh is Uugh.
+  Uugh's life went from 5 to 4.
+  Uugh go to Cave. Dark. Bone Totem in corner. Totem look back.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh Sheep ==
+Round 9. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Go to Outside
+  3. Wait
+
+Log:
+  Wool fall off. Uugh is Uugh.
+  Uugh's life went from 5 to 4.
+  Uugh go to Cave. Dark. Bone Totem in corner. Totem look back.
+  Totem hum.
+  Uugh go small. Uugh go woolly. Hand not hand now.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh Sheep ==
+Round 10. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Go to Outside
+  3. Wait
+
+Log:
+  Uugh's life went from 5 to 4.
+  Uugh go to Cave. Dark. Bone Totem in corner. Totem look back.
+  Totem hum.
+  Uugh go small. Uugh go woolly. Hand not hand now.
+  Uugh Sheep wait.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh Sheep ==
+Round 11. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Go to Outside
+  3. Wait
+
+Log:
+  Uugh go to Cave. Dark. Bone Totem in corner. Totem look back.
+  Totem hum.
+  Uugh go small. Uugh go woolly. Hand not hand now.
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh Sheep ==
+Round 12. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Go to Outside
+  3. Wait
+
+Log:
+  Totem hum.
+  Uugh go small. Uugh go woolly. Hand not hand now.
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh Sheep ==
+Round 13. Life 3. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Baa
+  2. Go to Outside
+  3. Wait
+
+Log:
+  Uugh go small. Uugh go woolly. Hand not hand now.
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh ==
+Round 14. Life 4. In hand: Tree branch.
+Inventory: none
+
+Actions:
+  1. Touch Bone Totem
+  2. Sleep
+  3. Go to Outside
+  4. Drop Tree branch
+  5. Wait
+
+Log:
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+  Sheep ends on Uugh: it runs out.
+  Wool fall off. Uugh is Uugh.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh ==
+Round 15. Life 4. In hand: Tree branch.
+Inventory: none
+
+Actions:
+  1. Touch Bone Totem
+  2. Sleep
+  3. Go to Outside
+  4. Drop Tree branch
+  5. Wait
+
+Log:
+  Uugh Sheep wait.
+  Uugh Sheep wait.
+  Sheep ends on Uugh: it runs out.
+  Wool fall off. Uugh is Uugh.
+  Uugh wait.
+
+> == Cave ==
+Dark. Bone Totem in corner. Totem look back.
+Here: none
+Exits: Outside
+
+== Uugh ==
+Round 15. Life 4. In hand: Tree branch.
+Inventory: none
+
+Actions:
+  none
+
+Log:
+  Uugh Sheep wait.
+  Sheep ends on Uugh: it runs out.
+  Wool fall off. Uugh is Uugh.
+  Uugh wait.
+  Uugh hold Tree branch. Uugh sleep. Strange day.
+
+The scenario has ended. Type restart to play again, or quit.
+
+> 

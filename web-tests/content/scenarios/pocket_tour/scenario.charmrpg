@@ -1,0 +1,37 @@
+# Pocket Tour: Wren, with a charm bound and a stone in her pack, for the
+# page's test of an item opened from a sheet
+scenario "pocket_tour" {
+  name               = "Pocket Tour"
+  version            = "0.1.0"
+  system             = pocket
+  min_system_version = "0.1.0"
+  players            = [wren]
+  gm                 = "manual"
+}
+
+entity "lane" {
+  type        = place
+  name        = "Lane"
+  description = "Muddy, and quiet."
+}
+
+entity "wren" {
+  type     = traveller
+  name     = "Wren"
+  location = lane
+}
+
+entity "wrens_charm" {
+  definition = lucky_charm
+  name       = "Wren's charm"
+  location   = wren
+  holder     = "pack"
+  BOUND      = true
+}
+
+entity "wrens_stone" {
+  definition = plain_stone
+  name       = "Wren's stone"
+  location   = wren
+  holder     = "pack"
+}

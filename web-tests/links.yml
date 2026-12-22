@@ -1,0 +1,10 @@
+# The page's tests let the server fetch a link from one host on its own
+# network, which it never does otherwise (see Linked in SERVER.md): a test
+# serves a picture from the host, which the server reaches as
+# host.docker.internal, and from no other.
+services:
+  charming:
+    environment:
+      CHARMING_TEST_LINKS_OWN_HOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,37 @@
+[package]
+name = "charming-rpg-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# `MemoryUsers`, for tests.
+memory = []
+
+[dependencies]
+charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
+charming-rpg-engine = { version = "0.2.0", path = "../charming-rpg-engine" }
+flate2 = "1"
+hmac = "0.12"
+postgres = { version = "0.19", features = ["with-serde_json-1"] }
+r2d2 = "0.8"
+r2d2_postgres = "0.18"
+rusqlite = { version = "0.41", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.10"
+tokio = { version = "1", default-features = false }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tracing = { version = "0.1", default-features = false, features = ["std", "attributes"] }
+ureq = "2"
+webpki-roots = "1"
+
+[dev-dependencies]
+charming-rpg-storage = { path = ".", features = ["memory"] }
+tempfile = "3"

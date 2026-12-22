@@ -1,0 +1,33 @@
+# How Duel Prizes can end, for the page's tests of the Endings tab: one the
+# tab could have made, and one written by hand which it could not
+
+# Fame for each fighter, and gold into the purse
+ending "crowd_pleased" {
+  label      = "The crowd is pleased"
+  read_aloud = "The crowd roars."
+  notes      = "Pay the purse out at the gate."
+  rewards    = "2 Fame each, 25 Gold pieces to The prize purse"
+
+  effect "award_fame" {
+    for_each = seated()
+    who      = each
+    amount   = 2
+  }
+  effect "pay_purse" {
+    to     = entity.prize
+    amount = 25
+  }
+}
+
+# A rule's own effect and a `when`, which the tab leaves to the blocks
+ending "grudge" {
+  label   = "A grudge"
+  rewards = "Fame for ${entity.red.name}, if ${entity.red.name} stands"
+  likely  = entity.blue.LIF <= 0
+
+  effect "change" {
+    when      = entity.red.LIF > 0
+    attribute = entity.red.FAME
+    by        = 1
+  }
+}

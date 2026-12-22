@@ -1,0 +1,18 @@
+id,name,KIND,DICE,CONDITION,DOTS
+none,none,none,,,0
+damage_d4,d4 damage,damage,1d4,,0
+damage_d6,d6 damage,damage,1d6,,0
+damage_d8,d8 damage,damage,1d8,,0
+damage_d10,d10 damage,damage,1d10,,0
+damage_d12,d12 damage,damage,1d12,,0
+damage_d20,d20 damage,damage,1d20,,0
+exhausted,Exhausted,condition,,exhausted,0
+frightened,Frightened,condition,,frightened,0
+hungry,Hungry,condition,,hungry,0
+injured,Injured,condition,,injured,0
+drained,Drained,condition,,drained,0
+lost_time,Lost time (a Turn),time,,,0
+lost_item,Loss of a random item,item,,,0
+usage_1,Mark 1 usage,usage,,,1
+usage_2,Mark 2 usage,usage,,,2
+usage_3,Mark 3 usage,usage,,,3

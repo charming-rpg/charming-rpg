@@ -1,0 +1,498 @@
+# Hirelings and constructions (SRD l.564-657): the tables. Recruiting and morale are stage 4 of PLAN.md.
+
+# Hirelings (SRD l.581-591), and the same list as Hired help (l.781-795): the Number looking for work
+# when recruiting, and the Wages a day in pips. NUMBER is dice, as the SRD writes them.
+table "hirelings" {
+  source = "hirelings.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+  column "NUMBER" {
+    type    = string
+    default = ""
+  }
+  column "WAGE" {
+    type = number
+  }
+  # The hireling made when one is recruited: a definition of the same key, below
+  column "FORM" {
+    type = definition
+  }
+}
+
+# Constructions (SRD l.642-657): the cost of materials and fittings per 6" cube; a tunnel is per 6". Upkeep is 1% of the total cost a month.
+table "constructions" {
+  source = "constructions.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+  column "COST" {
+    type = number
+  }
+}
+
+# The three hirelings which a background gives (SRD l.112, 113, 122), made with the mouse as its
+# companion: creation.charmrpg rolls their numbers as a typical hireling's (l.577: d6 hp, STR 2d6,
+# DEX 2d6, WIL 2d6). The SRD gives the Loyal beetle and the Pack rat no numbers of their own, so
+# they have a typical hireling's (P-2 in LICENCE.md). The torchbearer is paid as a Torchbearer is,
+# 1p a day (l.583); the other two are given none, as the SRD names no wage for them
+definition "loyal_beetle" {
+  type        = hireling
+  name        = "Loyal beetle"
+  description = "A beetle, loyal to the mouse who herds it."
+}
+
+definition "drunken_torchbearer" {
+  type        = hireling
+  name        = "Drunken torchbearer"
+  description = "A torchbearer, who will not part from the barrel."
+  WAGE        = 1
+}
+
+definition "pack_rat" {
+  type        = hireling
+  name        = "Pack rat"
+  description = "A rat, who carries the merchant's goods."
+}
+
+# A hireling for each kind of the table, made when it is recruited (l.581-591)
+definition "hireling_for_hire" {
+  for_each    = table.hirelings
+  type        = hireling
+  name        = row.name
+  description = "A ${lower(row.name)}, for ${row.WAGE}p a day."
+  WAGE        = row.WAGE
+}
+
+status "fled" {
+  applies_to  = being
+  label       = "Fled"
+  description = "Failed a morale save and fled. The GM says when it returns."
+}
+
+# Recruiting (l.565-590): spend a day asking around in a settlement. Make a WIL save or pay 20p. If
+# successful, or the 20p is paid, roll the Number for the kind looking for work. Their stats are
+# typical (l.577): d6 hp, STR 2d6, DEX 2d6 and WIL 2d6, each rolled. They stand where they were
+# found, for the mouse to take on (take_on_hireling)
+procedure "hirelings_found" {
+  param "kind" {
+    type = string
+  }
+
+  roll "number" {
+    label = "how many are looking for work"
+    dice  = "1${table.hirelings[param.kind].NUMBER}"
+  }
+
+  effect "hirelings_made" {
+    kind  = param.kind
+    count = roll.number.total
+  }
+}
+
+# The hirelings, with the numbers of a typical one, as many as were looking for work
+procedure "hirelings_made" {
+  param "kind" {
+    type = string
+  }
+  param "count" {
+    type = number
+  }
+
+  roll "hp" {
+    label = "their hit protection"
+    dice  = "${param.count}d6"
+  }
+  roll "str" {
+    label = "their STR"
+    dice  = "${param.count * 2}d6"
+  }
+  roll "dex" {
+    label = "their DEX"
+    dice  = "${param.count * 2}d6"
+  }
+  roll "wil" {
+    label = "their WIL"
+    dice  = "${param.count * 2}d6"
+  }
+
+  effect "create" {
+    for_each   = range(0, param.count)
+    definition = table.hirelings[param.kind].FORM
+    to         = self.location
+    values {
+      HP      = roll.hp.rolled[each]
+      MAX_HP  = roll.hp.rolled[each]
+      STR     = roll.str.rolled[each * 2] + roll.str.rolled[each * 2 + 1]
+      MAX_STR = roll.str.rolled[each * 2] + roll.str.rolled[each * 2 + 1]
+      DEX     = roll.dex.rolled[each * 2] + roll.dex.rolled[each * 2 + 1]
+      MAX_DEX = roll.dex.rolled[each * 2] + roll.dex.rolled[each * 2 + 1]
+      WIL     = roll.wil.rolled[each * 2] + roll.wil.rolled[each * 2 + 1]
+      MAX_WIL = roll.wil.rolled[each * 2] + roll.wil.rolled[each * 2 + 1]
+    }
+  }
+}
+
+action "recruit_hirelings" {
+  label = "Ask around for hirelings: ${lower(table.hirelings[input.kind].name)} (${table.hirelings[input.kind].WAGE}p a day)"
+  actor = mouse
+  when  = in_settlement(self)
+
+  input "kind" {
+    label        = "Which kind?"
+    options      = [for r in table.hirelings : r.key]
+    option_label = "${table.hirelings[each].name}, ${table.hirelings[each].WAGE}p a day"
+  }
+  input "how" {
+    label   = "How?"
+    options = ["Make a WIL save", "Pay 20p"]
+  }
+
+  require {
+    condition = input.how != "Pay 20p" || self.PIPS >= 20
+    reason    = "${self.name} has not 20p."
+  }
+
+  message = "${self.name} spends a day asking around for hirelings: ${lower(table.hirelings[input.kind].name)}."
+
+  effect "request_time" {
+    amount = 1440
+    long   = true
+    reason = "A day asking around for hirelings"
+  }
+  effect "save" "wil" {
+    when      = input.how == "Make a WIL save"
+    attribute = "WIL"
+  }
+  effect "change" {
+    when      = input.how == "Pay 20p"
+    attribute = self.PIPS
+    by        = -20
+  }
+  effect "hirelings_found" {
+    when = input.how == "Pay 20p" || call.wil.held
+    kind = input.kind
+  }
+}
+
+# Hireling morale (l.570-575): in a stressful situation, without pay or food, or asked to do more
+# than they signed on for, a WIL save or flee. Especially well-paid or loyal hirelings make it
+# with Advantage. A warband makes it too
+command "morale_save" {
+  label = "Morale"
+  for   = being
+  help  = "A WIL save, or the hireling or warband flees. Advantage for one which is loyal or well paid."
+
+  param "loyal_or_well_paid" {
+    type    = bool
+    label   = "Loyal or well paid?"
+    default = false
+  }
+
+  message = "${self.name}'s morale: ${call.held.held ? "it holds" : "it flees"}."
+
+  effect "save" "held" {
+    attribute = "WIL"
+    edge      = param.loyal_or_well_paid ? "Advantage" : "Normal"
+  }
+  effect "status" {
+    when   = !call.held.held
+    status = fled
+    target = self
+  }
+}
+
+# Taking on a hireling found (l.565-590): of those looking for work in the place, a mouse takes the
+# one it wants. It is then the mouse's companion: commanded by it, kept with it in a library, and
+# paid by it. A hireling is commanded by one mouse, so one taken on already is not
+action "take_on_hireling" {
+  label = "Take on ${input.hireling.name}"
+  actor = mouse
+  free  = true
+  takes = 0
+
+  input "hireling" {
+    label   = "Which hireling?"
+    options = filter(contents(self.location), is_a(each, entity_type.hireling) && each.BOSS == null)
+  }
+
+  message = "${self.name} takes on ${input.hireling.name}, at ${input.hireling.WAGE}p a day."
+
+  effect "set" {
+    attribute = input.hireling.BOSS
+    value     = self
+  }
+}
+
+# Wages (l.581-591): paid a day to a hireling. Not paid, they may flee
+command "pay_wages" {
+  label = "Pay wages"
+  for   = mouse
+
+  param "hireling" {
+    type  = hireling
+    label = "Which hireling"
+  }
+  param "days" {
+    type    = number
+    label   = "For how many days"
+    default = 1
+  }
+
+  require {
+    condition = self.PIPS >= param.hireling.WAGE * param.days
+    reason    = "${self.name} cannot pay ${param.hireling.WAGE * param.days}p."
+  }
+
+  message = "${self.name} pays ${param.hireling.name} ${param.hireling.WAGE * param.days}p."
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = -param.hireling.WAGE * param.days
+  }
+}
+
+# A share of treasure (l.593-598): a hireling gains 1 XP for each pip above its daily wage, a
+# warband 1 XP for each 10 pips above its weekly wage. Pipsqueak's own: the share is what is given
+# for the one wage period, and the GM gives it
+command "hireling_share" {
+  label = "Share of treasure"
+  for   = hireling
+  help  = "1 XP for each pip given above the daily wage."
+
+  param "pips" {
+    type  = number
+    label = "Pips given"
+  }
+
+  message = "${self.name} is given ${param.pips}p, ${max(0, param.pips - self.WAGE)} XP."
+
+  effect "change" {
+    attribute = self.XP
+    by        = max(0, param.pips - self.WAGE)
+  }
+}
+
+command "warband_share" {
+  label = "Share of treasure"
+  for   = warband
+  help  = "1 XP for each 10 pips given above the weekly wage."
+
+  param "pips" {
+    type  = number
+    label = "Pips given"
+  }
+
+  message = "${self.name} is given ${param.pips}p, ${floor(max(0, param.pips - 1000) / 10)} XP."
+
+  effect "change" {
+    attribute = self.XP
+    by        = floor(max(0, param.pips - 1000) / 10)
+  }
+}
+
+# Forming a warband (l.609-626): 20 or more fighting mice, and a follower for each. In a town or
+# city, a week recruiting: a WIL save or pay 1000p. d6 hp, STR 10, DEX 10, WIL 10, d6 clubs and
+# axes. The week is asked of the GM, who passes it in parts
+definition "new_warband" {
+  type    = warband
+  name    = "Warband"
+  STR     = 10
+  MAX_STR = 10
+  DEX     = 10
+  MAX_DEX = 10
+  WIL     = 10
+  MAX_WIL = 10
+}
+
+# A town or a city (l.618), sizes 5 and 6 (l.1323-1324)
+function "in_town_or_city" {
+  param "who" {
+    type = being
+  }
+
+  value = in_settlement(param.who) && is_a(param.who.location, entity_type.settlement) && param.who.location.SIZE >= 5
+}
+
+action "form_warband" {
+  label = "Form a warband"
+  actor = mouse
+  when  = in_town_or_city(self)
+
+  input "how" {
+    label   = "How?"
+    options = ["Make a WIL save", "Pay 1000p"]
+  }
+
+  require {
+    condition = input.how != "Pay 1000p" || self.PIPS >= 1000
+    reason    = "${self.name} has not 1000p."
+  }
+
+  roll "hp" {
+    label = "the warband's hit protection"
+    dice  = "1d6"
+  }
+
+  message = "${self.name} spends a week recruiting a warband."
+
+  effect "request_time" {
+    amount = 10080
+    long   = true
+    reason = "A week recruiting a warband"
+  }
+  effect "save" "wil" {
+    when      = input.how == "Make a WIL save"
+    attribute = "WIL"
+  }
+  effect "change" {
+    when      = input.how == "Pay 1000p"
+    attribute = self.PIPS
+    by        = -1000
+  }
+  effect "create" {
+    when       = input.how == "Pay 1000p" || call.wil.held
+    definition = definition.new_warband
+    to         = self.location
+    values {
+      HP     = roll.hp.total
+      MAX_HP = roll.hp.total
+    }
+  }
+}
+
+# The warband's upkeep (l.628): 1000p a week for upkeep and wages. Failure to pay may result in
+# mutiny, which the GM judges
+command "pay_upkeep" {
+  label = "Pay a warband's upkeep"
+  for   = mouse
+
+  param "warband" {
+    type  = warband
+    label = "Which warband"
+  }
+
+  require {
+    condition = self.PIPS >= 1000
+    reason    = "${self.name} cannot pay 1000p."
+  }
+
+  message = "${self.name} pays ${param.warband.name} 1000p for the week."
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = -1000
+  }
+}
+
+# A warband's blows: d6 clubs and axes (l.623)
+command "warband_attack" {
+  label = "Attack"
+  for   = warband
+  help  = "d6 clubs and axes, on the warband's scale."
+
+  param "target" {
+    type  = being
+    label = "At"
+  }
+
+  message = "${self.name} attacks ${param.target.name}: d${call.hit.sides} ${call.hit.rolled}, less ${call.hit.armour} for armour, ${call.hit.dealt} damage."
+
+  effect "strike" "hit" {
+    target = param.target
+    die    = table.creature_attacks["warband_clubs"].SIDES
+  }
+}
+
+# Constructions (l.642-657): the right to build cannot be bought, only given, or taken and defended.
+# What is built stands in the place, with its cost and its upkeep, 1% of the total a month (at
+# least 1p, rounded up)
+entity_type "construction" {
+  label = "Construction"
+
+  attribute "COST" {
+    type    = number
+    label   = "Cost"
+    default = 0
+  }
+  attribute "DAYS" {
+    type    = number
+    label   = "Days to build"
+    default = 0
+  }
+  derived "UPKEEP" {
+    label = "Upkeep a month"
+    value = max(1, ceil(self.COST / 100))
+  }
+}
+
+definition "construction" {
+  type = construction
+  name = "Construction"
+}
+
+# A team of three tunnel diggers excavates one 6" cube of soil a day; other materials take twice as
+# long (l.643-647). The materials and fittings are paid for, and the labourers and diggers apart
+command "build" {
+  label = "Build"
+  for   = mouse
+  help  = "A tunnel is per 6 inches, a room per 6-inch cube. Labourers and diggers are paid separately."
+
+  param "kind" {
+    type         = string
+    label        = "What"
+    options      = [for r in table.constructions : r.key]
+    option_label = table.constructions[each].name
+  }
+  param "size" {
+    type    = number
+    label   = "How many"
+    default = 1
+  }
+  param "teams" {
+    type    = number
+    label   = "Teams of three diggers"
+    default = 1
+  }
+  param "material" {
+    type    = string
+    label   = "Materials"
+    options = ["Soil", "Other"]
+    default = "Soil"
+  }
+
+  let {
+    cost = table.constructions[param.kind].COST * param.size
+    days = ceil(param.size / max(1, param.teams)) * (param.material == "Soil" ? 1 : 2)
+  }
+
+  require {
+    condition = self.PIPS >= table.constructions[param.kind].COST * param.size
+    reason    = "${self.name} cannot pay ${table.constructions[param.kind].COST * param.size}p."
+  }
+
+  message = "${self.name} builds ${param.size} of ${lower(table.constructions[param.kind].name)} for ${let.cost}p, ${let.days} days, with upkeep of ${max(1, ceil(let.cost / 100))}p a month."
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = -let.cost
+  }
+  effect "create" {
+    definition = definition.construction
+    to         = self.location
+    values {
+      COST = let.cost
+      DAYS = let.days
+    }
+  }
+}

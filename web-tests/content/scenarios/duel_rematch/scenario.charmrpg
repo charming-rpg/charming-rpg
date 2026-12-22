@@ -1,0 +1,60 @@
+# Duel Rematch: the night after Duel Night, which starts differently for how
+# that night ended, for the tests of a chapter reading the ending reached
+# (see Endings in docs/dsl/scenarios.md)
+
+scenario "duel_rematch" {
+  name               = "Duel Rematch"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "auto"
+  follows            = { scenario = "duel_night", endings = ["red_wins", "a_draw"] }
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+# Red won last night: the crowd is Red's, and Blue comes back for more
+rule "red_is_cheered" {
+  on   = engine.chapter_started
+  when = previous_ending() == "red_wins"
+
+  message = "The crowd chants Red's name."
+
+  effect "change" {
+    attribute = entity.red.FAME
+    by        = 1
+  }
+}
+
+# A draw last night: the crowd wants a winner
+rule "the_crowd_wants_a_winner" {
+  on   = engine.chapter_started
+  when = previous_ending() == "a_draw"
+
+  message = "The crowd wants a winner tonight."
+}
+
+# Played alone, or after a night which ended with no ending
+rule "a_quiet_night" {
+  on   = engine.chapter_started
+  when = previous_ending() == null
+
+  message = "Nobody remembers the last night."
+}

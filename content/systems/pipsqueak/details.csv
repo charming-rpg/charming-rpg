@@ -1,0 +1,37 @@
+id,ROLL,DETAIL
+detail_scarred_body,11,Scarred body
+detail_corpulent_body,12,Corpulent body
+detail_skeletal_body,13,Skeletal body
+detail_willowy_body,14,Willowy body
+detail_tiny_body,15,Tiny body
+detail_massive_body,16,Massive body
+detail_war_paint,21,War paint
+detail_foreign_clothes,22,Foreign clothes
+detail_elegant_clothes,23,Elegant clothes
+detail_patched_clothes,24,Patched clothes
+detail_fashionable_clothes,25,Fashionable clothes
+detail_unwashed_clothes,26,Unwashed clothes
+detail_missing_ear,31,Missing ear
+detail_lumpy_face,32,Lumpy face
+detail_beautiful_face,33,Beautiful face
+detail_round_face,34,Round face
+detail_delicate_face,35,Delicate face
+detail_elongated_face,36,Elongated face
+detail_groomed_fur,41,Groomed fur
+detail_dreadlocks,42,Dreadlocks
+detail_dyed_fur,43,Dyed fur
+detail_shaved_fur,44,Shaved fur
+detail_frizzy_fur,45,Frizzy fur
+detail_silky_fur,46,Silky fur
+detail_night_black_eyes,51,Night black eyes
+detail_eye_patch,52,Eye patch
+detail_blood_red_eyes,53,Blood red eyes
+detail_wise_eyes,54,Wise eyes
+detail_sharp_eyes,55,Sharp eyes
+detail_luminous_eyes,56,Luminous eyes
+detail_cropped_tail,61,Cropped tail
+detail_whip_like_tail,62,Whip-like tail
+detail_tufted_tail,63,Tufted tail
+detail_stubby_tail,64,Stubby tail
+detail_prehensile_tail,65,Prehensile tail
+detail_curly_tail,66,Curly tail

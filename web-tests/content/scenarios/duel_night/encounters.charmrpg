@@ -1,0 +1,64 @@
+# A prepared encounter, for the page's tests
+
+# Goblins and a troll come over the arena's wall
+encounter "goblin_rush" {
+  label      = "Goblin rush"
+  place      = entity.arena
+  notes      = "They come over the wall, the troll last."
+  read_aloud = "A horn sounds. Shapes drop from the top of the wall."
+  treasure   = "A goblin's purse: 12 silver."
+
+  creature "goblin" {
+    definition = definition.goblin
+  }
+  creature "troll" {
+    definition = definition.troll
+  }
+}
+
+# Two goblins, one at each door, which the GM's list counts together
+encounter "goblin_pair" {
+  label = "Goblin pair"
+  place = entity.arena
+
+  creature "north" {
+    definition = definition.goblin
+  }
+  creature "south" {
+    definition = definition.goblin
+  }
+}
+
+# Goblins, as many as 1d4 says as it starts, which the GM may set
+encounter "goblin_band" {
+  label = "Goblin band"
+  place = entity.arena
+
+  creature "goblins" {
+    definition = definition.goblin
+    count      = "1d4"
+  }
+}
+
+# Wandering creatures: a roll on it names the encounter which comes, which
+# the GM starts from the Dice tab
+table "prowlers" {
+  dice  = "1d2"
+  key   = "ROLL"
+  label = "What prowls the night"
+  said  = "${row.WHAT}"
+  rows  = [
+    { ROLL = "1", WHAT = "Two goblins creep up.", COMES = encounter.goblin_pair },
+    { ROLL = "2", WHAT = "A band of goblins howls.", COMES = encounter.goblin_band },
+  ]
+
+  column "ROLL" {
+    type = range
+  }
+  column "WHAT" {
+    type = string
+  }
+  column "COMES" {
+    type = encounter
+  }
+}

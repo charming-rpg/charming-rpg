@@ -1,0 +1,63 @@
+# Duel Fortune: the duel in the arena, with Madame Zora's fortune deck, for
+# the page's tests of a card the GM asks a player to draw (see The GM's own
+# asks in docs/engine/gm.md, and Decks in docs/dsl/containers.md)
+
+scenario "duel_fortune" {
+  name               = "Duel Fortune"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+entity "zora" {
+  type     = fortune_teller
+  name     = "Madame Zora"
+  location = arena
+}
+
+definition "the_tower" {
+  type        = omen
+  name        = "The Tower"
+  description = "What stands will fall."
+  image       = "the_tower.webp"
+}
+
+definition "the_star" {
+  type        = omen
+  name        = "The Star"
+  description = "Hope, after the storm."
+  image       = "the_star.webp"
+}
+
+# In the deck in this order, until it is shuffled
+entity "tower" {
+  definition = the_tower
+  location   = zora
+  holder     = "deck"
+}
+
+entity "star" {
+  definition = the_star
+  location   = zora
+  holder     = "deck"
+}

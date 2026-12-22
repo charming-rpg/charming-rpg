@@ -1,0 +1,218 @@
+/* Dialogs */
+
+dialog {
+  width: min(42rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+/* An open dialog holds still: its title bar, with Close, stays in sight and
+ * its body scrolls inside it, never taking the dialog's own scroll with the
+ * bar; and the page behind does not scroll while it is open, whether the
+ * pointer is over the dialog or the dimmed page (see Dialogs in PAGE.md).
+ * The page's scroll bar going would move the page 15px right, so
+ * `holdPage` (app.js) sets what to keep in its place. */
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+  padding-right: var(--page-bar, 0);
+}
+
+dialog[open] > header {
+  flex: none;
+}
+
+/* A little room round the body, so a focus ring at its edge is not clipped
+ * by its scroll */
+#dialog-body,
+#ask-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+#dialog-body {
+  display: grid;
+  gap: 0.5rem;
+}
+
+#dialog-body p {
+  margin: 0;
+}
+
+#ask-body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+#ask-body p,
+#ask-body h2 {
+  margin: 0;
+}
+
+#ask-body h2 {
+  font-size: 1.1rem;
+}
+
+.choices button {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.4rem;
+  text-align: left;
+}
+
+.lines p {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A seat in People: its name and who plays it, what it is in the game's
+ * words, then its buttons on a line of their own. */
+.seat-line {
+  margin-bottom: 0.4rem;
+}
+
+.seat-about {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.9em;
+}
+
+/* A character offered for the seat, which the GM has not answered */
+.seat-waiting {
+  display: block;
+  margin: 0.2rem 0;
+  font-weight: bold;
+}
+
+.seat-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+
+/* A free seat as a card, for a player choosing who to play: its picture,
+ * or its first letter where it has none, beside its name, its line and the
+ * scenario's words on it (see Choosing who to play in PAGE.md). */
+.seat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.seat-card {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.seat-card h4 {
+  margin: 0;
+}
+
+.seat-card .seat-about,
+.seat-card .seat-pitch {
+  margin: 0.2rem 0 0;
+}
+
+.seat-portrait {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.4rem;
+  object-fit: cover;
+}
+
+.seat-portrait.none {
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  color: var(--quiet);
+  font-size: 1.8rem;
+}
+
+.seat-card-words {
+  min-width: 0;
+}
+
+/* A table's agreements, in Safety, and the keys that sign them (see
+   Agreements recorded and signed in MVP62.md) */
+.agreement-add input[type="text"],
+.agreement-add textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-block: 0.25rem;
+}
+.agreement-hash {
+  overflow-wrap: anywhere;
+}
+.safety-agreements li.agreement p.hint {
+  margin-block: 0.25rem 0.75rem;
+}
+
+/* An offer on People: its name and sheet's line, then its answers, in sight */
+.offer-head {
+  margin-bottom: 0.1rem;
+}
+
+.offer-head .summary {
+  color: var(--quiet, inherit);
+}
+
+.offer .buttons {
+  margin: 0.4rem 0;
+}
+
+.offer-details > summary {
+  cursor: pointer;
+}
+
+/* A command's different choice for each of those it is run on (see The GM at
+ * the table in docs/page/gm-screen.md): a row each, its choice and what it can do */
+.each-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4rem;
+  margin-block: 0.4rem;
+}
+
+.each-row > .field {
+  flex: 1 1 14rem;
+}

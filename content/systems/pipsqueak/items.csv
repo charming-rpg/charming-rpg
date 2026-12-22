@@ -1,0 +1,71 @@
+id,name,PRICE,SLOTS,USED_UP,OWN,SOURCE
+bedroll,Bedroll,10,1,false,false,"Tools, mouse made"
+bellows,Bellows,10,1,false,false,"Tools, mouse made"
+book_blank,"Book, blank",300,1,false,false,"Tools, mouse made"
+book_reading,"Book, reading",600,1,false,false,"Tools, mouse made"
+bottle,Bottle,1,1,false,false,"Tools, mouse made"
+bucket,Bucket,5,1,false,false,"Tools, mouse made"
+caltrops_bag,"Caltrops, bag",10,1,false,false,"Tools, mouse made"
+chalk,Chalk,1,1,false,false,"Tools, mouse made"
+chisel,Chisel,5,1,false,false,"Tools, mouse made"
+cookpots,Cookpots,10,1,false,false,"Tools, mouse made"
+crowbar,Crowbar,10,1,false,false,"Tools, mouse made"
+drill,Drill,10,1,false,false,"Tools, mouse made"
+glue,Glue,5,1,false,false,"Tools, mouse made"
+grease,Grease,5,1,false,false,"Tools, mouse made"
+hammer,Hammer,10,1,false,false,"Tools, mouse made"
+horn,Horn,10,1,false,false,"Tools, mouse made"
+hourglass,Hourglass,300,1,false,false,"Tools, mouse made"
+lockpicks,Lockpicks,100,1,false,false,"Tools, mouse made"
+metal_file,Metal file,5,1,false,false,"Tools, mouse made"
+mirror,Mirror,200,1,false,false,"Tools, mouse made"
+musical_instrument,Musical instrument,200,1,false,false,"Tools, mouse made"
+net,Net,10,1,false,false,"Tools, mouse made"
+padlock_and_key_small,"Padlock and key, small",20,1,false,false,"Tools, mouse made"
+perfume,Perfume,50,1,false,false,"Tools, mouse made"
+pick,Pick,10,1,false,false,"Tools, mouse made"
+set_of_loaded_dice,Set of loaded dice,5,1,false,false,"Tools, mouse made"
+shovel,Shovel,10,1,false,false,"Tools, mouse made"
+tent,Tent,80,1,false,false,"Tools, mouse made"
+waterskin,Waterskin,5,1,false,false,"Tools, mouse made"
+whistle,Whistle,5,1,false,false,"Tools, mouse made"
+wooden_pole_6,"Wooden pole, 6""",1,1,false,false,"Tools, mouse made"
+wooden_spikes,Wooden spikes,1,1,false,false,"Tools, mouse made"
+fishing_hook,Fishing hook,20,1,false,false,"Tools, human made"
+incense_stick,Incense stick,20,1,false,false,"Tools, human made"
+lens,Lens,200,1,false,false,"Tools, human made"
+necklace_chain,Necklace chain,40,1,false,false,"Tools, human made"
+needle,Needle,20,1,false,false,"Tools, human made"
+matches_packet,"Matches, packet",80,1,false,false,"Tools, human made"
+padlock_and_key_large,"Padlock and key, large",100,1,false,false,"Tools, human made"
+twine_roll,"Twine, roll",40,1,false,false,"Tools, human made"
+soap_small_block,"Soap, small block",10,1,false,false,"Tools, human made"
+thread_spool,"Thread, spool",20,1,false,false,"Tools, human made"
+mouse_trap,Mouse trap,100,1,false,false,"Tools, human made"
+poison,Poison,100,1,false,false,"Tools, human made"
+clothing_poor,"Clothing, poor",10,1,false,false,Clothing
+clothing_standard,"Clothing, standard",50,1,false,false,Clothing
+clothing_noble,"Clothing, noble",1000,1,false,false,Clothing
+winter_cloak,Winter cloak,150,1,false,false,Clothing
+waterproof_cloak,Waterproof cloak,100,1,false,false,Clothing
+travel_rations,Travel rations,5,1,true,false,Lodging and food
+bottle_of_milk,Bottle of milk,2,1,false,true,Background items (Pipsqueak's own)
+shears,Shears,5,1,false,true,Background items (Pipsqueak's own)
+flask_of_coffee,Flask of coffee,5,1,false,true,Background items (Pipsqueak's own)
+holy_symbol,Holy symbol,20,1,false,true,Background items (Pipsqueak's own)
+small_barrel_of_ale,Small barrel of ale,10,2,false,true,Background items (Pipsqueak's own)
+wire_spool,"Wire, spool",20,1,false,true,Background items (Pipsqueak's own)
+noblemouse_iou,20p IOU from a noblemouse,20,1,false,true,Background items (Pipsqueak's own)
+goggles,Goggles,20,1,false,true,Background items (Pipsqueak's own)
+chain_6,"Chain, 6""",20,2,false,true,Background items (Pipsqueak's own)
+spore_mask,Spore mask,20,1,false,true,Background items (Pipsqueak's own)
+quill_and_ink,Quill & ink,10,1,false,true,Background items (Pipsqueak's own)
+compass,Compass,100,1,false,true,Background items (Pipsqueak's own)
+block_of_cheese,Block of cheese,10,1,false,true,Background items (Pipsqueak's own)
+treasure_map_dubious,"Treasure map, dubious",0,1,false,true,Background items (Pipsqueak's own)
+documents_sealed,"Documents, sealed",0,1,false,true,Background items (Pipsqueak's own)
+disguise_kit,Disguise kit,50,1,false,true,Background items (Pipsqueak's own)
+jar_of_honey,Jar of honey,10,1,false,true,Background items (Pipsqueak's own)
+scrap_of_obscure_book,Scrap of obscure book,20,1,false,true,Background items (Pipsqueak's own)
+felt_hat,Felt hat,10,1,false,true,Background items (Pipsqueak's own)
+bag_of_bat_teeth,Bag of bat teeth,10,1,false,true,Background items (Pipsqueak's own)

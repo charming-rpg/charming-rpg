@@ -1,0 +1,35 @@
+# Duel Prizes: the duel in the arena with rewards to give, for the page's
+# tests of the Endings tab
+
+scenario "duel_prizes" {
+  name               = "Duel Prizes"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+# The prize purse, which no seat plays
+entity "prize" {
+  type = purse
+  name = "The prize purse"
+}

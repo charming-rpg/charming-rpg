@@ -1,0 +1,447 @@
+/* The encounter builder, in the workshop: a design's encounters, each built
+   with its creatures, map, party and how it starts (see The builder in
+   MVP44.md) */
+.en-layout {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr) minmax(12rem, 18rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+/* A whole sheet open in the card column: it is laid out for a page, and
+ * is crushed in 18rem */
+.en-layout.en-wide {
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr) minmax(24rem, 40rem);
+}
+
+/* With no card open, its column is not kept empty beside the builder, which
+ * takes the room: in the guide's steps the tab was a 224 pixel list and a
+ * form beside nothing */
+.en-card:empty {
+  display: none;
+}
+
+.en-layout:has(> .en-card:empty) {
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+}
+
+@media (max-width: 1000px) {
+  .en-layout,
+  .en-layout.en-wide,
+  .en-layout:has(> .en-card:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.en-list h2,
+.en-build h2 {
+  font-size: 1rem;
+  margin: 0 0 0.4rem;
+}
+
+/* Blocks or Builder, the two ways to an encounter, and Open in the blocks */
+.en-shown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.en-shown-choice {
+  display: inline-flex;
+}
+
+.en-shown-choice > button {
+  border-radius: 0;
+}
+
+.en-shown-choice > button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.en-shown-choice > button:last-child {
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+}
+
+.en-shown-choice > button.chosen {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* An encounter's block beside the triggers which start it, where there
+ * is room */
+.en-as-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 1500px) {
+  .en-as-blocks {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.en-starts > h3 {
+  margin-top: 0;
+}
+
+/* A few blocks drawn alone are as tall as they are, not the Files tab's
+ * canvas */
+.en-as-blocks .blk-view,
+.ending-form .blk-view {
+  min-height: 0;
+}
+
+.en-trigger-links {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+/* The builder in two columns where there is room, its map and how hard it
+ * is beside what it is and who, not 2,000 pixels further down */
+.en-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 1500px) {
+  .en-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* In one column the two are one, and what adds creatures, a catalogue of
+ * hundreds, comes last, after the map, how hard it is and Play it */
+@media (max-width: 1499px) {
+  .en-column {
+    display: contents;
+  }
+
+  .en-add {
+    order: 1;
+  }
+}
+
+.en-build h3,
+.en-card h3 {
+  font-size: 0.9rem;
+  margin: 0.9rem 0 0.3rem;
+}
+
+.en-encounters,
+.en-started {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+}
+
+/* The catalogue, a picker, shorter, under the encounter */
+.en-catalogue .picker-list {
+  max-height: 40vh;
+}
+
+.en-encounters button {
+  background: none;
+  border: 1px solid transparent;
+  text-align: left;
+  padding: 0.1rem 0.3rem;
+}
+
+/* The encounter wizard's steps, and what Done will write (see The encounter
+   wizard in docs/page/gm-screen.md) */
+/* Its steps are down the side, drawn as the guide's are: the rules for the
+ * guide's steps and layout name these too (.gd-layout, .gd-steps) */
+.en-layout > .en-main {
+  min-width: 0;
+}
+
+.en-preview {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  overflow: auto;
+  white-space: pre;
+}
+
+.en-encounters li.chosen button {
+  border-color: var(--line);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+/* The builder's fields, and Give the treasure's In words */
+.en-fields,
+.en-treasure-words {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 32rem;
+}
+
+.en-fields label,
+.en-treasure-words label {
+  display: grid;
+  gap: 0.15rem;
+}
+
+/* A table of rows, a column to each thing a creature has, each as wide as
+   its widest: the rows share the list's columns, whatever a name, a worth
+   or a count says */
+.en-creatures {
+  display: grid;
+  grid-template-columns: repeat(var(--en-columns, 6), auto);
+  justify-content: start;
+  align-items: center;
+  column-gap: 0.6rem;
+  margin: 0.3rem 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: creature;
+}
+
+.en-creatures.mapped {
+  --en-columns: 8;
+}
+
+.en-creatures li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  padding: 0.15rem 0;
+  counter-increment: creature;
+}
+
+.en-creatures li::before {
+  content: counter(creature) ".";
+  text-align: right;
+}
+
+.en-creatures li .en-points {
+  grid-column: 1 / -1;
+  /* Across the row but no wider than it is: what it holds, wrapping, must
+     not set the columns' widths */
+  width: 0;
+  min-width: 100%;
+  margin-left: 0;
+  padding-left: 1.6rem;
+  box-sizing: border-box;
+}
+
+.en-creatures li button {
+  white-space: nowrap;
+}
+
+/* In two columns each half is about 580 pixels at 1500 wide, too little for
+   eight columns: the row's Facing, One roll and Remove go on a second line,
+   under its name, not under the map beside it (a play-test found them over
+   the map's caption at 1920 wide) */
+@media (min-width: 1500px) {
+  .en-creatures.mapped {
+    --en-columns: 5;
+  }
+
+  .en-creatures.mapped li .en-c-facing {
+    grid-column: 2 / span 2;
+  }
+
+  .en-creatures.mapped li .en-c-roll {
+    grid-column: 4;
+  }
+
+  .en-creatures.mapped li .en-c-remove {
+    grid-column: 5;
+  }
+}
+
+.en-creatures li.placing {
+  font-weight: 600;
+}
+
+.en-points {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-left: 0.4rem;
+}
+
+.en-map {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+  margin: 0.5rem 0;
+  background: var(--map-ground);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.en-cell {
+  fill: none;
+  stroke: var(--map-grid);
+  stroke-width: 1;
+}
+
+.en-region {
+  fill: var(--map-region);
+  stroke: none;
+}
+
+.en-zone {
+  fill: var(--map-zone);
+  fill-opacity: 0.2;
+  stroke: none;
+}
+
+.en-wall {
+  fill: none;
+  stroke: var(--map-wall);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.en-token {
+  fill: var(--map-land);
+  fill-opacity: 0.5;
+}
+
+.en-point {
+  cursor: grab;
+}
+
+.en-point circle {
+  fill: var(--accent);
+}
+
+.en-point.placing circle {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.en-point text {
+  fill: var(--on-accent);
+  font-size: var(--en-text, 0.8rem);
+  pointer-events: none;
+}
+
+.en-party,
+.en-stand-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  align-items: end;
+}
+
+.en-stand-in input {
+  width: 5rem;
+}
+
+.en-library {
+  border: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+}
+
+.en-difficulty p {
+  margin: 0.3rem 0;
+}
+
+/* How hard it is, set apart as a result, not a line of the form */
+.en-difficulty:not(:empty) {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+  padding: 0.2rem 0.7rem;
+  margin: 0.4rem 0;
+}
+
+.en-difficulty .en-rating {
+  font-size: 1.05rem;
+}
+
+.en-figure {
+  margin: 0.5rem 0;
+}
+
+/* A large map is drawn at least as large as its cells need, and scrolls here */
+.en-scroll {
+  max-width: 36rem;
+  overflow: auto;
+}
+
+.en-figure .en-map {
+  margin: 0 0 0.25rem;
+}
+
+.en-region-label {
+  fill: var(--info);
+  font-size: calc(var(--en-text, 0.78rem) * 0.9);
+  pointer-events: none;
+}
+
+.en-point.dragged {
+  cursor: grabbing;
+  opacity: 0.8;
+}
+
+/* A prepared encounter's text to read out, set apart as boxed text is in a
+   printed adventure */
+.read-aloud {
+  margin: 0.5rem 0;
+}
+
+.read-aloud figcaption {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--quiet);
+}
+
+.read-aloud blockquote {
+  margin: 0.2rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  font-style: italic;
+  white-space: pre-line;
+}
+
+.en-c-facing select {
+  min-width: 9.5rem;
+}
+
+.en-c-count {
+  white-space: nowrap;
+}
+
+/* Give the treasure (see The builder's treasure in docs/page/gm-screen.md): the Endings
+   tab's rewards, each as wide as a form's fields, not the whole column,
+   with room between the rewards, In words and the buttons */
+.en-treasure {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.en-treasure > h3,
+.en-treasure > p {
+  margin: 0;
+}
+
+.en-treasure > .ending-rewards {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 44rem;
+}
+
+.en-treasure > .en-treasure-words {
+  width: 100%;
+}

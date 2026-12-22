@@ -1,0 +1,52 @@
+# Jungle: grounds for maps, made by scripts/tile-art.py from art/prompts.json
+# (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "jungle" {
+  label   = "Jungle"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "river" {
+    label = "River"
+    image = ["river.webp", "river_2.webp"]
+    span  = 6
+    turn  = false
+    color = "#5f5c3a"
+  }
+  ground "laterite" {
+    label = "Laterite"
+    image = ["laterite.webp", "laterite_2.webp"]
+    span  = 4
+    turn  = true
+    color = "#a94722"
+  }
+  ground "leaf_floor" {
+    label = "Leaf floor"
+    image = ["leaf_floor.webp", "leaf_floor_2.webp"]
+    span  = 3
+    turn  = true
+    color = "#542d06"
+  }
+  ground "mossy_stone" {
+    label = "Mossy stone"
+    image = ["mossy_stone.webp"]
+    span  = 4
+    turn  = false
+    color = "#7b7852"
+  }
+  ground "broadleaf" {
+    label = "Broadleaf"
+    image = ["broadleaf.webp", "broadleaf_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#3a8719"
+  }
+  ground "canopy" {
+    label = "Canopy"
+    image = ["canopy.webp", "canopy_2.webp"]
+    span  = 14
+    turn  = false
+    color = "#1d5217"
+  }
+
+  order = ["river", "laterite", "leaf_floor", "mossy_stone", "broadleaf", "canopy"]
+}

@@ -1,0 +1,98 @@
+# Pipsqueak: brave mice in a dangerous world.
+#
+# This work is based on [Mausritter](https://mausritter.com), a product of Losing Games and Isaac Williams, and is licensed for use under the [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) licence.
+#
+# Pipsqueak is not an official Mausritter product, and is not endorsed by Losing Games or Games Omnivorous.
+#
+# It follows the Mausritter System Reference Document 2.3.1. What else is
+# licensed, and where Pipsqueak has gone outside the SRD, is in NOTICE.md and
+# LICENCE.md. PLAN.md says what is built and what waits for the language.
+system "pipsqueak" {
+  name        = "Pipsqueak"
+  version     = "0.1.0"
+  kind        = "game"
+  description = "Brave mice in a dangerous world: inventory slots, roll-under saves, attacks which always hit, spells cast with power dice, and the GM's tables for hexcrawls and adventure sites. This work is based on [Mausritter](https://mausritter.com), a product of Losing Games and Isaac Williams, and is licensed for use under the [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) licence. Pipsqueak is not an official Mausritter product, and is not endorsed by Losing Games or Games Omnivorous."
+
+  # What a player rolls, or has rolled against them, shows its dice in the Event
+  # Log: a save (the critical damage save too), a luck roll, the damage an attack
+  # does, the dice of a spell and a usage roll
+  log_rolls = [roll_tag.save, roll_tag.luck, roll_tag.damage, roll_tag.usage, roll_tag.cast, roll_tag.critical_save]
+
+  # Round, Turn, Watch (SRD l.461-467): a Round is the timescale of combat, a
+  # Turn is that of exploring, a Watch is 36 Turns, a day is 4 Watches, and a
+  # full rest is a week (l.459). The SRD says a Turn is "around 10 minutes"
+  # and a Round "less than a minute", and a fight "will almost always last
+  # one Turn" (l.466): Pipsqueak's own reading is 10 Rounds to a Turn.
+  time {
+    unit   = "round"
+    event  = round_passes
+    action = 1
+
+    larger "turn" { of = 10 }
+    larger "watch" { of = 36 }
+    larger "day" { of = 4 }
+    larger "week" { of = 7 }
+  }
+
+  # A combat Round: each of those who take part has a turn, to move 12" and
+  # perform an action (SRD l.427)
+  turns {
+    mode    = "encounter"
+    from    = being
+    actions = 1
+    acts    = !has_any_status(self, [status.dead, status.incapacitated, status.stunned, status.insensible, status.broken, status.routed, status.fled])
+    event   = take_turn
+
+    # SRD l.425: "If you attack unsuspecting foes, your mouse and any allies
+    # aware of the plan go first. Otherwise, make a DEX save to act before your
+    # opponents. In following combat rounds, maintain this order." The ambushers
+    # (the GM's command, combat.charmrpg), and a creature which always goes first
+    # unless it is surprised (the Frog, l.1009), are ahead of all. Then the mice
+    # and their side (hirelings, warbands) who passed the save, then the foes,
+    # then the mice who failed: it is the mice who save, and the foes stand
+    # between those who pass and those who fail. In each group the lowest roll
+    # goes first, as lower is better in a save. A foe does not save, so it does
+    # not roll: it stands between them, in entity order. An encumbered mouse
+    # rolls with disadvantage, as it does every save (l.263)
+    roll "initiative" {
+      label    = "initiative"
+      when     = !is_a(self, entity_type.creature)
+      dice     = edge_dice(this.flags, "Normal")
+      tags     = [initiative, save]
+      succeeds = this.total <= self.DEX
+    }
+    rank      = [has_status(self, status.ambushing) || (is_a(self, entity_type.creature) && self.FIRST && !has_status(self, status.surprised)), is_a(self, entity_type.creature) ? 2 : (this.succeeded ? 3 : 1), -this.total]
+    rank_says = is_a(self, entity_type.creature) && self.FIRST && !has_status(self, status.surprised) ? "always goes first" : (has_status(self, status.ambushing) ? "springs the ambush, and acts first" : (is_a(self, entity_type.creature) ? "a foe: acts after the mice who passed their DEX save, and before those who failed" : (this.succeeded ? "passed its DEX save (${this.total} against ${self.DEX}), and acts before its foes" : "failed its DEX save (${this.total} against ${self.DEX}), and acts after its foes")))
+  }
+
+  # The map's distances are in inches (SRD l.427: "move up to 12\""), said in feet
+  # and in miles where they are whole: the SRD's hexes are "one-mile" (l.870), and
+  # a hex is 63,360 inches
+  space {
+    unit  = "inch"
+    units = "inches"
+    larger "foot" {
+      of    = 12
+      units = "feet"
+    }
+    larger "mile" {
+      of = 5280
+    }
+    # The party shares what it sees: a mouse out of its friends' light is not
+    # "something unseen" to them
+    fog_group = self.SIDE
+  }
+}
+
+# Each Round, outside a fight too
+event "round_passes" {}
+
+# Each turn as it starts, as a fight ends, and each Round outside turns: when
+# a being's movement is filled again (see moving.charmrpg), and what a budget
+# which fills again each turn names (the action, in types.charmrpg)
+event "each_turn" {
+  on = [engine.turn_started, engine.encounter_ended, round_passes]
+}
+
+# A creature nobody plays takes its turn: the monsters' tactics (combat, stage 2)
+event "take_turn" {}

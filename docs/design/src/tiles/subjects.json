@@ -1,0 +1,14 @@
+{
+  "grass": ["Short meadow grass with a few clover leaves and tiny wildflowers", 101],
+  "forest": ["Dense forest canopy of round broadleaf tree crowns seen from above, deep green leaves, dark gaps between the crowns", 102],
+  "shallows": ["Clear shallow river water over pebbles and sand, light ripples", 103],
+  "deep": ["Deep dark blue-green lake water with gentle ripples", 104],
+  "dirt": ["Packed brown earth of a dirt road with small stones and cart ruts", 105],
+  "sand": ["Pale golden beach sand with faint wind ripples", 106],
+  "rock": ["Grey weathered rock outcrop with cracks and lichen", 107],
+  "swamp": ["Muddy swamp of dark water, reeds, moss and lily pads", 108],
+  "snow": ["Fresh snow with faint footprints of wind and small drifts", 109],
+  "flagstone": ["Dungeon floor of large worn grey flagstones, square stone slabs with mortar lines, dust", 201],
+  "cave": ["Uneven brown-grey cave floor of natural rock, small pebbles and damp patches", 202],
+  "rubble": ["Fallen rubble of broken grey stone blocks and dust on a dungeon floor", 203]
+}

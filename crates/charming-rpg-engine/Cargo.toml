@@ -1,0 +1,28 @@
+[package]
+name = "charming-rpg-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Spans of the engine's work, for a server to send on (see Traces, logs and
+# metrics in docs/server/api-server.md). Off in the browser's modules, which it would only
+# make larger.
+trace = ["dep:tracing", "charming-rpg-dsl/trace"]
+
+[dependencies]
+charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"
+tracing = { version = "0.1", default-features = false, features = ["std", "attributes"], optional = true }
+
+[dev-dependencies]
+charming-rpg-dsl = { path = "../charming-rpg-dsl" }

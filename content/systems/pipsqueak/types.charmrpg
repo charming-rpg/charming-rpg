@@ -1,0 +1,799 @@
+# What the SRD's rules are about: mice, hirelings and creatures, with their
+# attributes (SRD l.62-100, l.435-451), and what they carry (l.219-384).
+
+# Anything which has Hit Protection and the three attributes: a mouse, a
+# hireling, a creature, or a warband
+entity_type "being" {
+  abstract = true
+  label    = "Being"
+  # Incapacitated, stunned, insensible, dead, or a warband broken or routed
+  # cannot act (l.443, l.449, l.634): those statuses say so themselves, with
+  # `stops_acting`, which is also what tells the player which one it is
+
+  # Each attribute is held between 0 and its maximum, and the maximum is what
+  # a full rest brings it back to (l.459). Damage to HP and then to STR
+  # (l.435-441); STR 0 is dead, DEX 0 unable to move, WIL 0 insensible (l.449)
+  attribute "STR" {
+    type   = number
+    label  = "STR"
+    short  = "Physical strength and resilience."
+    min    = 0
+    max    = self.MAX_STR
+    logged = true
+  }
+  attribute "MAX_STR" {
+    type  = number
+    label = "STR, most"
+  }
+  attribute "DEX" {
+    type   = number
+    label  = "DEX"
+    short  = "Speed and agility."
+    min    = 0
+    max    = self.MAX_DEX
+    logged = true
+  }
+  attribute "MAX_DEX" {
+    type  = number
+    label = "DEX, most"
+  }
+  attribute "WIL" {
+    type   = number
+    label  = "WIL"
+    short  = "Strength of will and charisma."
+    min    = 0
+    max    = self.MAX_WIL
+    logged = true
+  }
+  attribute "MAX_WIL" {
+    type  = number
+    label = "WIL, most"
+  }
+  attribute "HP" {
+    type   = number
+    label  = "HP"
+    short  = "Hit Protection: the damage shrugged off before taking serious harm."
+    min    = 0
+    max    = self.MAX_HP
+    logged = true
+  }
+  attribute "MAX_HP" {
+    type  = number
+    label = "HP, most"
+  }
+  # What a creature's attacks are reduced by (l.431). A mouse's is what it
+  # wears, WORN_ARMOUR, which armour_of() reads
+  attribute "ARMOUR" {
+    type    = number
+    label   = "Armour"
+    default = 0
+  }
+  # Tended to by an ally since it was incapacitated (l.443): a short rest then
+  # ends it
+  attribute "TENDED" {
+    type    = bool
+    label   = "Tended"
+    default = false
+    hidden  = true
+  }
+  # Has taken critical damage before, so that the first time is known (l.924)
+  attribute "HURT_BAD" {
+    type    = bool
+    label   = "Has taken critical damage"
+    default = false
+    hidden  = true
+  }
+  # The action of a turn (l.427: "move up to 12" and perform an action"): what an
+  # attack, a gambit, a spell or tending spends, and a new turn, the end of a fight
+  # or a Round gives back
+  attribute "ACTIONS" {
+    type    = number
+    label   = "Actions"
+    default = 1
+    refill {
+      on = [each_turn]
+    }
+  }
+  # A warband is a force, not an individual (l.610-640)
+  attribute "SCALE" {
+    type    = enum
+    values  = ["mouse", "warband"]
+    default = "mouse"
+    label   = "Scale"
+  }
+
+  # How far it moves on its turn, in inches: 12" for all but those which fly or
+  # leap faster (l.427, l.987, l.1022). MOVE_LEFT is what is left of it in a
+  # fight, filled again as each turn starts (moving.charmrpg)
+  attribute "MOVE" {
+    type    = number
+    label   = "Moves"
+    default = 12
+  }
+  attribute "MOVE_LEFT" {
+    type    = number
+    label   = "Movement left"
+    default = 12
+    refill {
+      on = [each_turn]
+      to = self.MOVE
+    }
+  }
+
+  # Which side it is on: what a side shares (what it has seen, the map's
+  # `fog_group`), and who is a foe (`is_foe`, combat.charmrpg). Mice, their
+  # hirelings and their warbands (l.610-616) are the party, creatures their foes
+  derived "SIDE" {
+    value  = is_a(self, entity_type.creature) ? "foes" : "party"
+    hidden = true
+  }
+
+  # How a being stands on a map, where a cell is an inch: a mouse brown, a creature red, a
+  # hireling green, a warband blue, and a bar of its hit protection (the GM's alone on a creature).
+  # A mouse with a light lit sees by it, six inches round (the torches and lanterns of l.360-368 light
+  # a small room); a creature at 0 hit protection and 0 STR is down
+  token {
+    color = is_a(self, entity_type.creature) ? "#8a2f1b" : (is_a(self, entity_type.warband) ? "#2f5d8a" : (is_a(self, entity_type.hireling) ? "#4e7a45" : "#7a5a2a"))
+    down  = self.HP <= 0 && self.STR <= 0
+    bar "hp" {
+      value   = self.HP
+      max     = self.MAX_HP
+      visible = !is_a(self, entity_type.creature)
+    }
+    light {
+      level  = 2
+      radius = is_a(self, entity_type.mouse) && count(lights_of(self), each.LIT) > 0 ? 6 : 0
+    }
+    sees "sight" {}
+  }
+}
+
+# A player's mouse, with six pack slots, two body slots and two paw slots
+# (l.223-241). PIPS, XP, LEVEL and GRIT are the SRD's: l.80, l.479-510
+entity_type "mouse" {
+  extends = being
+  label   = "Mouse"
+
+  attribute "PIPS" {
+    type    = number
+    label   = "Pips"
+    default = 0
+    min     = 0
+    logged  = true
+  }
+  attribute "XP" {
+    type    = number
+    label   = "XP"
+    default = 0
+    min     = 0
+    logged  = true
+  }
+  attribute "LEVEL" {
+    type    = number
+    label   = "Level"
+    default = 1
+    min     = 1
+  }
+  # How many Conditions may be put into Grit (l.506-510)
+  attribute "GRIT" {
+    type    = number
+    label   = "Grit"
+    short   = "How many Conditions the mouse may ignore, by putting them in Grit."
+    help    = "From the second level, one Condition for each point of Grit may be put in the Grit space, and then it counts for nothing. It stays there until a rest or a spell clears it. Grit comes with the level: 1 at the second, 2 at the third and fourth, 3 from the fifth."
+    default = 0
+    min     = 0
+  }
+
+  # What making a mouse rolls and keeps (l.56-216; creation.charmrpg). The three rolled scores are
+  # kept as rolled, highest first, for the swap, and the extra background's dice for an extra item
+  attribute "ROLLED" {
+    type    = list(number)
+    default = []
+    hidden  = true
+  }
+  attribute "EXTRA_HP" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "EXTRA_PIPS" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "BACKGROUND" {
+    type    = string
+    label   = "Background"
+    default = ""
+  }
+  # What the last level's rolls found (advancement.charmrpg): a d20 for each attribute, and the Hit
+  # Dice, which the level's finish reads
+  attribute "LEVEL_STR" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "LEVEL_DEX" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "LEVEL_WIL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "LEVEL_HP" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # What the rolls found, which the steps of the birthsign, coat and detail choose by until the
+  # player chooses another (l.97): the options are definitions with the roll which finds each
+  attribute "SIGN_ROLL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "COLOUR_ROLL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "PATTERN_ROLL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DETAIL_ROLL" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # What the mouse looks like (l.142-216): what was rolled or chosen, which the sheet reads
+  slot "birthsign" {
+    label  = "Birthsign"
+    holds  = birthsign
+    record = true
+  }
+  slot "coat_colour" {
+    label  = "Coat colour"
+    holds  = coat_colour
+    record = true
+  }
+  slot "coat_pattern" {
+    label  = "Coat pattern"
+    holds  = coat_pattern
+    record = true
+  }
+  slot "detail" {
+    label  = "Detail"
+    holds  = detail
+    record = true
+  }
+
+  # The inventory (l.221-241): two paws, two body slots and six pack slots. An
+  # item which takes more than one slot says so (SLOTS, l.223), and a slot says
+  # which others an item put in it also fills, so a heavy weapon fills both
+  # paws, light armour a body slot and the off paw, and heavy armour both body
+  # slots (see Filling several slots in docs/dsl/containers.md). Paws and body have no room to
+  # spare: what does not fit is refused. The pack may be overfilled, and the
+  # mouse is then encumbered (l.262)
+  slot "main_paw" {
+    label = "Main paw"
+    holds = item
+    spans = paw_spans(each, "off_paw")
+  }
+  slot "off_paw" {
+    label = "Off paw"
+    holds = item
+    spans = paw_spans(each, "main_paw")
+  }
+  slot "body_1" {
+    label = "Body"
+    holds = item
+    spans = body_spans(each, "body_2")
+  }
+  slot "body_2" {
+    label = "Body"
+    holds = item
+    spans = body_spans(each, "body_1")
+  }
+  # Items, and Conditions, which take a slot (l.245). What it holds grants,
+  # so a Condition card here gives its status while it is carried
+  container "pack" {
+    label    = "Pack"
+    holds    = carried
+    grants   = true
+    capacity = is_a(self, entity_type.hireling) ? 2 : 6 # a hireling has two
+    size     = each.SLOTS
+    overfill = true
+  }
+  # Grit lets a mouse ignore Conditions (l.508): a card in it is held, and
+  # gives nothing, as the container does not grant. It cannot be taken out
+  # until it is cleared (l.510)
+  container "grit" {
+    label    = "Grit"
+    holds    = condition_card
+    capacity = self.GRIT
+  }
+
+  # What the mouse wears: the best of its armour which is not depleted
+  # (l.340-356, l.253)
+  derived "WORN_ARMOUR" {
+    label = "Armour worn"
+    value = max(0, [for i in [self.body_1, self.body_2, self.off_paw] : i.ARMOUR if is_a(i, entity_type.armour) && !i.DEPLETED])
+  }
+
+  # Pips and gear left in a bank or safebox in a settlement (l.266-270)
+  attribute "BANKED" {
+    type    = number
+    label   = "Pips in the bank"
+    default = 0
+    min     = 0
+    logged  = true
+  }
+  container "safebox" {
+    label = "Safebox"
+    holds = item
+  }
+
+  # Pips past the first 250 take a pack slot each 250 (l.378-384): 251 to 500
+  # pips take one, 501 to 750 two
+  derived "PURSE_SLOTS" {
+    label = "Slots the pips take"
+    value = max(0, ceil(self.PIPS / 250) - 1)
+  }
+  # Carrying more than the pack holds, the pips included (l.262). It cannot
+  # run, and makes every save with disadvantage (inventory.charmrpg)
+  derived "ENCUMBERED" {
+    label = "Encumbered"
+    value = used(self, "pack") + self.PURSE_SLOTS > capacity_of(self, "pack")
+  }
+  # Eaten today (l.376), which a day without gives Hungry
+  attribute "ATE" {
+    type    = bool
+    label   = "Ate today"
+    default = true
+    hidden  = true
+  }
+  # Rested for a Watch today, which a day without gives Exhausted
+  attribute "RESTED" {
+    type    = bool
+    label   = "Rested today"
+    default = true
+    hidden  = true
+  }
+  # Watches of travel the mouse has asked for, which pass with the time (travel.charmrpg)
+  attribute "TRAVEL_WATCHES" {
+    type    = number
+    label   = "Watches of travel to come"
+    default = 0
+    hidden  = true
+  }
+  # The uses of rations the mouse found foraging, which are in its pack as the Watch ends
+  # (travel.charmrpg); none, when it is not foraging
+  attribute "FORAGE_FOUND" {
+    type    = number
+    label   = "Uses of rations found foraging"
+    default = 0
+    hidden  = true
+  }
+  # A long rest at full HP restores d6 to an attribute, which the player
+  # chooses (l.458); this is the rest owing it
+  attribute "RESTORE_OWED" {
+    type    = bool
+    label   = "Owes a d6 to an attribute"
+    default = false
+    hidden  = true
+  }
+}
+
+# A mouse in another's pay (l.564-608): the same inventory, but two pack slots
+# (l.575, "two paw, two body, two pack"). It is a companion of the mouse which hired it
+# (a background's, or one taken on in play): commanded by it, made with it, kept with it in
+# a library and seated beside it (see Companions in docs/dsl/choice-processes.md)
+entity_type "hireling" {
+  extends      = mouse
+  label        = "Hireling"
+  companion    = true
+  commanded_by = self.BOSS
+
+  # The mouse it works for
+  attribute "BOSS" {
+    type    = mouse
+    label   = "Hired by"
+    default = null
+  }
+  # What it is paid a day, in pips (l.581-591)
+  attribute "WAGE" {
+    type    = number
+    label   = "Wages a day"
+    default = 0
+  }
+  # Hirelings advance as mice do, at 1000 XP (l.597-601)
+  derived "READY_FOR_LEVEL_2" {
+    label = "Ready for level 2"
+    value = self.XP >= 1000
+  }
+}
+
+# Something with no pack, which the GM runs (l.927-1153)
+entity_type "creature" {
+  extends = being
+  label   = "Creature"
+
+  # Its own critical damage, which "occurs instead of the standard critical
+  # damage effect" (l.942), what it has besides attacks, and what it wants
+  attribute "CRITICAL" {
+    type    = string
+    label   = "Critical damage"
+    default = ""
+  }
+  attribute "SPECIAL" {
+    type    = string
+    label   = "Special"
+    default = ""
+  }
+  attribute "WANTS" {
+    type    = string
+    label   = "Wants"
+    default = ""
+  }
+  # Which stat block it is: the key of creatures.csv, so its attacks and its
+  # critical damage are found (creatures.charmrpg)
+  attribute "KIND" {
+    type    = string
+    label   = "Stat block"
+    default = ""
+    hidden  = true
+  }
+  # What a mouse has given it, for a bribe or a trade (the SRD asks "how can they be appeased?"):
+  # the GM says what it does for them, and may take it back by an edit
+  attribute "PIPS" {
+    type    = number
+    label   = "Pips given to it"
+    default = 0
+    min     = 0
+  }
+  container "gifts" {
+    holds = item
+  }
+  # Always goes first unless surprised (l.1009): the Frog
+  attribute "FIRST" {
+    type    = bool
+    label   = "Always goes first"
+    default = false
+  }
+  # Only harmed by silver or magic weapons (l.1043)
+  attribute "GHOSTLY" {
+    type    = bool
+    label   = "Only harmed by silver or magic"
+    default = false
+  }
+}
+
+# A force of mice, 20 or more, led by one (l.610-640): its attacks are on the
+# warband scale
+entity_type "warband" {
+  extends  = being
+  label    = "Warband"
+  defaults = { SCALE = "warband" }
+
+  # Warbands advance as mice do (l.597-601)
+  attribute "XP" {
+    type    = number
+    label   = "XP"
+    default = 0
+    min     = 0
+    logged  = true
+  }
+  derived "READY_FOR_LEVEL_2" {
+    label = "Ready for level 2"
+    value = self.XP >= 1000
+  }
+}
+
+# A place the mice are in
+entity_type "place" {
+  label = "Place"
+  # A place with a `map` block is drawn and stood on (a cell is an inch at a mouse's scale); one
+  # with none has no positions
+  is_map = true
+
+  # Where a room leads, for entering a room (a Turn, l.465)
+  attribute "EXITS" {
+    type    = list(place)
+    label   = "Exits"
+    default = []
+  }
+  # A mouse settlement: where pips are banked (l.266), gear repaired (l.253) and
+  # a week's rest costs 20p (l.459)
+  attribute "SETTLEMENT" {
+    type    = bool
+    label   = "Settlement"
+    default = false
+  }
+  # An adventure site, where encounters are rolled every 3 Turns (l.890)
+  attribute "SITE" {
+    type    = bool
+    label   = "Adventure site"
+    default = false
+  }
+}
+
+# The party, which keeps the time: the Watch and the day (time.charmrpg). One
+# in a scenario, which its mice do not need to belong to
+entity_type "party" {
+  label = "Party"
+
+  attribute "WATCH" {
+    type    = enum
+    values  = ["Morning", "Day", "Evening", "Night"]
+    default = "Morning"
+    label   = "Watch"
+  }
+  attribute "DAY" {
+    type    = number
+    default = 1
+    min     = 1
+    label   = "Day"
+  }
+  # Turns gone since the last check for an encounter, on a site
+  attribute "TURNS" {
+    type    = number
+    default = 0
+    min     = 0
+    label   = "Turns"
+  }
+}
+
+# Anything which takes inventory slots: an item, or a Condition (l.221-249)
+entity_type "carried" {
+  abstract = true
+
+  # How many slots it takes: one, unless the SRD says (l.223). G1 counts them
+  attribute "SLOTS" {
+    type    = number
+    label   = "Slots"
+    default = 1
+    min     = 1
+  }
+}
+
+# A thing which can be carried, wielded or worn, bought and sold, with
+# its usage dots (l.251-258). The kinds are below. Gear, with no kind of its
+# own, is an item
+entity_type "item" {
+  extends = carried
+  label   = "Item"
+
+  attribute "PRICE" {
+    type    = number
+    label   = "Price (pips)"
+    default = 0
+  }
+  # Most items have three usage dots; when all are marked it is depleted or
+  # destroyed (l.253)
+  attribute "DOTS" {
+    type    = number
+    label   = "Usage dots"
+    default = 3
+    min     = 1
+  }
+  attribute "USAGE" {
+    type    = number
+    label   = "Usage"
+    default = 0
+    min     = 0
+    max     = self.DOTS
+    logged  = true
+  }
+  # Gone when depleted, as a ration or a torch is, rather than only unusable
+  # until repaired or recharged
+  attribute "USED_UP" {
+    type    = bool
+    label   = "Used up when depleted"
+    default = false
+  }
+  # Whether the price and size are Pipsqueak's own, where the SRD gives
+  # none (P-2 in LICENCE.md)
+  attribute "OWN" {
+    type    = bool
+    label   = "Pipsqueak's own price and size"
+    default = false
+    hidden  = true
+  }
+
+  # Held in both paws, as a medium weapon may be (l.304): d8, and the off paw
+  # is then taken. A heavy weapon always is
+  attribute "BOTH" {
+    type    = bool
+    label   = "In both paws"
+    default = false
+  }
+  # Marks usage after every fight which it was used in, without the roll
+  # (l.255: an improvised weapon, l.736: a silvered one)
+  attribute "ALWAYS_MARK" {
+    type    = bool
+    label   = "Always marks usage after a fight"
+    default = false
+  }
+  # Used in the fight, which rolls for usage after it (l.255)
+  attribute "FOUGHT" {
+    type    = bool
+    label   = "Used in the fight"
+    default = false
+    hidden  = true
+  }
+  derived "TWO_PAWS" {
+    label = "In both paws"
+    value = self.BOTH
+  }
+
+  derived "DEPLETED" {
+    label = "Depleted"
+    value = self.USAGE >= self.DOTS
+  }
+}
+
+entity_type "weapon" {
+  extends = item
+  label   = "Weapon"
+
+  attribute "WEAPON_CLASS" {
+    type    = string
+    label   = "Class"
+    default = ""
+  }
+  # The damage die in one paw, and in both; 0 where it cannot be wielded so
+  attribute "DIE_ONE" {
+    type    = number
+    label   = "Die in one paw"
+    default = 0
+  }
+  attribute "DIE_BOTH" {
+    type    = number
+    label   = "Die in both paws"
+    default = 0
+  }
+  attribute "RANGED" {
+    type    = bool
+    label   = "Ranged"
+    default = false
+  }
+  attribute "WIELDED" {
+    type    = string
+    label   = "Wielded in"
+    default = ""
+  }
+  attribute "SPECIAL" {
+    type    = string
+    label   = "Special rule"
+    default = ""
+  }
+  attribute "EXAMPLE" {
+    type    = string
+    label   = "Examples"
+    default = ""
+  }
+}
+
+entity_type "armour" {
+  extends = item
+  label   = "Armour"
+
+  # How much damage of each attack it prevents (l.342)
+  attribute "ARMOUR" {
+    type    = number
+    label   = "Prevents"
+    default = 1
+  }
+  attribute "WORN_IN" {
+    type    = string
+    label   = "Worn in"
+    default = ""
+  }
+}
+
+entity_type "ammunition" {
+  extends = item
+  label   = "Ammunition"
+
+  attribute "CARRIED_IN" {
+    type    = string
+    label   = "Carried in"
+    default = ""
+  }
+}
+
+# A torch, a lantern, an electric lantern, or what a lantern burns (l.360-368)
+entity_type "light_source" {
+  extends = item
+  label   = "Light source"
+
+  attribute "GIVES_LIGHT" {
+    type    = bool
+    label   = "Gives light"
+    default = false
+  }
+  # It marks usage every 6 Turns (l.364)
+  attribute "BURNS" {
+    type    = bool
+    label   = "Burns"
+    default = false
+  }
+  # What refills it: oil for a lantern, batteries for an electric one (l.364-368)
+  attribute "FUEL" {
+    type    = string
+    label   = "Refilled by"
+    default = ""
+  }
+  # Alight, and burning down (time.charmrpg)
+  attribute "LIT" {
+    type    = bool
+    label   = "Lit"
+    default = false
+  }
+  # The Rounds burnt towards the next dot when it was last lit, and the Game Time it was lit at,
+  # so the Turns left can be said truly (time.charmrpg)
+  attribute "BURNT" {
+    type    = number
+    default = 0
+    min     = 0
+    hidden  = true
+  }
+  attribute "LIT_AT" {
+    type    = number
+    default = 0
+    min     = 0
+    hidden  = true
+  }
+}
+
+# A spell, "living spirits trapped by runes carved on obsidian tablets"
+# (l.517), with its usage dots as power to cast with (l.527)
+entity_type "spell_tablet" {
+  extends = item
+  label   = "Spell"
+
+  attribute "EFFECT" {
+    type    = string
+    label   = "Effect"
+    default = ""
+  }
+  attribute "RECHARGE" {
+    type    = string
+    label   = "Recharge"
+    default = ""
+  }
+}
+
+# Valuable things, brought home for XP (l.481-485, l.1918-1990)
+entity_type "treasure" {
+  extends = item
+  label   = "Treasure"
+
+  # Brought home to a settlement already, and so earned its XP once (l.481-483)
+  attribute "HOMED" {
+    type    = bool
+    label   = "Brought home"
+    default = false
+  }
+}
+
+# A negative effect which takes a slot (l.243-249). One definition for each
+# of the five: conditions.csv. It gives its status while it is carried in the
+# pack, and the engine knows it from the status (PLAN.md, How it is built)
+entity_type "condition_card" {
+  extends = carried
+  label   = "Condition"
+
+  # What clears it: a rest, a meal, or a spell (P-1 in LICENCE.md)
+  attribute "CLEARED_BY" {
+    type    = set(string)
+    values  = ["short rest", "long rest", "full rest", "meal", "Heal", "Restore"]
+    default = []
+    label   = "Cleared by"
+  }
+}

@@ -1,0 +1,992 @@
+# Spells (SRD l.513-561): the 15 of the SRD's list, casting with power dice, miscasts, recharging and selling.
+
+# The spells of the list, one a row, made into tablets (see the table spells, which rolls on them).
+table "spell_tablets" {
+  source = "spells.csv"
+  key    = "id"
+  type   = spell_tablet
+  column "id" {
+    type = string
+  }
+  column "ROLL" {
+    type    = string
+    default = ""
+  }
+  column "TABLET" {
+    type = definition
+  }
+}
+
+# List of spells (SRD l.541-561). Roll on it for spells as loot. [DICE] and [SUM] are the SRD's marks: the dice invested, and their sum (l.531).
+table "spells" {
+  source = "spells.csv"
+  key    = "ROLL"
+  dice   = "2d8"
+  label  = "Spell"
+  said   = "${row.name}"
+  column "id" {
+    type    = string
+    default = ""
+  }
+  column "ROLL" {
+    type = range
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+  column "EFFECT" {
+    type    = string
+    default = ""
+  }
+  column "RECHARGE" {
+    type    = string
+    default = ""
+  }
+  # The tablet which is the spell, for a hoard which rolls it
+  column "TABLET" {
+    type = definition
+  }
+}
+
+# A tablet for each spell, with the three usage dots of an item
+definition "spell" {
+  for_each    = table.spell_tablets
+  type        = spell_tablet
+  attributes  = row
+  ignore      = ["ROLL", "TABLET"]
+  description = row.EFFECT
+}
+
+roll_tag "cast" {
+  label = "Spell dice"
+}
+
+# The power a tablet can be cast with: "up to the number of usage dots remaining" (l.527)
+function "powers_left" {
+  param "tablet" {
+    type = spell_tablet
+  }
+
+  value = filter(range(1, 7), each <= param.tablet.DOTS - param.tablet.USAGE)
+}
+
+# Everyone, and everything, in the place that is a being and not dead
+function "beings_near" {
+  param "who" {
+    type = being
+  }
+
+  value = filter(contents(param.who.location), is_a(each, entity_type.being) && !has_status(each, status.dead))
+}
+
+# Casting (l.521-535). Roll a d6 for each point of power, [DICE] being how many and [SUM] what they
+# make. Each die which shows 4, 5 or 6 marks one usage on the tablet; a 6 is a miscast (below).
+# "Spells cast in your presence always mark usage" (the sixth curse, l.2030) marks one at least
+procedure "cast_spell" {
+  param "tablet" {
+    type = spell_tablet
+  }
+  param "power" {
+    type = number
+  }
+
+  roll "dice" {
+    label = "the spell's dice"
+    dice  = "${param.power}d6"
+    tags  = [cast]
+  }
+
+  let {
+    sixes   = count(roll.dice.rolled, each == 6)
+    marks   = count(roll.dice.rolled, each >= 4)
+    drained = any(beings_near(self), has_status(each, status.spell_curse))
+    marked  = let.drained ? max(1, let.marks) : let.marks
+  }
+
+  effect "mark_usage" {
+    when = let.marked > 0
+    item = param.tablet
+    dots = let.marked
+  }
+  effect "miscast" {
+    when  = let.sixes > 0
+    sixes = let.sixes
+  }
+
+  result {
+    sum   = roll.dice.total
+    dice  = param.power
+    sixes = let.sixes
+    said  = join(roll.dice.rolled, ", ")
+  }
+}
+
+# A miscast (l.537-539): d6 damage to WIL for each 6 rolled. Then a WIL save, and if failed, the
+# Drained Condition. The save is made once the damage is done, by a rule, as it is a save against
+# the WIL which is left
+procedure "miscast" {
+  param "sixes" {
+    type = number
+  }
+
+  roll "burn" {
+    label = "the miscast"
+    dice  = "${param.sixes}d6"
+    tags  = [damage]
+  }
+
+  effect "change" {
+    attribute = self.WIL
+    by        = -roll.burn.total
+  }
+  effect "emit" {
+    event  = miscast
+    target = self
+    args {
+      sixes  = param.sixes
+      damage = roll.burn.total
+    }
+  }
+}
+
+event "miscast" {
+  param "sixes" {
+    type = number
+  }
+  param "damage" {
+    type = number
+  }
+  message = "${trigger.target.name} miscasts: ${trigger.damage} damage to WIL."
+}
+
+rule "miscast_save" {
+  applies_to = mouse
+  on         = miscast
+
+  effect "save" "wil" {
+    attribute = "WIL"
+  }
+  effect "give_condition" {
+    when      = !call.wil.held
+    target    = self
+    condition = "drained"
+  }
+}
+
+# A spell which makes a creature save, once it is cast: the save is its own, made by the rule below
+event "spell_save" {
+  # What it saves against, and what it suffers if it fails: stunned (Light) or prone (Grease)
+  param "attribute" {
+    type = string
+  }
+  param "suffer" {
+    type = string
+  }
+  message = "${trigger.target.name} must save against the spell."
+}
+
+rule "spell_save_made" {
+  applies_to = being
+  on         = spell_save
+
+  effect "save" "against" {
+    attribute = trigger.attribute
+  }
+  effect "status" {
+    when   = !call.against.held && trigger.suffer == "stunned"
+    status = stunned
+    target = self
+    lasts  = 10
+  }
+  effect "status" {
+    when   = !call.against.held && trigger.suffer == "prone"
+    status = prone
+    target = self
+  }
+}
+
+status "understood" {
+  applies_to  = being
+  label       = "Understood"
+  description = "The meaning of what it says is clear to creatures of another species (the spell Be Understood)."
+}
+status "grown" {
+  applies_to  = being
+  label       = "Grown"
+  description = "Grown to the spell's dice and one times its original size, for 1 Turn (the spell Grow, l.557). The GM says how big."
+}
+
+# What a spell leaves in the world, for the Turns it lasts: a light, a lure for cats, a sphere of
+# darkness, a patch of grease or a ring of force. Each goes after its Turns, and a Turn is 10 Rounds
+entity_type "spell_effect" {
+  label = "Spell effect"
+
+  token {
+    scenery = true
+    label   = "SP"
+  }
+}
+
+entity_type "spell_sphere" {
+  extends = spell_effect
+  label   = "Sphere"
+
+  attribute "RADIUS" {
+    type    = number
+    label   = "Radius"
+    default = 1
+  }
+
+  # Pure darkness (l.549): nothing can be seen into, out of or through it
+  zone {
+    label = "Darkness"
+    color = "#202030"
+    area  = circle(self, self.RADIUS)
+    who   = is_a(each, entity_type.being)
+    stops = ["senses"]
+  }
+}
+
+entity_type "grease_patch" {
+  extends = spell_effect
+  label   = "Grease"
+
+  attribute "RADIUS" {
+    type    = number
+    label   = "Radius"
+    default = 1
+  }
+
+  # Slippery, flammable grease (l.557): who is in it makes a DEX save or falls prone
+  zone {
+    label = "Grease"
+    color = "#c8b560"
+    area  = circle(self, self.RADIUS)
+    who   = is_a(each, entity_type.being)
+
+    trigger "slip" {
+      on     = ["appear", "enter"]
+      repeat = "each_turn"
+
+      effect "emit" {
+        event  = spell_save
+        target = trigger.entity
+        args {
+          attribute = "DEX"
+          suffer    = "prone"
+        }
+      }
+    }
+  }
+}
+
+# An invisible and immovable ring of force (l.555)
+entity_type "force_ring" {
+  extends = spell_effect
+  label   = "Ring of force"
+
+  barrier {
+    stops = ["move"]
+  }
+}
+
+definition "darkness_sphere" {
+  type = spell_sphere
+  name = "Darkness"
+}
+definition "grease_patch" {
+  type = grease_patch
+  name = "Grease"
+}
+definition "force_ring" {
+  type = force_ring
+  name = "Ring of force"
+}
+definition "spell_light" {
+  type = spell_effect
+  name = "Light, as bright as a torch"
+}
+definition "catnip_lure" {
+  type = spell_effect
+  name = "Catnip lure"
+}
+# An illusory beetle which carries 6 inventory slots (l.552): it has a pack as a hireling does
+definition "ghost_beetle_illusion" {
+  type        = hireling
+  name        = "Ghost beetle"
+  description = "An illusory beetle, with a pack of its own."
+  HP          = 1
+  MAX_HP      = 1
+  STR         = 1
+  MAX_STR     = 1
+  DEX         = 1
+  MAX_DEX     = 1
+  WIL         = 1
+  MAX_WIL     = 1
+}
+
+# Cast Fireball (l.547): shoot a fireball up to 24" and deal [SUM] + [DICE] damage to all creatures within 6"
+action "cast_fireball" {
+  label = "Cast Fireball"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.fireball)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.fireball))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "where" {
+    label = "Where does it land?"
+    area {
+      shape = circle(each, 6)
+      range = 24
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} shoots a fireball: ${call.cast.sum} + ${call.cast.dice} damage."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "damage" {
+    for_each = filter(beings_near(self), inside(each, input.where))
+    target   = each
+    amount   = call.cast.sum + call.cast.dice
+  }
+}
+
+# Cast Heal (l.548): heal [SUM] STR damage and remove the Injured Condition from a creature
+action "cast_heal" {
+  label = "Cast Heal"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.heal)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.heal))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "who" {
+    label   = "Heal whom?"
+    options = beings_near(self)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} heals ${input.who.name}: ${call.cast.sum} STR."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "change" {
+    attribute = input.who.STR
+    by        = min(call.cast.sum, input.who.MAX_STR - input.who.STR)
+  }
+  effect "clear_conditions" {
+    target = input.who
+    by     = "Heal"
+  }
+}
+
+# Cast Magic Missile (l.549): deal [SUM] + [DICE] damage to a creature within sight
+action "cast_magic_missile" {
+  label = "Cast Magic Missile"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.magic_missile)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.magic_missile))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "target" {
+    label   = "At whom?"
+    options = beings_near(self)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts Magic Missile at ${input.target.name}: ${call.cast.sum} from the dice and ${call.cast.dice} for the power, ${call.cast.sum + call.cast.dice} damage.${call.cast.sixes > 0 ? " A 6 is a miscast." : ""}"
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "damage" {
+    target = input.target
+    amount = call.cast.sum + call.cast.dice
+  }
+}
+
+# Cast Fear (l.550): give the Frightened Condition to [DICE] creatures
+action "cast_fear" {
+  label = "Cast Fear"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.fear)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.fear))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "who" {
+    label   = "Whom does it frighten?"
+    options = beings_near(self)
+    min     = 1
+    max     = input.power
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts Fear: ${call.cast.dice} creatures."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "give_condition" {
+    for_each  = input.who
+    target    = each
+    condition = "frightened"
+  }
+}
+
+# Cast Darkness (l.551): a [SUM] x 2" diameter sphere of pure darkness for [DICE] Turns
+action "cast_darkness" {
+  label = "Cast Darkness"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.darkness)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.darkness))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "where" {
+    label = "Where is it centred?"
+    point {
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts Darkness: ${call.cast.sum * 2} inches across, for ${call.cast.dice} Turn${call.cast.dice == 1 ? "" : "s"}."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "create" {
+    definition = definition.darkness_sphere
+    to         = self.location
+    at         = input.where
+    lasts      = call.cast.dice * 10
+    values {
+      RADIUS = call.cast.sum
+    }
+  }
+}
+
+# Cast Restore (l.552): remove Exhausted or Frightened from [DICE] + 1 creatures
+action "cast_restore" {
+  label = "Cast Restore"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.restore)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.restore))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "who" {
+    label   = "Whom does it restore?"
+    options = beings_near(self)
+    min     = 1
+    max     = input.power + 1
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts Restore on up to ${call.cast.dice + 1} creatures."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "clear_conditions" {
+    for_each = input.who
+    target   = each
+    by       = "Restore"
+  }
+}
+
+# Cast Be Understood (l.553): make your meaning clear to [DICE] creatures of another species for [DICE] Turns
+action "cast_be_understood" {
+  label = "Cast Be Understood"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.be_understood)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.be_understood))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  # "Creatures of another species": no mouse, nor a warband of them. One the
+  # GM made of no kind the game knows is another
+  input "who" {
+    label   = "Whom is it made clear to?"
+    options = filter(beings_near(self), try(kin_of(each), "other") != "mouse")
+    min     = 1
+    max     = input.power
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} is understood by ${call.cast.dice} creature${call.cast.dice == 1 ? "" : "s"} for ${call.cast.dice} Turn${call.cast.dice == 1 ? "" : "s"}."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "status" {
+    status  = understood
+    targets = input.who
+    lasts   = call.cast.dice * 10
+  }
+}
+
+# Cast Ghost Beetle (l.554): an illusory beetle which carries 6 inventory slots for [DICE] x 6 Turns
+action "cast_ghost_beetle" {
+  label = "Cast Ghost Beetle"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.ghost_beetle)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.ghost_beetle))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} calls up a ghost beetle for ${call.cast.dice * 6} Turns."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "create" {
+    definition = definition.ghost_beetle_illusion
+    to         = self.location
+    lasts      = call.cast.dice * 60
+    values {
+      BOSS = self
+    }
+  }
+}
+
+# Cast Light (l.555): force [DICE] creatures to make a WIL save or be stunned, or make light as bright as a torch for [SUM] Turns
+action "cast_light" {
+  label = "Cast Light"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.light)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.light))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "mode" {
+    label   = "Which?"
+    options = ["Stun", "Light"]
+  }
+  input "who" {
+    label   = "Whom does it dazzle?"
+    options = beings_near(self)
+    min     = 0
+    max     = input.mode == "Stun" ? input.power : 0
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts Light."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "emit" {
+    targets = input.who
+    event   = spell_save
+    args {
+      attribute = "WIL"
+      suffer    = "stunned"
+    }
+  }
+  effect "create" {
+    when       = input.mode == "Light"
+    definition = definition.spell_light
+    to         = self.location
+    lasts      = call.cast.sum * 10
+  }
+}
+
+# Cast Invisible Ring (l.556): a [DICE] x 6" ring of force, invisible and immovable, for [DICE] Turns
+action "cast_invisible_ring" {
+  label = "Cast Invisible Ring"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.invisible_ring)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.invisible_ring))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "centre" {
+    label = "Where is its centre?"
+    point {
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts a ring of force ${call.cast.dice * 6} inches across, for ${call.cast.dice} Turn${call.cast.dice == 1 ? "" : "s"}."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  # Pipsqueak's own reading of "[DICE] x 6\" ring": it is that many inches across
+  effect "create" {
+    definition = definition.force_ring
+    to         = self.location
+    at         = ring_line(input.centre, call.cast.dice * 3)
+    lasts      = call.cast.dice * 10
+  }
+}
+
+# Cast Knock (l.557): open a door or container, as if a Save were made with a STR score of 10 + [DICE] x 4
+action "cast_knock" {
+  label = "Cast Knock"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.knock)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.knock))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} casts Knock, as if with a STR of ${10 + call.cast.dice * 4}: ${roll.knock.total}. ${roll.knock.succeeded ? "It opens." : "It holds."}"
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+
+  roll "knock" {
+    label    = "the lock"
+    dice     = "1d20"
+    tags     = [save]
+    succeeds = this.total <= 10 + input.power * 4
+  }
+}
+
+# Cast Grease (l.558): cover a [DICE] x 6" area in grease: creatures in it make a DEX save or fall prone
+action "cast_grease_spell" {
+  label = "Cast Grease"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.grease_spell)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.grease_spell))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "where" {
+    label = "Where is it centred?"
+    point {
+    }
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} covers ${call.cast.dice * 6} inches in grease."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  # Pipsqueak's own reading of "[DICE] x 6\" area": that many inches across
+  effect "create" {
+    definition = definition.grease_patch
+    to         = self.location
+    at         = input.where
+    values {
+      RADIUS = call.cast.dice * 3
+    }
+  }
+}
+
+# Cast Grow (l.559): grow a creature to [DICE] + 1 times its original size for 1 Turn
+action "cast_grow" {
+  label = "Cast Grow"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.grow)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.grow))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "who" {
+    label   = "Whom does it grow?"
+    options = beings_near(self)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} grows ${input.who.name} to ${call.cast.dice + 1} times its size for 1 Turn."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "status" {
+    status = grown
+    target = input.who
+    lasts  = 10
+  }
+}
+
+# Cast Invisibility (l.560): make a creature invisible for [DICE] Turns; any movement reduces the duration by 1 Turn
+action "cast_invisibility" {
+  label = "Cast Invisibility"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.invisibility)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.invisibility))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+  input "who" {
+    label   = "Whom does it hide?"
+    options = beings_near(self)
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} makes ${input.who.name} invisible for ${call.cast.dice} Turns. Any movement takes a Turn off."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  # Any movement reducing the duration is the GM's to apply
+  effect "status" {
+    status = invisible
+    target = input.who
+    lasts  = call.cast.dice * 10
+  }
+}
+
+# Cast Catnip (l.561): turn an object into an irresistible lure for cats, for [DICE] Turns
+action "cast_catnip" {
+  label = "Cast Catnip"
+  actor = mouse
+  when  = count([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.catnip)) > 0
+
+  input "tablet" {
+    label        = "Which tablet?"
+    options      = filter([self.main_paw, self.off_paw], is_a(each, entity_type.spell_tablet) && is_a(each, definition.catnip))
+    option_label = "${each.name}, ${each.DOTS - each.USAGE} left"
+  }
+  input "power" {
+    label        = "Cast with how much power?"
+    options      = powers_left(input.tablet)
+    option_label = "Power ${each}"
+  }
+
+  costs {
+    ACTIONS = 1
+  }
+
+  message = "${self.name} makes a lure for cats, for ${call.cast.dice} Turn${call.cast.dice == 1 ? "" : "s"}."
+
+  effect "cast_spell" "cast" {
+    tablet = input.tablet
+    power  = input.power
+  }
+  effect "create" {
+    definition = definition.catnip_lure
+    to         = self.location
+    lasts      = call.cast.dice * 10
+  }
+}
+
+# Recharging (l.535-539): each spell has a recharge requirement, which the GM judges met, and
+# which clears all of its usage dots. The requirements are the spells' own words, in the table
+command "recharge_met" {
+  label = "Recharge met"
+  for   = spell_tablet
+  help  = "The spell's recharge requirement is met: all of its usage dots clear, and it can be cast again."
+
+  note = "${self.USAGE} of ${self.DOTS} marked. ${self.RECHARGE}"
+
+  message = "${self.name} is recharged."
+
+  effect "reset" {
+    entity     = self
+    attributes = [USAGE]
+  }
+}
+
+# Fear's recharge is a rule (l.546): "Receive the Frightened Condition from a hostile creature
+# while carrying the spell". A mouse which takes the Condition recharges its Fear tablets. That a
+# creature is hostile is the GM's to judge, so the GM does not give the Condition from a friend
+rule "fear_recharged" {
+  applies_to = mouse
+  becomes    = has_status(self, status.frightened)
+
+  effect "reset" {
+    for_each   = filter(concat(self.pack, [self.main_paw, self.off_paw]), is_a(each, entity_type.spell_tablet) && is_a(each, definition.fear))
+    entity     = each
+    attributes = [USAGE]
+  }
+}
+
+# Selling spells (l.517-519): "a fully charged spell can usually be sold for d6 x 100p in a
+# settlement. A depleted spell's value is halved."
+action "sell_spell" {
+  label = "Sell a spell"
+  actor = mouse
+  when  = in_settlement(self)
+
+  input "tablet" {
+    label        = "Which spell?"
+    options      = filter(concat(self.pack, [self.main_paw, self.off_paw]), is_a(each, entity_type.spell_tablet))
+    option_label = "${each.name}${each.DEPLETED ? ", depleted" : ""}"
+  }
+
+  roll "price" {
+    label = "the price, in hundreds"
+    dice  = "1d6"
+  }
+
+  message = "${self.name} sells ${input.tablet.name} for ${input.tablet.DEPLETED ? roll.price.total * 50 : roll.price.total * 100}p."
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = input.tablet.DEPLETED ? roll.price.total * 50 : roll.price.total * 100
+  }
+  effect "remove" {
+    entity = input.tablet
+  }
+}

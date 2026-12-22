@@ -1,0 +1,699 @@
+# The GM's tables (SRD l.906-916, l.1156-1666, l.1666-1916, l.2035-2127): reactions, encounter checks, hexcrawls, settlements, factions, adventure sites, non-player mice and adventure seeds.
+
+# Reactions (SRD l.906-916): a creature's disposition. The SRD's bold word is REACTION, the question after it QUESTION.
+table "reactions" {
+  source    = "tables/reactions.csv"
+  key       = "ROLL"
+  dice      = "2d6"
+  label     = "Reaction"
+  rolled_by = "reaction"
+  said      = "${row.REACTION}. ${row.QUESTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "REACTION" {
+    type    = string
+    default = ""
+  }
+  column "QUESTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# A random encounter (SRD l.896): roll d6. On a 1 an encounter occurs, on a 2 an omen. Nothing
+# happens on the rest: those words are Pipsqueak's own. Outdoors, "roll d12 to find what hour it
+# occurs in" (l.894), which is a plain 1d12 roll.
+table "encounter_checks" {
+  source    = "tables/encounter_checks.csv"
+  key       = "ROLL"
+  dice      = "1d6"
+  label     = "Encounter check"
+  rolled_by = "wilderness_check"
+  said      = "${row.RESULT}"
+  column "ROLL" {
+    type = range
+  }
+  column "RESULT" {
+    type    = string
+    default = ""
+  }
+  column "NOTE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Starting adventure site hook (SRD l.1196-1206).
+table "starting_hooks" {
+  source = "tables/starting_hooks.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Starting adventure site hook"
+  said   = "${row.HOOK}"
+  column "ROLL" {
+    type = range
+  }
+  column "HOOK" {
+    type    = string
+    default = ""
+  }
+}
+
+# Hex type (SRD l.1229-1236).
+table "hex_types" {
+  source = "tables/hex_types.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Hex type"
+  said   = "${row.TYPE}"
+  column "ROLL" {
+    type = range
+  }
+  column "TYPE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Landmarks, by hex type (SRD l.1238-1261).
+table "landmarks" {
+  source = "tables/landmarks.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Landmark"
+  said   = "Countryside: ${row.COUNTRYSIDE}. Forest: ${row.FOREST}. River: ${row.RIVER}. Human town: ${row.HUMAN_TOWN}."
+  column "ROLL" {
+    type = range
+  }
+  column "COUNTRYSIDE" {
+    type    = string
+    default = ""
+  }
+  column "FOREST" {
+    type    = string
+    default = ""
+  }
+  column "RIVER" {
+    type    = string
+    default = ""
+  }
+  column "HUMAN_TOWN" {
+    type    = string
+    default = ""
+  }
+}
+
+# Landmark details (SRD l.1263-1307): roll a d6, then a d8 on that row's list. A d6 of 1 is a mouse
+# settlement, which has no d8 (see the settlement recipe). The d6 rolls the d8 table of its row. The
+# words which name each d6 row (KIND) are Pipsqueak's own: the SRD gives its rows none (P-3 in LICENCE.md).
+table "landmark_details" {
+  source = "tables/landmark_details.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Landmark detail"
+  said   = "${row.KIND}"
+  rolls  = "NEXT"
+  column "ROLL" {
+    type = range
+  }
+  column "KIND" {
+    type    = string
+    default = ""
+  }
+  column "NEXT" {
+    type    = string
+    default = ""
+  }
+}
+
+table "landmark_details_2" {
+  source = "tables/landmark_details_2.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  said   = "${row.DETAIL}"
+  column "ROLL" {
+    type = range
+  }
+  column "DETAIL" {
+    type    = string
+    default = ""
+  }
+}
+
+table "landmark_details_3" {
+  source = "tables/landmark_details_3.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  said   = "${row.DETAIL}"
+  column "ROLL" {
+    type = range
+  }
+  column "DETAIL" {
+    type    = string
+    default = ""
+  }
+}
+
+table "landmark_details_4" {
+  source = "tables/landmark_details_4.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  said   = "${row.DETAIL}"
+  column "ROLL" {
+    type = range
+  }
+  column "DETAIL" {
+    type    = string
+    default = ""
+  }
+}
+
+table "landmark_details_5" {
+  source = "tables/landmark_details_5.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  said   = "${row.DETAIL}"
+  column "ROLL" {
+    type = range
+  }
+  column "DETAIL" {
+    type    = string
+    default = ""
+  }
+}
+
+table "landmark_details_6" {
+  source = "tables/landmark_details_6.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  said   = "${row.DETAIL}"
+  column "ROLL" {
+    type = range
+  }
+  column "DETAIL" {
+    type    = string
+    default = ""
+  }
+}
+
+# Settlement size (SRD l.1311-1324): roll 2d6 and use the lowest value.
+table "settlement_sizes" {
+  source = "tables/settlement_sizes.csv"
+  key    = "ROLL"
+  dice   = "2d6kl1"
+  label  = "Settlement size"
+  said   = "${row.SIZE}"
+  column "ROLL" {
+    type = range
+  }
+  column "SIZE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Governance (SRD l.1326-1339): roll d6 and add the settlement's size, 1 for a farm to 6 for a city.
+# Not a random table, for its dice are a roll and a number: read it with lookup().
+table "governance" {
+  source = "tables/governance.csv"
+  key    = "ROLL"
+  column "ROLL" {
+    type = range
+  }
+  column "GOVERNANCE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Settlement details, what habits and customs the mice have (SRD l.1341-1366).
+table "settlement_inhabitants" {
+  source = "tables/settlement_inhabitants.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Settlement: inhabitants"
+  said   = "${row.INHABITANTS}"
+  column "ROLL" {
+    type = range
+  }
+  column "INHABITANTS" {
+    type    = string
+    default = ""
+  }
+}
+
+# Settlement details, what feature sets it apart (SRD l.1368-1391). Cities have two.
+table "settlement_features" {
+  source = "tables/settlement_features.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Settlement: notable feature"
+  said   = "${row.FEATURE}"
+  column "ROLL" {
+    type = range
+  }
+  column "FEATURE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Settlement details, what trade the mice work (SRD l.1393-1416). Towns and cities have two.
+table "settlement_industries" {
+  source = "tables/settlement_industries.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Settlement: industry"
+  said   = "${row.INDUSTRY}"
+  column "ROLL" {
+    type = range
+  }
+  column "INDUSTRY" {
+    type    = string
+    default = ""
+  }
+}
+
+# Settlement details, what is happening as the player mice arrive (SRD l.1418-1441).
+table "settlement_events" {
+  source = "tables/settlement_events.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Settlement: event"
+  said   = "${row.EVENT}"
+  column "ROLL" {
+    type = range
+  }
+  column "EVENT" {
+    type    = string
+    default = ""
+  }
+}
+
+# Settlement name seeds (SRD l.1443-1460): roll d12 twice, a start and an end, and massage until it sounds nice.
+table "settlement_names" {
+  source = "tables/settlement_names.csv"
+  key    = "ROLL"
+  dice   = "1d12"
+  label  = "Settlement name seeds"
+  said   = "${row.START_A}${row.END_A} / ${row.START_B}${row.END_B}"
+  column "ROLL" {
+    type = range
+  }
+  column "START_A" {
+    type    = string
+    default = ""
+  }
+  column "START_B" {
+    type    = string
+    default = ""
+  }
+  column "END_A" {
+    type    = string
+    default = ""
+  }
+  column "END_B" {
+    type    = string
+    default = ""
+  }
+}
+
+# Taverns and inns (SRD l.1462-1479).
+table "taverns" {
+  source = "tables/taverns.csv"
+  key    = "ROLL"
+  dice   = "1d12"
+  label  = "Tavern or inn"
+  said   = "The ${row.NAME_A} ${row.NAME_B}: ${row.SPECIALTY}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME_A" {
+    type    = string
+    default = ""
+  }
+  column "NAME_B" {
+    type    = string
+    default = ""
+  }
+  column "SPECIALTY" {
+    type    = string
+    default = ""
+  }
+}
+
+# Example factions (SRD l.1528-1663). Their resources and goals are in faction_resources.csv and faction_goals.csv.
+table "factions" {
+  source = "tables/factions.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "NUMBER" {
+    type = number
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+}
+
+# Resources of each example faction (SRD l.1528-1663).
+table "faction_resources" {
+  source = "tables/faction_resources.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "FACTION" {
+    type    = string
+    default = ""
+  }
+  column "RESOURCE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Goals of each example faction (SRD l.1528-1663). PROGRESS is the number of progress marks the SRD draws (○○○), 2 to 6, to complete it.
+table "faction_goals" {
+  source = "tables/faction_goals.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "FACTION" {
+    type    = string
+    default = ""
+  }
+  column "PROGRESS" {
+    type = number
+  }
+  column "GOAL" {
+    type    = string
+    default = ""
+  }
+}
+
+# Adventure site theme, history, construction (SRD l.1712-1739).
+table "site_constructions" {
+  source = "tables/site_constructions.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Site: construction"
+  said   = "${row.CONSTRUCTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "CONSTRUCTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Adventure site theme, history, ruination (SRD l.1741-1756).
+table "site_ruinations" {
+  source = "tables/site_ruinations.csv"
+  key    = "ROLL"
+  dice   = "1d12"
+  label  = "Site: ruination"
+  said   = "${row.RUINATION}"
+  column "ROLL" {
+    type = range
+  }
+  column "RUINATION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Adventure site theme, denizens, inhabitants (SRD l.1758-1773).
+table "site_inhabitants" {
+  source = "tables/site_inhabitants.csv"
+  key    = "ROLL"
+  dice   = "1d10"
+  label  = "Site: inhabitants"
+  said   = "${row.INHABITANTS}"
+  column "ROLL" {
+    type = range
+  }
+  column "INHABITANTS" {
+    type    = string
+    default = ""
+  }
+}
+
+# Adventure site theme, denizens, searching for or protecting (SRD l.1775-1786).
+table "site_searching" {
+  source = "tables/site_searching.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  label  = "Site: searching for or protecting"
+  said   = "${row.SEARCHING}"
+  column "ROLL" {
+    type = range
+  }
+  column "SEARCHING" {
+    type    = string
+    default = ""
+  }
+}
+
+# Adventure site theme, secret (SRD l.1788-1797).
+table "site_secrets" {
+  source = "tables/site_secrets.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Site: secret"
+  said   = "${row.SECRET}"
+  column "ROLL" {
+    type = range
+  }
+  column "SECRET" {
+    type    = string
+    default = ""
+  }
+}
+
+# Randomly stocking rooms: the room type (SRD l.1801-1811). Roll d6 three times: this, then whether a creature is present, then treasure.
+table "room_types" {
+  source = "tables/room_types.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Room type"
+  said   = "${row.TYPE}"
+  column "ROLL" {
+    type = range
+  }
+  column "TYPE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Creatures and lairs (SRD l.1835-1846).
+table "lairs" {
+  source = "tables/lairs.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Lair"
+  said   = "${row.LAIR}"
+  column "ROLL" {
+    type = range
+  }
+  column "LAIR" {
+    type    = string
+    default = ""
+  }
+}
+
+# Empty rooms (SRD l.1848-1873).
+table "empty_rooms" {
+  source = "tables/empty_rooms.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Empty room feature"
+  said   = "${row.FEATURE}"
+  column "ROLL" {
+    type = range
+  }
+  column "FEATURE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Obstacles (SRD l.1875-1888).
+table "obstacles" {
+  source = "tables/obstacles.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  label  = "Obstacle"
+  said   = "${row.OBSTACLE}"
+  column "ROLL" {
+    type = range
+  }
+  column "OBSTACLE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Traps (SRD l.1890-1903).
+table "traps" {
+  source = "tables/traps.csv"
+  key    = "ROLL"
+  dice   = "1d8"
+  label  = "Trap"
+  said   = "${row.TRAP}"
+  column "ROLL" {
+    type = range
+  }
+  column "TRAP" {
+    type    = string
+    default = ""
+  }
+}
+
+# Puzzles (SRD l.1905-1916).
+table "puzzles" {
+  source = "tables/puzzles.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Puzzle"
+  said   = "${row.PUZZLE}"
+  column "ROLL" {
+    type = range
+  }
+  column "PUZZLE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Room has a creature (SRD l.1813-1822): an X, true here, under each room type, by a d6.
+table "room_creatures" {
+  source = "tables/room_creatures.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Room has a creature?"
+  said   = "Empty ${row.EMPTY}, obstacle ${row.OBSTACLE}, trap ${row.TRAP}, puzzle ${row.PUZZLE}, lair ${row.LAIR}"
+  column "ROLL" {
+    type = range
+  }
+  column "EMPTY" {
+    type = bool
+  }
+  column "OBSTACLE" {
+    type = bool
+  }
+  column "TRAP" {
+    type = bool
+  }
+  column "PUZZLE" {
+    type = bool
+  }
+  column "LAIR" {
+    type = bool
+  }
+}
+
+# Room has treasure (SRD l.1824-1833): an X, true here, under each room type, by a d6.
+table "room_treasures" {
+  source = "tables/room_treasures.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Room has treasure?"
+  said   = "Empty ${row.EMPTY}, obstacle ${row.OBSTACLE}, trap ${row.TRAP}, puzzle ${row.PUZZLE}, lair ${row.LAIR}"
+  column "ROLL" {
+    type = range
+  }
+  column "EMPTY" {
+    type = bool
+  }
+  column "OBSTACLE" {
+    type = bool
+  }
+  column "TRAP" {
+    type = bool
+  }
+  column "PUZZLE" {
+    type = bool
+  }
+  column "LAIR" {
+    type = bool
+  }
+}
+
+# Non-player mice, social position (SRD l.2039-2048). PAYMENT is dice and pips, as written.
+table "social_positions" {
+  source = "tables/social_positions.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Social position"
+  said   = "${row.POSITION}: ${row.PAYMENT}"
+  column "ROLL" {
+    type = range
+  }
+  column "POSITION" {
+    type    = string
+    default = ""
+  }
+  column "PAYMENT" {
+    type    = string
+    default = ""
+  }
+}
+
+# Non-player mice, details (SRD l.2061-2084). Roll for each column, or once and read across.
+table "npc_details" {
+  source = "tables/npc_details.csv"
+  key    = "ROLL"
+  dice   = "1d20"
+  label  = "Non-player mouse details"
+  said   = "${row.APPEARANCE}; ${row.QUIRK}; wants ${row.WANTS}; ${row.RELATIONSHIP}"
+  column "ROLL" {
+    type = range
+  }
+  column "APPEARANCE" {
+    type    = string
+    default = ""
+  }
+  column "QUIRK" {
+    type    = string
+    default = ""
+  }
+  column "WANTS" {
+    type    = string
+    default = ""
+  }
+  column "RELATIONSHIP" {
+    type    = string
+    default = ""
+  }
+}
+
+# Adventure seeds (SRD l.2086-2127), on a d66: roll once and read across, or each column alone.
+table "adventure_seeds" {
+  source = "tables/adventure_seeds.csv"
+  key    = "ROLL"
+  dice   = "1d[d66]"
+  label  = "Adventure seed"
+  said   = "${row.CREATURE}. ${row.PROBLEM}. ${row.COMPLICATION}"
+  column "ROLL" {
+    type = range
+  }
+  column "CREATURE" {
+    type    = string
+    default = ""
+  }
+  column "PROBLEM" {
+    type    = string
+    default = ""
+  }
+  column "COMPLICATION" {
+    type    = string
+    default = ""
+  }
+}

@@ -1,0 +1,158 @@
+# How a hero is shown
+
+view "sheet" {
+  subject = viewer
+  sheet   = hero_sheet
+}
+
+sheet "hero_sheet" {
+  subject_type = hero
+  theme        = "layout"
+
+  page "main" {
+    label = "Main"
+
+    group "numbers" {
+      label  = "Numbers"
+      scroll = true
+
+      stat {
+        label  = "Reach"
+        value  = subject.REACH
+        format = "distance"
+      }
+      row "level" {
+        label  = "Level"
+        value  = subject.LEVEL
+        format = "signed"
+        mark   = subject.LEVEL > 1 ? "trained" : null
+      }
+      row "reach" {
+        label  = "Reach"
+        value  = subject.REACH
+        format = "distance"
+      }
+      track "stamina" {
+        value = subject.STAMINA
+        max   = 3
+        style = "boxes"
+      }
+      chips "boons" {
+        items = subject.BOONS
+        mark  = each == status.dazed ? "trained" : null
+      }
+    }
+
+    group "sparks" {
+      label = "Sparks"
+
+      abilities {
+        kind  = spark
+        empty = "No sparks yet. Choose some when you are made."
+      }
+    }
+
+    group "worn" {
+      label = "Worn"
+
+      figure {
+        image = "figure.svg"
+        slot "calling" {
+          label  = "Calling"
+          anchor = "body"
+          side   = "left"
+          worn   = "cape.svg"
+        }
+        slot "main_hand" {
+          label  = "Main hand"
+          anchor = "hand"
+          side   = "right"
+        }
+      }
+    }
+
+    group "meet" {
+      label = "Met"
+
+      sheet {
+        sheet = foe_sheet
+        of    = subject.FOCUS
+      }
+      row "places" {
+        label = "Places"
+        value = join([for i, e in subject.pack : "${i}"], " ")
+      }
+      row "tally" {
+        label = "Tally"
+        value = subject.TALLY[0]
+      }
+      row "odd" {
+        label = "Odd"
+        value = subject.LEVEL % 2
+      }
+    }
+
+    group "cards" {
+      label  = "Cards"
+      layout = "cards"
+
+      card {
+        repeat {
+          for_each = [1, 2]
+          row {
+            label = "Mark"
+            value = each
+          }
+        }
+        repeat {
+          select {
+            from  = item
+            in    = subject.pack
+            limit = 2
+          }
+          row {
+            label = "Carried"
+            value = each.name
+          }
+        }
+      }
+    }
+  }
+
+  page "spare" {
+    label = "Spare"
+    when  = subject.LEVEL > 1
+
+    group "note" {
+      row "level" {
+        label = "Level"
+        value = subject.LEVEL
+      }
+    }
+  }
+}
+
+sheet "foe_sheet" {
+  subject_type = foe
+
+  page "main" {
+    label = "Foe"
+
+    group "foe" {
+      row "life" {
+        label = "Life"
+        value = subject.LIFE
+      }
+    }
+  }
+}
+
+panel "yard" {
+  kind = "map"
+  map  = subject.map
+}
+
+view "play" {
+  subject = viewer
+  panels  = [yard]
+}

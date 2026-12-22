@@ -1,0 +1,591 @@
+# A mouse's sheet (SRD l.56-99, l.221-249, l.479-510): its scores and what it is, and its
+# inventory as the SRD draws it: two paws and two body slots on a figure, a pack of six slots, and
+# Grit, each thing as many slots wide as it takes. The theme is Pipsqueak's own, in
+# content/themes/pipsqueak
+
+# What making a mouse chose to say who it is, where nothing is chosen yet nothing
+function "birthsign_text" {
+  param "who" {}
+
+  value = param.who.birthsign == null ? "" : "${param.who.birthsign.name} (${param.who.birthsign.description})"
+}
+
+function "coat_text" {
+  param "who" {}
+
+  value = param.who.coat_colour == null || param.who.coat_pattern == null ? "" : "${param.who.coat_colour.name}, ${lower(param.who.coat_pattern.name)}"
+}
+
+function "detail_text" {
+  param "who" {}
+
+  value = param.who.detail == null ? "" : param.who.detail.name
+}
+
+# A list of names as English says it: "A", "A and B", "A, B and C"
+function "and_list" {
+  param "items" {}
+
+  let {
+    last = length(param.items) - 1
+  }
+
+  value = length(param.items) <= 1 ? join(param.items, "") : "${join([for k in range(0, let.last) : param.items[k]], ", ")} and ${param.items[let.last]}"
+}
+
+# What is in a pack slot, counting from 0, for a grid of the pack: a thing's name in the first slot it
+# fills, with how many it takes, and "(name)" in the others it fills, and nothing in an empty one.
+# What is carried past the six slots, which makes the mouse encumbered (l.262), is in the slots
+# beyond them
+function "pack_cell" {
+  param "who" {}
+  param "slot" {
+    type = number
+  }
+
+  let {
+    starts = [for k in range(0, length(param.who.pack)) : sum([for m in range(0, k) : param.who.pack[m].SLOTS])]
+    found  = [for k in range(0, length(param.who.pack)) : k if let.starts[k] <= param.slot && param.slot < let.starts[k] + param.who.pack[k].SLOTS]
+    item   = length(let.found) == 0 ? null : param.who.pack[let.found[0]]
+  }
+
+  value = let.item == null ? null : (let.starts[let.found[0]] == param.slot ? "${let.item.name}${let.item.SLOTS > 1 ? ", ${let.item.SLOTS} slots" : ""}${dots_text(let.item)}" : "(${let.item.name})")
+}
+
+# The usage dots of an item, marked ones filled and the ones left empty: " ●●○" for a spell cast
+# twice of three (l.251-258). A Condition has none
+function "dots_text" {
+  param "item" {}
+
+  value = is_a(param.item, entity_type.item) ? " ${join([for k in range(0, param.item.DOTS) : k < param.item.USAGE ? "●" : "○"], "")}" : ""
+}
+
+# What the mouse holds in a paw or wears, one by one, with its dots; a weapon says its damage die.
+# A heavy or two-paw weapon in both paws is one thing, as the figure draws it
+function "held_text" {
+  param "item" {}
+
+  value = "${param.item.name}${is_a(param.item, entity_type.weapon) ? " (d${param.item.BOTH || param.item.DIE_ONE == 0 ? param.item.DIE_BOTH : param.item.DIE_ONE}${param.item.BOTH ? ", both paws" : ""})" : ""}${dots_text(param.item)}"
+}
+
+function "in_paws_text" {
+  param "who" {}
+
+  value = length(in_paws(param.who)) == 0 ? "Nothing" : join([for i in in_paws(param.who) : held_text(i)], "; ")
+}
+
+function "on_body_text" {
+  param "who" {}
+
+  value = length(on_body(param.who)) == 0 ? "Nothing" : join([for i in on_body(param.who) : held_text(i)], "; ")
+}
+
+# The weapons in the paws with the die each rolls, which is the damage the mouse deals (l.304-318)
+function "weapons_text" {
+  param "who" {}
+
+  value = join([for i in in_paws(param.who) : "${i.name}, d${i.BOTH || i.DIE_ONE == 0 ? i.DIE_BOTH : i.DIE_ONE} damage" if is_a(i, entity_type.weapon)], "; ")
+}
+
+# The slots of the pack to draw: six, and more where the mouse carries more, so that nothing
+# overfilled is left out of the grid
+function "pack_slots" {
+  param "who" {}
+
+  value = range(0, max(capacity_of(param.who, "pack"), used(param.who, "pack")))
+}
+
+# The Conditions a mouse has, as they are on its cards, each by its name
+function "conditions_of" {
+  param "who" {}
+
+  value = [for s in statuses(param.who) : s.name if s.condition]
+}
+
+# The Conditions a mouse has, as the cards themselves, so a chip says what each does and what
+# clears it (conditions.csv), and by name the others which only a status gives: stunned, prone,
+# and any which stops it acting, as insensible does, though that is not a Condition and takes no slot
+function "condition_marks" {
+  param "who" {}
+
+  let {
+    cards = filter(param.who.pack, is_a(each, entity_type.condition_card))
+  }
+
+  value = concat(let.cards, [for s in statuses(param.who) : s.name if (s.condition || s.stops_acting) && !contains([for c in let.cards : c.name], s.name)])
+}
+
+# How long its light will last, where it has one lit: a dot is six Turns (l.364), and the part of
+# a dot burnt is counted: the Turns left are those to the end of the last dot, from `now`, the
+# Game Time (a function cannot read it, so the sheet passes it). Without a light, it is in the dark
+function "turns_left" {
+  param "light" {}
+  param "now" {
+    type = number
+  }
+
+  value = ceil(max(0, (param.light.DOTS - param.light.USAGE) * 60 - param.light.BURNT - (param.now - param.light.LIT_AT)) / 10)
+}
+
+function "light_text" {
+  param "who" {}
+  param "now" {
+    type = number
+  }
+
+  let {
+    lit = [for l in lights_of(param.who) : "${l.name}, ${turns_left(l, param.now)} Turns left" if l.LIT]
+  }
+
+  value = length(let.lit) == 0 ? "No light lit" : join(let.lit, "; ")
+}
+
+# The slots a pack and a mouse's hands and body take, as a sentence: "5 of 6 pack slots"
+function "slots_text" {
+  param "who" {}
+
+  value = "${used(param.who, "pack")} of ${capacity_of(param.who, "pack")} pack slots${param.who.ENCUMBERED ? ", encumbered" : ""}"
+}
+
+sheet "mouse" {
+  subject_type = mouse
+  theme        = "pipsqueak"
+  summary      = "Level ${subject.LEVEL} · ${subject.BACKGROUND}"
+
+  # One row, where many are shown: the turn order, the GM's list
+  line {
+    track "hp" {
+      bands = true
+      label = "HP"
+      value = subject.HP
+      max   = subject.MAX_HP
+    }
+    stat "str" {
+      label = "STR"
+      value = subject.STR
+    }
+    stat "dex" {
+      label = "DEX"
+      value = subject.DEX
+    }
+    stat "wil" {
+      label = "WIL"
+      value = subject.WIL
+    }
+    chips "conditions" {
+      label = "Conditions"
+      items = condition_marks(subject)
+      empty = ""
+    }
+  }
+
+  # A small box: the party's card, a mouse pointed at
+  card {
+    track "hp" {
+      bands = true
+      label = "HP"
+      value = subject.HP
+      max   = subject.MAX_HP
+    }
+    row "scores" {
+      label = "STR · DEX · WIL"
+      value = "${subject.STR} · ${subject.DEX} · ${subject.WIL}"
+    }
+    chips "conditions" {
+      label = "Conditions"
+      items = condition_marks(subject)
+      empty = ""
+    }
+    row "light" {
+      label = "Light"
+      value = light_text(subject, time.now)
+    }
+    row "pack" {
+      label = "Pack"
+      value = slots_text(subject)
+    }
+  }
+
+  page "mouse" {
+    label = "Mouse"
+
+    column {
+      group "attributes" {
+        label  = "Attributes"
+        layout = "cards"
+        card "str" {
+          stat {
+            label = "STR"
+            value = subject.STR
+            small = "of ${subject.MAX_STR}"
+          }
+        }
+        card "dex" {
+          stat {
+            label = "DEX"
+            value = subject.DEX
+            small = "of ${subject.MAX_DEX}"
+          }
+        }
+        card "wil" {
+          stat {
+            label = "WIL"
+            value = subject.WIL
+            small = "of ${subject.MAX_WIL}"
+          }
+        }
+      }
+      group "body" {
+        label = "Hit Protection and pips"
+        track "hp" {
+          bands = true
+          label = "HP"
+          value = subject.HP
+          max   = subject.MAX_HP
+          style = "pips"
+        }
+        row "pips" {
+          label = "Pips"
+          value = subject.PIPS
+        }
+        row "banked" {
+          label = "In the bank"
+          value = subject.BANKED
+          when  = subject.BANKED > 0
+        }
+      }
+      group "conditions" {
+        label = "Conditions"
+        help  = "Each takes a slot of the pack, until a rest or a meal clears it. A Condition in Grit is held and counts for nothing."
+        chips "conditions" {
+          label = "Carried"
+          items = condition_marks(subject)
+          empty = "None"
+        }
+        row "grit" {
+          label = "Grit"
+          value = subject.GRIT
+          help  = "How many Conditions may be put into Grit, and ignored."
+        }
+        chips "in_grit" {
+          label = "In Grit"
+          items = [for c in subject.grit : c.name]
+          empty = "None"
+          when  = subject.GRIT > 0
+        }
+      }
+    }
+
+    # Paws and body on the mouse (l.221-241), on the first page, so what it holds and wears is seen at
+    # a glance, its weapon beside its scores
+    column {
+      group "worn" {
+        label = "Paws and body"
+        figure "mouse" {
+          image = "figure.svg"
+          slot "main_paw" {
+            label  = "Main paw"
+            anchor = "paw-main"
+            side   = "left"
+          }
+          slot "body_1" {
+            label  = "Body"
+            anchor = "chest"
+            side   = "left"
+          }
+          slot "off_paw" {
+            label  = "Off paw"
+            anchor = "paw-off"
+            side   = "right"
+          }
+          slot "body_2" {
+            label  = "Body"
+            anchor = "belly"
+            side   = "right"
+          }
+        }
+        row "paws" {
+          label = "In the paws"
+          value = in_paws_text(subject)
+          help  = "What the mouse holds, with its usage dots: a dot marked is filled, one left is empty."
+        }
+        row "weapon" {
+          label = "Weapon"
+          value = weapons_text(subject)
+          help  = "The damage die of each weapon held, a d6 in one paw and a d8 in both for a medium one."
+          when  = weapons_text(subject) != ""
+        }
+        row "worn_on" {
+          label = "On the body"
+          value = on_body_text(subject)
+          help  = "What the mouse wears, with its usage dots."
+        }
+        row "armour" {
+          label = "Armour worn"
+          value = subject.WORN_ARMOUR
+          help  = "How much of each attack it prevents."
+        }
+      }
+    }
+
+    column {
+      group "who" {
+        label = "Who"
+        row "background" {
+          label = "Background"
+          value = subject.BACKGROUND
+        }
+        row "birthsign" {
+          label = "Birthsign"
+          value = birthsign_text(subject)
+          when  = subject.birthsign != null
+        }
+        row "coat" {
+          label = "Coat"
+          value = coat_text(subject)
+          when  = subject.coat_colour != null
+        }
+        row "detail" {
+          label = "Detail"
+          value = detail_text(subject)
+          when  = subject.detail != null
+        }
+      }
+      group "hirelings" {
+        label = "Hirelings"
+        when  = length(commanding(subject)) > 0
+
+        list "hirelings" {
+          label = "Hirelings"
+          items = commanding(subject)
+
+          column "hp" {
+            label = "HP"
+            value = "${each.HP} of ${each.MAX_HP}"
+          }
+          column "str" {
+            label = "STR"
+            value = each.STR
+          }
+          column "dex" {
+            label = "DEX"
+            value = each.DEX
+          }
+          column "wil" {
+            label = "WIL"
+            value = each.WIL
+          }
+          column "wage" {
+            label = "Wages"
+            value = "${each.WAGE}p a day"
+          }
+        }
+      }
+      group "advancement" {
+        label = "Advancement"
+        row "level" {
+          label = "Level"
+          value = subject.LEVEL
+        }
+        row "xp" {
+          label = "XP"
+          help  = "1 XP for each pip of treasure brought home to a settlement, and 1 for each 10 pips spent on the whole community. A mouse made new has none: a scenario may begin its mice with some, from earlier jobs, and says so."
+          value = level_due(subject) ? "${subject.XP}: a level is due" : "${subject.XP}, ${xp_to_next(subject)} to the next level"
+        }
+        row "light" {
+          label = "Light"
+          value = light_text(subject, time.now)
+        }
+      }
+    }
+  }
+
+  # The pack's six slots in a grid (l.221-241), a big thing across the slots it fills, and what is
+  # left in the bank
+  page "gear" {
+    label = "Gear"
+
+    column {
+      group "pack" {
+        label  = "Pack"
+        help   = "Six slots. A thing's usage dots follow its name, a dot marked filled and one left empty. A thing may take more than one, and a Condition takes one. Carrying more than six makes a mouse encumbered: it cannot run, and every save is made with disadvantage."
+        layout = "grid"
+        repeat {
+          for_each = pack_slots(subject)
+          row {
+            label = "Slot ${each + 1}"
+            value = default(pack_cell(subject, each), "—")
+          }
+        }
+        row "slots" {
+          label = "Used"
+          value = slots_text(subject)
+        }
+        row "purse" {
+          label = "Pips take"
+          value = subject.PURSE_SLOTS
+          help  = "Pips past 250 take a pack slot for each 250."
+          when  = subject.PURSE_SLOTS > 0
+        }
+      }
+      group "safebox" {
+        label   = "Safebox, in a settlement"
+        compact = true
+        list "safebox" {
+          label = "Left in the bank"
+          items = subject.safebox
+        }
+      }
+    }
+  }
+}
+
+# A creature as the GM runs it (SRD l.927-1153): its Hit Protection and scores in a row wherever the
+# GM looks (To hand, the turn order, the world's list), the dead marked, and its attack and damage a
+# press away, so a monster's turn is run from the map. All the GM's: a player is told none of it
+sheet "creature" {
+  subject_type = creature
+  theme        = "pipsqueak"
+  summary      = "${subject.HP} of ${subject.MAX_HP} HP, armour ${subject.ARMOUR}"
+
+  line {
+    track "hp" {
+      bands   = true
+      label   = "HP"
+      value   = subject.HP
+      max     = subject.MAX_HP
+      visible = false
+    }
+    stat "str" {
+      label   = "STR"
+      value   = subject.STR
+      visible = false
+    }
+    stat "dex" {
+      label   = "DEX"
+      value   = subject.DEX
+      visible = false
+    }
+    stat "wil" {
+      label   = "WIL"
+      value   = subject.WIL
+      visible = false
+    }
+    stat "armour" {
+      label   = "Armour"
+      value   = subject.ARMOUR
+      visible = false
+    }
+    chips "state" {
+      label = "State"
+      items = [for s in statuses(subject) : s.name]
+      empty = ""
+    }
+    actions "gm" {
+      label = "GM"
+      command "creature_attack" {
+        label = "Attack"
+      }
+      command "deal_damage" {
+        label = "Damage"
+      }
+    }
+  }
+
+  card {
+    track "hp" {
+      bands   = true
+      label   = "HP"
+      value   = subject.HP
+      max     = subject.MAX_HP
+      visible = false
+    }
+    row "scores" {
+      label   = "STR · DEX · WIL"
+      value   = "${subject.STR} · ${subject.DEX} · ${subject.WIL}"
+      visible = false
+    }
+    row "armour" {
+      label   = "Armour"
+      value   = subject.ARMOUR
+      visible = false
+    }
+    chips "state" {
+      label = "State"
+      items = [for s in statuses(subject) : s.name]
+      empty = ""
+    }
+  }
+
+  page "creature" {
+    label   = "Creature"
+    visible = false
+
+    column {
+      group "scores" {
+        label  = "Scores"
+        layout = "cards"
+        card "str" {
+          stat {
+            label = "STR"
+            value = subject.STR
+            small = "of ${subject.MAX_STR}"
+          }
+        }
+        card "dex" {
+          stat {
+            label = "DEX"
+            value = subject.DEX
+            small = "of ${subject.MAX_DEX}"
+          }
+        }
+        card "wil" {
+          stat {
+            label = "WIL"
+            value = subject.WIL
+            small = "of ${subject.MAX_WIL}"
+          }
+        }
+      }
+      group "body" {
+        label = "Hit Protection"
+        track "hp" {
+          bands = true
+          label = "HP"
+          value = subject.HP
+          max   = subject.MAX_HP
+        }
+        row "armour" {
+          label = "Armour"
+          value = subject.ARMOUR
+          help  = "How much of each attack it prevents."
+        }
+        chips "state" {
+          label = "State"
+          items = [for s in statuses(subject) : s.name]
+          empty = "None"
+        }
+      }
+    }
+
+    column {
+      group "block" {
+        label = "Stat block"
+        row "special" {
+          label = "Special"
+          value = subject.SPECIAL
+          when  = subject.SPECIAL != ""
+        }
+        row "critical" {
+          label = "Critical damage"
+          value = subject.CRITICAL == "" ? "The standard" : subject.CRITICAL
+        }
+        row "wants" {
+          label = "Wants"
+          value = subject.WANTS
+          when  = subject.WANTS != ""
+        }
+      }
+    }
+  }
+}

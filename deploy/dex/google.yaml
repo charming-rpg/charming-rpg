@@ -1,0 +1,10 @@
+# Dex's connector for Google, off unless .env has GOOGLE_CLIENT_ID. Then
+# scripts/setup.sh adds this to Dex's list of connectors. See Signing in with
+# Google in docs/server/stack.md. Dex fills in the $ values from its environment.
+  - type: google
+    id: google
+    name: Google
+    config:
+      clientID: $GOOGLE_CLIENT_ID
+      clientSecret: $GOOGLE_CLIENT_SECRET
+      redirectURI: https://dex.localhost:DEX_PORT/dex/callback

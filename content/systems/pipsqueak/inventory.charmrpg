@@ -1,0 +1,698 @@
+# Inventory and usage (SRD l.221-270, l.840-850)
+
+# What the SRD's consequences of a failed save are (l.844-850), as the GM
+# chooses one when asking. The words are Pipsqueak's, a list of what the SRD
+# offers: "Damage: ranging from d4 to d20", "Condition: Exhausted or
+# Frightened are good options" (all five are offered), "Lost time: Each action
+# takes a Turn", "Loss of random item: Roll d6 for inventory slot", "Mark
+# usage on item: Mark 1-3 usage dots". "none" leaves the GM to say.
+table "consequences" {
+  source = "consequences.csv"
+  key    = "id"
+
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type = string
+  }
+  column "KIND" {
+    type   = enum
+    values = ["none", "damage", "condition", "time", "item", "usage"]
+  }
+  column "DICE" {
+    type    = string
+    default = ""
+  }
+  column "CONDITION" {
+    type    = string
+    default = ""
+  }
+  column "DOTS" {
+    type = number
+  }
+}
+
+# Marks usage dots on an item (l.251-258). It cannot go over the item's dots
+procedure "mark_usage" {
+  param "item" {
+    type = item
+  }
+  param "dots" {
+    type    = number
+    default = 1
+  }
+
+  effect "change" {
+    attribute = param.item.USAGE
+    by        = param.dots
+  }
+}
+
+# A pack slot's item (l.849: "Roll d6 for inventory slot"). The six pack slots
+# are what the d6 counts; a Condition in the pack, or an empty slot, is no item
+function "pack_item" {
+  param "who" {
+    type = being
+  }
+  param "slot" {
+    type = number
+  }
+
+  value = is_a(param.who, entity_type.mouse) ? first(filter(slice(param.who.pack, param.slot - 1, param.slot), is_a(each, entity_type.item))) : null
+}
+
+# What a failed save costs (l.844-850), by the row of the consequences table
+# the GM chose. Damage goes to HP and then the attribute, as any damage does
+procedure "apply_consequence" {
+  param "target" {
+    type = being
+  }
+  param "consequence" {
+    type = string
+  }
+  # The attribute a damage goes to after HP
+  param "damages" {
+    type    = string
+    default = "STR"
+  }
+
+  let {
+    row   = table.consequences[param.consequence]
+    which = (let.row.KIND == "item" || let.row.KIND == "usage") ? pack_item(param.target, roll.slot.total) : null
+  }
+
+  roll "damage" {
+    when  = let.row.KIND == "damage"
+    label = "the damage"
+    dice  = let.row.DICE
+    tags  = [damage]
+  }
+  roll "slot" {
+    when  = let.row.KIND == "item" || let.row.KIND == "usage"
+    label = "the pack slot"
+    dice  = "1d6"
+  }
+
+  effect "damage" {
+    when      = let.row.KIND == "damage"
+    target    = param.target
+    amount    = roll.damage.total
+    attribute = param.damages
+  }
+  effect "give_condition" {
+    when      = let.row.KIND == "condition"
+    target    = param.target
+    condition = let.row.CONDITION
+  }
+  effect "request_time" {
+    when   = let.row.KIND == "time"
+    amount = 10
+    reason = "Lost time"
+  }
+  effect "remove" {
+    when   = let.row.KIND == "item" && let.which != null
+    entity = let.which
+  }
+  effect "mark_usage" {
+    when = let.row.KIND == "usage" && let.which != null
+    item = let.which
+    dots = let.row.DOTS
+  }
+}
+
+# Depleted: all its usage dots marked (l.253). One which is used up, a
+# ration or a torch, is gone; a weapon or armour stays, until it is repaired
+# (10% of its cost a dot, l.253), and a spell until it is recharged (l.535)
+event "depleted" {
+  # Whose it is, where a mouse carries it, so the one it is lost to is told
+  message = "${is_a(trigger.target.location, entity_type.being) ? trigger.target.location.name : ""}${is_a(trigger.target.location, entity_type.being) ? "'s " : ""}${trigger.target.name} is depleted."
+}
+
+rule "item_depleted" {
+  applies_to = item
+  becomes    = self.USAGE >= self.DOTS
+
+  effect "emit" {
+    event  = depleted
+    target = self
+  }
+}
+
+rule "used_up" {
+  applies_to = item
+  on         = depleted
+  when       = self.USED_UP
+
+  effect "remove" {
+    entity = self
+  }
+}
+
+# The GM marks usage on an item: for other gear "if used in a way that could
+# break or deplete it, the GM may ask you to mark usage" (l.258), and for
+# weapons, armour and ammunition after a fight, torches and lanterns every six
+# Turns, and rations after a meal (l.255-257)
+command "mark_usage" {
+  label = "Mark usage"
+  for   = item
+  help  = "Marks usage dots on the item. When all are marked it is depleted, and gone if it is used up."
+
+  param "dots" {
+    type    = number
+    label   = "How many dots"
+    options = [1, 2, 3]
+    default = 1
+  }
+
+  message = "${self.name}: ${param.dots} usage marked."
+
+  effect "mark_usage" {
+    item = self
+    dots = param.dots
+  }
+}
+
+# Slots, sizes and spans (SRD l.221-241)
+#
+# A mouse has two paws, two body slots and six pack slots, and an item takes
+# one slot unless it says so (SLOTS). The language counts the pack by size
+# and lets it be overfilled; what a paw or body slot also fills is said by
+# the slot's `spans` (types.charmrpg), which these functions work out:
+#
+# * a weapon in both paws (a heavy one, or a medium one held so) fills the
+#   other paw as well
+# * light armour and a shield and jerkin are worn in a body slot and the off
+#   paw ("Off paw and one body slot", l.346)
+# * heavy armour and a lead coat fill both body slots ("Two body slots", l.352)
+function "paw_spans" {
+  param "item" {}
+  param "other" {
+    type = string
+  }
+
+  value = param.item.TWO_PAWS ? [param.other] : []
+}
+
+function "body_spans" {
+  param "item" {}
+  param "other" {
+    type = string
+  }
+
+  value = is_a(param.item, entity_type.armour) ? (param.item.WORN_IN == "Two body slots" ? [param.other] : (param.item.WORN_IN == "Off paw and one body slot" ? ["off_paw"] : [])) : []
+}
+
+# Where a thing can be wielded, by its class (l.272-324): "Main paw/off paw",
+# "Main paw/both paws", "Both paws" or "Main paw"
+function "grips" {
+  param "item" {}
+
+  value = is_a(param.item, entity_type.weapon) ? (
+    param.item.WIELDED == "Both paws" ? ["Both paws"] : (
+    param.item.WIELDED == "Main paw" ? ["Main paw"] : (
+    param.item.WIELDED == "Main paw/both paws" ? ["Main paw", "Both paws"] : ["Main paw", "Off paw"]))) : ["Main paw", "Off paw"]
+}
+
+# Where a thing from the pack can go: a weapon in a paw, armour and ammunition
+# in the body, and any other gear in a paw or the body
+function "places" {
+  param "item" {}
+
+  value = is_a(param.item, entity_type.armour) || is_a(param.item, entity_type.ammunition) ? ["Body"] : (
+    is_a(param.item, entity_type.weapon) ? grips(param.item) : ["Main paw", "Off paw", "Body"])
+}
+
+# What is in the paws, once each: a two-paw weapon is in both
+function "in_paws" {
+  param "who" {
+    type = mouse
+  }
+
+  value = union(compact([param.who.main_paw, param.who.off_paw]), [])
+}
+
+# What is on the body, once each: heavy armour fills both slots
+function "on_body" {
+  param "who" {
+    type = mouse
+  }
+
+  value = union(compact([param.who.body_1, param.who.body_2]), [])
+}
+
+# Whether the slots which putting an item `where` fills are free (l.236-238):
+# nothing is put out of the way. Armour is worn in a body slot, and also the off
+# paw if it is light, or both body slots if it is heavy
+function "fits" {
+  param "who" {
+    type = mouse
+  }
+  param "item" {}
+  param "where" {
+    type = string
+  }
+
+  value = switch(param.where, {
+      "Main paw" = param.who.main_paw == null,
+      "Off paw" = param.who.off_paw == null,
+      "Both paws" = param.who.main_paw == null && param.who.off_paw == null,
+      "Pack" = true
+    }, is_a(param.item, entity_type.armour) ? (
+      param.item.WORN_IN == "Two body slots" ? param.who.body_1 == null && param.who.body_2 == null : (
+      (param.who.body_1 == null || param.who.body_2 == null) && param.who.off_paw == null)) : (param.who.body_1 == null || param.who.body_2 == null))
+}
+
+# Puts an item where it is wanted, in the caller's own slots
+procedure "place" {
+  param "item" {
+    type = item
+  }
+  # "Main paw", "Off paw", "Both paws", "Body" or "Pack"
+  param "where" {
+    type = string
+  }
+
+  effect "set" {
+    attribute = param.item.BOTH
+    value     = param.where == "Both paws"
+  }
+  effect "move" {
+    when   = param.where == "Main paw" || param.where == "Both paws"
+    entity = param.item
+    to     = self.main_paw
+  }
+  effect "move" {
+    when   = param.where == "Off paw"
+    entity = param.item
+    to     = self.off_paw
+  }
+  effect "move" {
+    when   = param.where == "Body" && self.body_1 == null
+    entity = param.item
+    to     = self.body_1
+  }
+  effect "move" {
+    when   = param.where == "Body" && self.body_1 != null
+    entity = param.item
+    to     = self.body_2
+  }
+  effect "move" {
+    when   = param.where == "Pack"
+    entity = param.item
+    to     = self.pack
+  }
+}
+
+# Hold: from the body to a paw, free (l.236). The words say where a thing goes, a paw, the
+# body or the pack. A paw which is full refuses, saying so: Swap changes what is in it. A weapon says which paws it
+# takes: a heavy one both, a medium one a paw (d6) or both (d8)
+action "wield" {
+  label        = "Hold ${input.item.name} in a paw"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+
+  input "item" {
+    label   = "Hold what in a paw?"
+    options = on_body(self)
+  }
+  input "where" {
+    label   = "In which paw?"
+    options = grips(input.item)
+  }
+
+  require {
+    condition = fits(self, input.item, input.where)
+    reason    = "There is no room in ${lower(input.where)} for ${input.item.name}: the slots it fills must be empty."
+  }
+
+  effect "place" {
+    item  = input.item
+    where = input.where
+  }
+}
+
+# Put on the body: from a paw to the body, free (l.236)
+action "wear" {
+  label        = "Put ${input.item.name} on the body"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+
+  input "item" {
+    label   = "Put what on the body?"
+    options = in_paws(self)
+  }
+
+  require {
+    condition = fits(self, input.item, "Body")
+    reason    = "There is no room on the body for ${input.item.name}: the slots it fills must be empty."
+  }
+
+  effect "place" {
+    item  = input.item
+    where = "Body"
+  }
+}
+
+# Swap a worn item with one in a paw, free (l.236). A thing which takes more
+# than one slot cannot be swapped: it is taken off, then the other put on
+action "swap" {
+  label        = input.carried == null ? "Swap ${input.worn.name} for what is in a paw" : "Swap ${input.worn.name} for ${input.carried.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+
+  input "worn" {
+    label   = "Swap which worn item?"
+    options = filter(on_body(self), each.SLOTS == 1)
+  }
+  input "carried" {
+    label   = "With which item in a paw?"
+    options = filter(in_paws(self), each.SLOTS == 1)
+  }
+
+  # The carried item waits in the pack while the worn one takes its paw
+  effect "move" {
+    entity = input.carried
+    to     = self.pack
+  }
+  effect "move" {
+    when   = self.main_paw == input.carried
+    entity = input.worn
+    to     = self.main_paw
+  }
+  effect "move" {
+    when   = self.off_paw == input.carried
+    entity = input.worn
+    to     = self.off_paw
+  }
+  effect "move" {
+    when   = self.body_1 == input.worn
+    entity = input.carried
+    to     = self.body_1
+  }
+  effect "move" {
+    when   = self.body_2 == input.worn
+    entity = input.carried
+    to     = self.body_2
+  }
+}
+
+# Take something from the pack: "While in combat, your mouse must use an
+# action (instead of attacking) to find an item in their pack" (l.240). It is
+# no free action, so it takes the turn's action; out of a fight it takes no time
+action "take_from_pack" {
+  label        = "Take ${input.item.name} from the pack"
+  actor        = mouse
+  takes        = 0
+  housekeeping = true
+
+  input "item" {
+    label   = "Take what?"
+    options = filter(self.pack, is_a(each, entity_type.item))
+  }
+  input "where" {
+    label   = "Where does it go?"
+    options = places(input.item)
+  }
+
+  require {
+    condition = fits(self, input.item, input.where)
+    reason    = "There is no room in ${lower(input.where)} for ${input.item.name}: the slots it fills must be empty."
+  }
+
+  effect "place" {
+    item  = input.item
+    where = input.where
+  }
+}
+
+# Swap something from the pack for what is in a paw, when no paw is free (else it is taken from the pack): what
+# is in the paw goes into the pack, and the other comes out into the paw. Like
+# taking from the pack, it is the turn's action in a fight (l.240), and takes
+# no time out of one. A thing of more than one slot is not swapped: it is put
+# away first
+action "swap_with_pack" {
+  label        = input.carried == null ? "Swap ${input.item.name} for what is in a paw" : "Swap ${input.item.name} for ${input.carried.name}"
+  actor        = mouse
+  takes        = 0
+  when         = self.main_paw != null && self.off_paw != null
+  housekeeping = true
+
+  input "item" {
+    label   = "Take what from the pack?"
+    options = filter(self.pack, is_a(each, entity_type.item) && each.SLOTS == 1 && (contains(places(each), "Main paw") || contains(places(each), "Off paw")))
+  }
+  input "carried" {
+    label   = "Put what in the pack?"
+    options = filter(in_paws(self), each.SLOTS == 1 && contains(places(input.item), self.main_paw == each ? "Main paw" : "Off paw"))
+  }
+
+  # The carried thing waits in the pack while the other takes its paw
+  effect "move" {
+    entity = input.carried
+    to     = self.pack
+  }
+  effect "move" {
+    when   = self.main_paw == input.carried
+    entity = input.item
+    to     = self.main_paw
+  }
+  effect "move" {
+    when   = self.off_paw == input.carried
+    entity = input.item
+    to     = self.off_paw
+  }
+}
+
+# Put something away in the pack, free. The pack may be overfilled, and the
+# mouse is then encumbered
+action "stow" {
+  label        = "Put ${input.item.name} in the pack"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+
+  input "item" {
+    label   = "Put away what?"
+    options = concat(in_paws(self), on_body(self))
+  }
+
+  effect "place" {
+    item  = input.item
+    where = "Pack"
+  }
+}
+
+# Encumbrance (l.260-264): carrying more than the pack holds, the pips'
+# slots included. It makes every save with disadvantage, and cannot run
+roll_modifier "encumbered" {
+  applies_to = mouse
+  when       = self.ENCUMBERED
+  rolls      = [save]
+  flag       = disadvantage
+}
+
+# Running (l.264) is a second move in place of the action
+action "run" {
+  label = "Run"
+  actor = mouse
+
+  require {
+    condition = !self.ENCUMBERED
+    reason    = "${self.name} is encumbered, and cannot run."
+  }
+
+  message = "${self.name} runs."
+}
+
+# Banking (l.266-270): in a settlement alone, so these are not offered anywhere else
+# (as Bring treasure home is not): "In a mouse settlement, pips and items can be stored in
+# a bank or safebox. Your mouse must pay a fee of 1% of the value when
+# retrieving". Pipsqueak rounds the fee up, to at least 1p (PLAN.md, The SRD
+# leaves to the GM, 11), and takes it from what is retrieved, so a retrieval
+# never asks for more pips than the mouse has
+function "fee" {
+  param "value" {
+    type = number
+  }
+
+  value = max(1, ceil(param.value / 100))
+}
+
+function "in_settlement" {
+  param "who" {
+    type = being
+  }
+
+  value = is_a(param.who.location, entity_type.place) && param.who.location.SETTLEMENT
+}
+
+action "deposit_pips" {
+  label = "Put ${input.pips}p in the bank"
+  actor = mouse
+  when  = in_settlement(self)
+
+  input "pips" {
+    label   = "How many pips?"
+    options = filter(union([1, 5, 10, 25, 50, 100, 250, 500, 1000], [self.PIPS]), each <= self.PIPS && each > 0)
+  }
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = -input.pips
+  }
+  effect "change" {
+    attribute = self.BANKED
+    by        = input.pips
+  }
+}
+
+action "withdraw_pips" {
+  label = "Take ${input.pips}p out of the bank (fee ${fee(input.pips)}p)"
+  actor = mouse
+  when  = in_settlement(self)
+
+  input "pips" {
+    label   = "How many pips?"
+    options = filter(union([1, 5, 10, 25, 50, 100, 250, 500, 1000], [self.BANKED]), each <= self.BANKED && each > 0)
+  }
+
+  effect "change" {
+    attribute = self.BANKED
+    by        = -input.pips
+  }
+  effect "change" {
+    attribute = self.PIPS
+    by        = input.pips - fee(input.pips)
+  }
+}
+
+action "deposit_item" {
+  label = "Put ${input.item.name} in the safebox"
+  actor = mouse
+  when  = in_settlement(self)
+
+  input "item" {
+    label   = "Store what?"
+    options = filter(self.pack, is_a(each, entity_type.item))
+  }
+
+  effect "move" {
+    entity = input.item
+    to     = self.safebox
+  }
+}
+
+action "withdraw_item" {
+  label = "Take ${input.item.name} out of the safebox (fee ${fee(input.item.PRICE)}p)"
+  actor = mouse
+  when  = in_settlement(self)
+
+  input "item" {
+    label   = "Take out what?"
+    options = self.safebox
+  }
+
+  costs {
+    PIPS = fee(input.item.PRICE)
+  }
+
+  effect "move" {
+    entity = input.item
+    to     = self.pack
+  }
+}
+
+# Repairs (l.253): "Usage dots can be cleared from weapons/armour for 10% of the
+# original cost per dot cleared", rounded up, at least 1p, in a settlement
+function "repair_cost" {
+  param "item" {
+    type = item
+  }
+  param "dots" {
+    type = number
+  }
+
+  value = max(1, ceil(param.dots * param.item.PRICE / 10))
+}
+
+action "repair" {
+  label = "Repair ${input.item.name}"
+  actor = mouse
+  when  = in_settlement(self)
+
+  input "item" {
+    label   = "Repair what?"
+    options = filter(concat(in_paws(self), on_body(self), self.pack), (is_a(each, entity_type.weapon) || is_a(each, entity_type.armour) || is_a(each, entity_type.ammunition)) && each.USAGE > 0)
+  }
+  input "dots" {
+    label        = "How many dots?"
+    options      = range(1, input.item.USAGE + 1)
+    option_label = "${each} dot${each == 1 ? "" : "s"}, ${repair_cost(input.item, each)}p"
+  }
+
+  costs {
+    PIPS = repair_cost(input.item, input.dots)
+  }
+
+  effect "change" {
+    attribute = input.item.USAGE
+    by        = -input.dots
+  }
+}
+
+# After a fight (l.255): "roll d6 for each item that was used during the fight.
+# On 4-6, mark usage". An improvised or silvered weapon always marks it. What was
+# used is marked FOUGHT, as it is used (combat.charmrpg), and cleared here. A
+# mouse uses what is in its paws, and what it wears
+procedure "fight_usage" {
+  param "item" {
+    type = item
+  }
+
+  roll "usage" {
+    when  = !param.item.ALWAYS_MARK
+    label = "usage"
+    dice  = "1d6"
+    tags  = [usage]
+  }
+
+  effect "mark_usage" {
+    when = param.item.ALWAYS_MARK || roll.usage.total >= 4
+    item = param.item
+    dots = 1
+  }
+  effect "set" {
+    attribute = param.item.FOUGHT
+    value     = false
+  }
+}
+
+rule "usage_after_fight" {
+  applies_to = mouse
+  on         = engine.encounter_ended
+
+  effect "fight_usage" "main" {
+    when = self.main_paw != null && self.main_paw.FOUGHT
+    item = self.main_paw
+  }
+  effect "fight_usage" "off" {
+    when = self.off_paw != null && self.off_paw != self.main_paw && self.off_paw != self.body_1 && self.off_paw != self.body_2 && self.off_paw.FOUGHT
+    item = self.off_paw
+  }
+  effect "fight_usage" "body1" {
+    when = self.body_1 != null && self.body_1.FOUGHT
+    item = self.body_1
+  }
+  effect "fight_usage" "body2" {
+    when = self.body_2 != null && self.body_2 != self.body_1 && self.body_2.FOUGHT
+    item = self.body_2
+  }
+}

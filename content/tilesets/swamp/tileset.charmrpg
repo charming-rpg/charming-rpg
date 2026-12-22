@@ -1,0 +1,59 @@
+# Swamp: grounds and walls for maps, made by scripts/tile-art.py from art/prompts.json
+# (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "swamp" {
+  label   = "Swamp"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "murky_water" {
+    label = "Murky water"
+    image = ["murky_water.webp", "murky_water_2.webp"]
+    span  = 6
+    turn  = true
+    color = "#34311d"
+  }
+  ground "duckweed" {
+    label = "Duckweed"
+    image = ["duckweed.webp"]
+    span  = 4
+    turn  = true
+    color = "#82a633"
+  }
+  ground "lily_pads" {
+    label = "Lily pads"
+    image = ["lily_pads.webp"]
+    span  = 4
+    turn  = true
+    color = "#333f25"
+  }
+  ground "mud" {
+    label = "Mud"
+    image = ["mud.webp"]
+    span  = 4
+    turn  = false
+    color = "#413025"
+  }
+  ground "peat" {
+    label = "Peat"
+    image = ["peat.webp", "peat_2.webp"]
+    span  = 4
+    turn  = true
+    color = "#7b4420"
+  }
+  ground "reeds" {
+    label = "Reeds"
+    image = ["reeds.webp", "reeds_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#5e5d3a"
+  }
+
+  order = ["murky_water", "duckweed", "lily_pads", "mud", "peat", "reeds"]
+
+  wall "reed" {
+    label = "Reed and wattle"
+    image = "reed_wall.webp"
+    width = 0.2
+    span  = 2
+  }
+}

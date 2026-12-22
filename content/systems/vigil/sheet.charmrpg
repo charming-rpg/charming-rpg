@@ -1,0 +1,101 @@
+# A fighter's sheet (see Sheets in docs/dsl/sheets.md): one page, in groups, from the same
+# components every game system has, on the shared parchment theme, with no
+# stylesheet of its own
+
+sheet "fighter" {
+  subject_type = fighter
+  theme        = "parchment"
+
+  page "fighter" {
+    label = "Fighter"
+
+    column {
+      width = "narrow"
+
+      group "standing" {
+        label  = "In a fight"
+        layout = "badges"
+
+        stat "guard" {
+          value = subject.GUARD
+          shape = "shield"
+          help  = "What an attack must reach to hit."
+        }
+        stat "attack" {
+          value  = subject.ATTACK
+          format = "signed"
+          help   = "Added to every attack roll."
+        }
+        stat "damage" {
+          value = subject.DAMAGE
+          help  = "Life a hit takes."
+        }
+      }
+
+      group "equipped" {
+        label = "Equipped"
+
+        figure "body" {
+          image = "figure.svg"
+          slot "hand" {
+            label  = "In hand"
+            anchor = "hand-right"
+            side   = "left"
+          }
+        }
+      }
+
+      group "life" {
+        label = "Life and resolve"
+
+        track "life" {
+          value = subject.LIF
+          max   = max(subject.LIF, 10)
+        }
+        track "resolve" {
+          value = subject.RESOLVE
+          max   = 3
+          style = "pips"
+          back  = "at dawn"
+          help  = "Spent on rites, and given back at dawn."
+        }
+      }
+    }
+
+    column {
+      width = "wide"
+
+      group "masteries" {
+        label = "Weapon masteries"
+
+        chips {
+          label = "Masteries"
+          items = compact([subject.VEXES ? "Vex" : null, subject.SAPS ? "Sap" : null, subject.CUTS ? "Cut" : null])
+          empty = "None yet."
+          help  = "What each hit leaves on its target."
+        }
+      }
+
+      group "rites" {
+        label = "Rites"
+
+        abilities {
+          kind = rite
+        }
+      }
+
+      group "story" {
+        label = "Lately"
+
+        journal {
+          about = subject
+          limit = 6
+        }
+        text "notes" {
+          value = subject.NOTES
+        }
+        seats {}
+      }
+    }
+  }
+}

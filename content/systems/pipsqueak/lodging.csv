@@ -1,0 +1,8 @@
+id,name,PRICE,PER
+bunkhouse_bed,Bunkhouse bed,1,per night
+private_room,Private room,5,per night
+hot_bath,Hot bath,2,
+travel_rations,Travel rations,5,
+meal,Meal,2,
+grand_meal,Grand meal,50,
+night_out_on_the_town,Night out on the town,100,

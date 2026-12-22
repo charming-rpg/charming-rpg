@@ -1,0 +1,80 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "snow": {
+      "subject": "Fresh soft white snow with faint wind ripples and tiny blue shadows",
+      "seeds": [
+        1001,
+        1002,
+        1003,
+        1004
+      ],
+      "keep": [
+        1003,
+        1002
+      ]
+    },
+    "ice": {
+      "subject": "Pale blue glacier ice, glassy, with fine white cracks and trapped bubbles",
+      "seeds": [
+        1005,
+        1006,
+        1007,
+        1008
+      ],
+      "keep": [
+        1005,
+        1007
+      ]
+    },
+    "tundra": {
+      "subject": "Arctic tundra of low brown and olive moss, pale lichen and small grey stones, with a few thin patches of snow",
+      "seeds": [
+        1009,
+        1010,
+        1011,
+        1012
+      ],
+      "keep": [
+        1012
+      ]
+    },
+    "frozen_rock": {
+      "subject": "Dark grey frost-shattered rock with white snow lying in its cracks and hollows",
+      "seeds": [
+        1013,
+        1014,
+        1015,
+        1016
+      ],
+      "keep": [
+        1014
+      ]
+    },
+    "slush": {
+      "subject": "Grey-blue wet slush of half-melted snow and icy meltwater puddles",
+      "seeds": [
+        1017,
+        1018,
+        1019,
+        1020
+      ],
+      "keep": [
+        1019
+      ]
+    },
+    "icy_water": {
+      "subject": "Mostly open dark navy blue sea water, with a scattering of small flat white ice floes covering only a quarter of it, floes of many sizes from one to four feet across with sharp angular edges, spread evenly, no large floes",
+      "seeds": [
+        1029,
+        1030,
+        1031,
+        1032
+      ],
+      "keep": [
+        1032
+      ]
+    }
+  }
+}

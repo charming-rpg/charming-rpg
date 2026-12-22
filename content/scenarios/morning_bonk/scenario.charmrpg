@@ -1,0 +1,93 @@
+# Morning Bonk: Uugh wakes in a cave, with a rabbit outside to bonk before breakfast
+
+scenario "morning_bonk" {
+  name               = "Morning Bonk"
+  version            = "0.1.0"
+  description        = "Uugh wakes in a cave, with a rabbit outside to bonk before breakfast."
+  system             = uugh
+  min_system_version = "0.1.0"
+  player             = uugh
+}
+
+entity "cave" {
+  type        = place
+  name        = "Cave"
+  description = "Dark. Smell of old fire. Light come from outside."
+  EXITS       = [outside]
+}
+
+entity "outside" {
+  type        = place
+  name        = "Outside"
+  description = "Bright! Grass. Sky big."
+  EXITS       = [cave]
+}
+
+entity "uugh" {
+  type        = character
+  name        = "Uugh"
+  description = "Big. Hairy. Hungry."
+  location    = cave
+  STR         = 3
+  INT         = 1
+  BNK         = 2
+  LIF         = 5
+  THROW       = 40
+  SNEAK       = 30
+}
+
+entity "branch" {
+  definition = tree_branch
+  location   = cave
+}
+
+entity "shell" {
+  definition = shiny_shell
+  location   = cave
+}
+
+entity "stone" {
+  definition = stone
+  location   = outside
+}
+
+entity "rabbit" {
+  type        = creature
+  name        = "Rabbit"
+  description = "Small. Fluffy. ${self.BONKED ? "Not move." : "Nose twitch."}"
+  location    = outside
+  STR         = 0
+  INT         = 1
+  BNK         = 0
+  LIF         = 2
+  DISTANCE    = "far"
+}
+
+# Where a frightened Rabbit goes; no way in for Uugh
+entity "burrow" {
+  type        = place
+  name        = "Burrow"
+  description = "Deep hole. Rabbit safe."
+}
+
+rule "rabbit_bonked" {
+  on   = bonked
+  when = trigger.target == entity.rabbit
+
+  effect "end_scenario" {
+    message = "Uugh eat tonight!"
+  }
+}
+
+rule "rabbit_ran_away" {
+  on   = ran_away
+  when = trigger.target == entity.rabbit
+
+  effect "move" {
+    entity = trigger.target
+    to     = entity.burrow
+  }
+  effect "end_scenario" {
+    message = "Uugh hungry tonight."
+  }
+}

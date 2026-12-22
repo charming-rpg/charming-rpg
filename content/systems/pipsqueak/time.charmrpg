@@ -1,0 +1,467 @@
+# Time (SRD l.461-467, l.360-368, l.376, l.890-896): Turns and Watches, light,
+# hunger, and the checks for an encounter.
+#
+# A Round is the engine's unit of time, a Turn is 10 Rounds, a Watch 36 Turns
+# (360 Rounds), and a day 4 Watches (1,440), as system.charmrpg says. What is
+# kept by the clock is a chain of scheduled events, one for each thing which
+# counts, so a stretch in which nothing happens is passed in one step (see A quiet
+# stretch in docs/engine/time.md), a week's rest as much as a Round:
+#
+# * the Turn and the Watch, on the party (one in a scenario), started as the
+#   world starts. `watch_passes` is sent to the party as each Watch ends, and the
+#   Watch's rule rolls the wilderness encounter check (travel.charmrpg) at the start
+#   of the Morning and Evening Watches (l.894), where the mice are in a wilderness
+# * the day, on each being, so that each is fed and rested for itself
+# * a light, from when it is lit to when it goes out
+#
+# What starts a chain is `engine.world_started`, so a mouse made later is begun
+# by `begin_days`, which the rule calls too.
+
+event "turn_passes" {}
+
+event "watch_passes" {}
+
+event "day_passes" {}
+
+event "light_burns" {}
+
+procedure "begin_days" {
+  param "who" {
+    type = being
+  }
+
+  effect "schedule" {
+    event  = day_passes
+    target = param.who
+    after  = 1440
+    key    = ["day", param.who]
+  }
+}
+
+rule "time_starts" {
+  applies_to = party
+  on         = engine.world_started
+
+  effect "schedule" {
+    event  = turn_passes
+    target = self
+    after  = 10
+    key    = "turn"
+  }
+  effect "schedule" {
+    event  = watch_passes
+    target = self
+    after  = 360
+    key    = "watch"
+  }
+}
+
+rule "days_start" {
+  applies_to = being
+  on         = engine.world_started
+
+  effect "begin_days" {
+    who = self
+  }
+}
+
+# Whether the mice are on an adventure site (l.890), where an encounter is
+# rolled every 3 Turns
+function "on_site" {
+  value = any(seated(), is_a(each.location, entity_type.place) && each.location.SITE)
+}
+
+# A random encounter (l.896): roll d6. On a 1 an encounter occurs, on a 2 an
+# omen. The GM reads it, and decides what it is
+procedure "check_encounter" {
+  roll "check" {
+    label = "the encounter check"
+    table = table.encounter_checks
+  }
+
+  effect "emit" {
+    event  = encounter_checked
+    target = self
+    args {
+      said = roll.check.row.RESULT
+    }
+  }
+
+  # The GM acts on a 1 or a 2, so it waits in the Reminders (l.896), as the wilderness's does
+  effect "remind" {
+    when    = roll.check.total <= 2
+    title   = "${roll.check.row.RESULT}."
+    note    = roll.check.total == 1 ? "An encounter: decide what the mice meet, and roll its reaction when it is met." : "An omen: signs or hints of an encounter. Decide what they are, and what they point to."
+    command = "reaction"
+    label   = "Roll a reaction"
+    on      = filter(seated(), each == first(seated()))
+  }
+
+  result {
+    said = roll.check.row.RESULT
+    came = roll.check.total == 1
+    omen = roll.check.total == 2
+  }
+}
+
+event "encounter_checked" {
+  param "said" {
+    type = string
+  }
+  message = "${for_gm("Encounter check: ${trigger.said}.")}"
+}
+
+# Each Turn: a fight ends at the next one (l.466: "A fight will almost always
+# last one Turn"), and on a site every third Turn the GM's check is rolled
+rule "a_turn" {
+  applies_to = party
+  on         = turn_passes
+
+  let {
+    site = on_site()
+  }
+
+  effect "schedule" {
+    event  = turn_passes
+    target = self
+    after  = 10
+    key    = "turn"
+  }
+  effect "end_encounter" {
+    when = any(seated(), in_encounter(each))
+  }
+  effect "change" {
+    when      = let.site && self.TURNS < 2
+    attribute = self.TURNS
+    by        = 1
+  }
+  effect "check_encounter" {
+    when = let.site && self.TURNS >= 2
+  }
+  effect "set" {
+    when      = !let.site || self.TURNS >= 2
+    attribute = self.TURNS
+    value     = 0
+  }
+}
+
+# Each Watch: Morning, Day, Evening, Night, and a new day after the night. A
+# world starts at Morning
+rule "a_watch" {
+  applies_to = party
+  on         = watch_passes
+
+  let {
+    next = switch(self.WATCH, { Morning = "Day", Day = "Evening", Evening = "Night", Night = "Morning" }, "Morning")
+    day  = self.DAY + (self.WATCH == "Night" ? 1 : 0)
+    # Outdoors: where a mouse of the table is in a wilderness (l.894)
+    wild = first([for e in seated() : e.location if is_a(e.location, entity_type.wilderness)])
+  }
+
+  effect "schedule" {
+    event  = watch_passes
+    target = self
+    after  = 360
+    key    = "watch"
+  }
+  effect "change" {
+    when      = self.WATCH == "Night"
+    attribute = self.DAY
+    by        = 1
+  }
+  effect "set" {
+    attribute = self.WATCH
+    value     = let.next
+  }
+  # An encounter check at the start of the Morning and the Evening Watch, outdoors (l.894-896)
+  effect "wilderness_check" {
+    when  = (let.next == "Morning" || let.next == "Evening") && let.wild != null
+    where = let.wild
+  }
+  # The day's weather, rolled at the start of the Morning Watch where the mice are in a wilderness
+  # (l.878: "roll each day"), as the encounter check is
+  effect "roll_the_weather" {
+    when  = let.next == "Morning" && let.wild != null
+    where = let.wild
+  }
+  # Each mouse which asked to travel or forage on this Watch does so as it passes (travel.charmrpg)
+  effect "emit" {
+    event   = watch_on_the_road
+    targets = filter(seated(), is_a(each, entity_type.mouse) && each.TRAVEL_WATCHES > 0)
+  }
+  effect "emit" {
+    event   = watch_foraged
+    targets = filter(seated(), is_a(each, entity_type.mouse) && each.FORAGE_FOUND > 0)
+  }
+  effect "emit" {
+    event  = watch_began
+    target = self
+    args {
+      watch = let.next
+      day   = let.day
+    }
+  }
+}
+
+event "watch_began" {
+  param "watch" {
+    type = string
+  }
+  param "day" {
+    type = number
+  }
+  message = "${trigger.watch} begins, on day ${trigger.day}."
+}
+
+# The GM's own: making noise or mayhem is an encounter check at once (l.890)
+command "make_noise" {
+  label = "Make noise"
+  for   = party
+  help  = "Noise or mayhem could draw attention: roll an encounter check now."
+
+  message = "The mice make noise."
+
+  effect "check_encounter" {}
+}
+
+# Entering a room takes a Turn (l.465), and so does a major action: searching,
+# forcing, examining a trap (the SRD's "an action or two")
+action "enter_room" {
+  label = "Go to ${input.room.name}"
+  actor = mouse
+  takes = 10
+
+  input "room" {
+    label   = "Where to?"
+    options = is_a(self.location, entity_type.place) ? self.location.EXITS : []
+  }
+
+  effect "move" {
+    entity = self
+    to     = input.room
+  }
+}
+
+action "major_action" {
+  label = "${input.what} (a Turn)"
+  actor = mouse
+  takes = 10
+
+  input "what" {
+    label   = "What?"
+    options = ["Search", "Force something", "Examine a trap"]
+  }
+
+  message = "${self.name}: ${lower(input.what)}, which takes a Turn."
+}
+
+# Light (l.360-368): "Light sources mark usage every 6 Turns." A light is lit
+# with an action, and marks its usage every 60 Rounds until it is out or used up.
+# A lantern needs oil, and an electric one batteries, to be refilled
+function "lights_of" {
+  param "who" {
+    type = mouse
+  }
+
+  value = filter(concat(in_paws(param.who), on_body(param.who), param.who.pack), is_a(each, entity_type.light_source) && each.GIVES_LIGHT)
+}
+
+action "light" {
+  label        = "Light ${input.light.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+
+  input "light" {
+    label   = "Light what?"
+    options = filter(lights_of(self), !each.LIT && !each.DEPLETED)
+  }
+
+  effect "set" {
+    attribute = input.light.LIT
+    value     = true
+  }
+  effect "set" {
+    attribute = input.light.LIT_AT
+    value     = time.now
+  }
+  # Lit again after being put out, it burns the rest of its dot, not a whole one
+  effect "schedule" {
+    event  = light_burns
+    target = input.light
+    after  = 60 - input.light.BURNT
+    key    = ["burn", input.light]
+  }
+}
+
+action "snuff" {
+  label        = "Put out ${input.light.name}"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+
+  input "light" {
+    label   = "Put out what?"
+    options = filter(lights_of(self), each.LIT)
+  }
+
+  # What was burnt of the dot is kept, and is the same when it is lit again
+  effect "set" {
+    attribute = input.light.BURNT
+    value     = input.light.BURNT + time.now - input.light.LIT_AT
+  }
+  effect "set" {
+    attribute = input.light.LIT
+    value     = false
+  }
+  effect "unschedule" {
+    key = ["burn", input.light]
+  }
+}
+
+rule "light_burns" {
+  applies_to = light_source
+  on         = light_burns
+  when       = self.LIT
+
+  effect "mark_usage" {
+    item = self
+    dots = 1
+  }
+  # A whole dot is burnt: the count starts again
+  effect "set" {
+    attribute = self.BURNT
+    value     = 0
+  }
+  effect "set" {
+    attribute = self.LIT_AT
+    value     = time.now
+  }
+  effect "schedule" {
+    when   = self.USAGE + 1 < self.DOTS
+    event  = light_burns
+    target = self
+    after  = 60
+    key    = ["burn", self]
+  }
+}
+
+# A light which is used up is gone; one which is only depleted, a lantern,
+# goes out until it is refilled
+rule "light_goes_out" {
+  applies_to = light_source
+  becomes    = self.DEPLETED && self.LIT
+  message    = "${is_a(self.location, entity_type.being) ? self.location.name : ""}${is_a(self.location, entity_type.being) ? "'s " : ""}${self.name} goes out."
+
+  effect "set" {
+    attribute = self.LIT
+    value     = false
+  }
+}
+
+function "fuels_of" {
+  param "who" {
+    type = mouse
+  }
+
+  value = filter(param.who.pack, is_a(each, entity_type.light_source) && !each.GIVES_LIGHT)
+}
+
+action "refill" {
+  label = "Refill ${input.light.name}"
+  actor = mouse
+
+  input "light" {
+    label   = "Refill which?"
+    options = filter(lights_of(self), each.FUEL != "" && each.USAGE > 0)
+  }
+  input "fuel" {
+    label   = "With what?"
+    options = filter(fuels_of(self), (input.light.FUEL == "oil" && is_a(each, definition.oil)) || (input.light.FUEL == "batteries" && is_a(each, definition.batteries)))
+  }
+
+  effect "change" {
+    attribute = input.light.USAGE
+    by        = -input.light.USAGE
+  }
+  # Filled up, it is a new dot's burning again
+  effect "set" {
+    attribute = input.light.BURNT
+    value     = 0
+  }
+  effect "set" {
+    attribute = input.light.LIT_AT
+    value     = time.now
+  }
+  effect "mark_usage" {
+    item = input.fuel
+    dots = 1
+  }
+}
+
+# Hunger (l.376): "If your mouse doesn't eat for a day, they gain a Hungry
+# Condition", and a day without a Watch's rest, Exhausted (PLAN.md, The SRD
+# leaves to the GM, 1). The mouse's day ends 1,440 Rounds after it began. ATE and
+# RESTED start true, so the first day is free, and each is set again as the day
+# ends
+rule "a_day" {
+  applies_to = mouse
+  on         = day_passes
+
+  effect "begin_days" {
+    who = self
+  }
+  effect "give_condition" {
+    when      = !self.ATE
+    target    = self
+    condition = "hungry"
+  }
+  effect "give_condition" {
+    when      = !self.RESTED
+    target    = self
+    condition = "exhausted"
+  }
+  effect "set" {
+    attribute = self.ATE
+    value     = false
+  }
+  effect "set" {
+    attribute = self.RESTED
+    value     = false
+  }
+}
+
+# The rations a mouse carries (l.376)
+function "rations_of" {
+  param "who" {
+    type = being
+  }
+
+  value = filter(contents(param.who), is_a(each, entity_type.item) && is_a(each, definition.travel_rations))
+}
+
+# A meal (l.376): "Rations: mark usage after a meal"
+action "eat" {
+  label = "Eat ${input.ration.name}"
+  actor = mouse
+
+  input "ration" {
+    label   = "Eat what?"
+    options = rations_of(self)
+  }
+
+  effect "mark_usage" {
+    item = input.ration
+    dots = 1
+  }
+  effect "clear_conditions" {
+    target = self
+    by     = "meal"
+  }
+  effect "set" {
+    attribute = self.ATE
+    value     = true
+  }
+}

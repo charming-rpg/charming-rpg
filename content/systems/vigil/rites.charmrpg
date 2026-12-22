@@ -1,0 +1,169 @@
+# Rites: what the watch can call on, a few times a night, and the dawn which
+# gives them back (see Abilities in docs/dsl/abilities.md). One is kept ready at a time; a lantern held
+# in the hand gives its own.
+entity_type "rite" {
+  ability {
+    holder   = fighter
+    label    = "Rites"
+    uses     = self.USES
+    recovers = [dawn]
+
+    ready {
+      label = "Kept"
+      limit = 1
+    }
+  }
+
+  attribute "USES" {
+    type    = number
+    default = 1
+    label   = "Uses"
+  }
+}
+
+definition "ward" {
+  type        = rite
+  name        = "Ward"
+  description = "A word against the dark: a shield on one of the watch."
+  USES        = 2
+}
+
+definition "mend" {
+  type        = rite
+  name        = "Mend"
+  description = "Gives some of your own resolve to close a wound."
+}
+
+definition "flare" {
+  type        = rite
+  name        = "Flare"
+  description = "The lantern's light, thrown in a foe's eyes."
+  USES        = 1
+}
+
+entity_type "gear" {}
+
+definition "lantern" {
+  type        = gear
+  name        = "Lantern"
+  description = "While it is held, it gives Flare."
+  grants      = [flare]
+}
+
+recovery "dawn" {
+  label      = "Dawn"
+  applies_to = fighter
+
+  refill {
+    RESOLVE = 3
+  }
+}
+
+action "ward" {
+  label   = "Ward ${input.target.name}"
+  actor   = fighter
+  ability = ward
+  when    = self.LIF > 0
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.fighter) && each.SIDE == self.SIDE)
+  }
+
+  message = "${self.name} speaks a ward over ${input.target.name}."
+
+  effect "status" {
+    status = shielded
+    target = input.target
+  }
+}
+
+action "mend" {
+  label   = "Mend ${input.target.name}"
+  actor   = fighter
+  ability = mend
+  when    = self.LIF > 0
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.fighter) && each.SIDE == self.SIDE)
+  }
+
+  # Each Resolve spent mends 3
+  input "resolve" {
+    label        = "How much Resolve?"
+    options      = [1, 2, 3]
+    option_label = "${each} Resolve, mending ${each * 3}"
+  }
+
+  costs {
+    RESOLVE = input.resolve
+  }
+
+  message = "${self.name} mends ${input.target.name}."
+
+  effect "change" {
+    attribute = input.target.LIF
+    by        = 3 * input.resolve
+  }
+}
+
+action "flare" {
+  label   = "Flare at ${input.target.name}"
+  actor   = fighter
+  ability = flare
+  when    = self.LIF > 0
+
+  input "target" {
+    options = foes_of(self)
+  }
+
+  message = "${self.name} throws the lantern's light in ${input.target.name}'s eyes."
+
+  effect "status" {
+    status = vexed
+    target = input.target
+  }
+}
+
+# Which rite is kept ready: the one kept now is let go
+action "keep" {
+  label = "Keep ${input.rite.name} ready"
+  actor = fighter
+  free  = true
+
+  input "rite" {
+    options = without(abilities(self, entity_type.rite), ready_abilities(self, entity_type.rite))
+  }
+
+  effect "prepare" {
+    ability = ready_abilities(self, entity_type.rite)[0]
+    ready   = false
+    when    = length(ready_abilities(self, entity_type.rite)) > 0
+  }
+
+  effect "prepare" {
+    ability = input.rite
+  }
+}
+
+command "dawn" {
+  label   = "Dawn breaks"
+  for     = fighter
+  party   = true
+  message = "Dawn reaches ${self.name}."
+
+  effect "recover" {
+    recovery = dawn
+  }
+}
+
+# Asked of the GM as the second session and each after starts, with the
+# watchers ticked: nothing runs unasked (see Session questions in docs/dsl/session-questions.md)
+session_question "night_passed" {
+  question     = "Did the watchers rest a night since last time?"
+  from_session = 2
+
+  answer "dawn" {
+    label   = "Dawn breaks"
+    command = dawn
+  }
+}

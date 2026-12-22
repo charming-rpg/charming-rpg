@@ -1,0 +1,37 @@
+# Walking (SRD l.427: "On your turn in a combat Round, your mouse can move up to
+# 12" and perform an action"). In a fight a turn's movement is spent as it goes,
+# up to the being's MOVE (12" for a mouse, more for what flies or leaps). Out of
+# a fight, mice go as far as they like: nobody counts inches between fights, so
+# a walk costs no time and nothing is spent. It is still by the rules, so a
+# trap on the way goes off, as a free move's would not (see Free move in
+# docs/engine/maps.md). A being with no position on a map, or on the overland
+# region, has nowhere to walk
+action "walk" {
+  label = in_encounter(self) ? "Move (${self.MOVE_LEFT}\" left)" : "Move"
+  actor = being
+  free  = true
+  takes = 0
+  # Kept in sight: a spell which costs the Actions must not fold walking away
+  in_sight = true
+  when     = self.position != null && !has_status(self, status.unable_to_move) && (in_encounter(self) ? self.MOVE_LEFT : self.MOVE) > 0 && !is_a(self.map, entity_type.wilderness)
+
+  input "route" {
+    path {
+      limit = in_encounter(self) ? self.MOVE_LEFT : 100000
+    }
+  }
+
+  message = "${self.name} moves."
+
+  effect "walk" {
+    when   = in_encounter(self)
+    entity = self
+    path   = input.route
+    spends = self.MOVE_LEFT
+  }
+  effect "walk" {
+    when   = !in_encounter(self)
+    entity = self
+    path   = input.route
+  }
+}

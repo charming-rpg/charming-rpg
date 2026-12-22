@@ -1,0 +1,169 @@
+# The Marmalade Tax: a warband against the cat (SRD l.610-640 and the Cat, l.946), a short scenario
+# of Pipsqueak's warband scale. Marmalade, a ginger tom, has taken the barn above Hedge End and
+# wants a tithe of every mouse who passes: grain, and a mouse a month for his supper. The hamlet
+# has raised twenty-four fighting mice and as many followers, the Hedge Guard, under Captain
+# Sorrel. The captain and her herald, Pimm, walk onto the barn floor to hear his terms: the
+# SRD says "if mice pledge fealty and give bribes, they may be allowed to live" (l.954), so
+# there is a way out which is not a fight
+#
+# What the table tries: a warband and a cat, both of the warband scale, so neither's blows are
+# enhanced nor ignored (that is for a warband against a smaller creature, and a smaller against a
+# warband); a cat's swipe (d6) and bite (d8); a warband broken by critical
+# damage, and routed at half STR unless a WIL save; a cat which flees when outmatched; a reaction
+# roll for the cat; and a bribe. `gm = "manual"`: the maps' notes are the GM's to read
+scenario "pipsqueak_cat" {
+  name               = "The Marmalade Tax"
+  version            = "0.1.0"
+  description        = "A warband of twenty-four mice and a captain and her herald face a ginger cat who wants a tithe: pledge fealty and bribe him, or fight at the warband's scale."
+  system             = pipsqueak
+  min_system_version = "0.1.0"
+  players            = [sorrel, pimm]
+  gm                 = "manual"
+  free_move          = true
+  content_notes      = ["a cat", "a mouse eaten", "a tithe"]
+}
+
+entity "party" {
+  type = party
+  name = "The party"
+}
+
+# The captain, who commands the warband: Level 2, with a Grit, and the sabre she carries
+entity "sorrel" {
+  type       = mouse
+  name       = "Captain Sorrel"
+  location   = barn
+  at         = point(3, 6)
+  STR        = 10
+  MAX_STR    = 10
+  DEX        = 9
+  MAX_DEX    = 9
+  WIL        = 11
+  MAX_WIL    = 11
+  HP         = 5
+  MAX_HP     = 5
+  PIPS       = 640
+  LEVEL      = 2
+  GRIT       = 1
+  XP         = 1200
+  BACKGROUND = "Prison guard"
+}
+
+entity "sorrel_sabre" {
+  definition = medium_weapon
+  location   = sorrel
+  holder     = "main_paw"
+}
+
+entity "sorrel_torches" {
+  definition = torches
+  location   = sorrel
+  holder     = "pack"
+}
+
+entity "sorrel_ration" {
+  definition = travel_rations
+  location   = sorrel
+  holder     = "pack"
+}
+
+# Her herald, who has the voice for a cat's court: Be understood, and a bribe to carry
+entity "pimm" {
+  type       = mouse
+  name       = "Pimm the herald"
+  location   = barn
+  at         = point(3, 8)
+  STR        = 6
+  MAX_STR    = 6
+  DEX        = 8
+  MAX_DEX    = 8
+  WIL        = 12
+  MAX_WIL    = 12
+  HP         = 2
+  MAX_HP     = 2
+  PIPS       = 300
+  XP         = 1000
+  BACKGROUND = "Troubadour"
+}
+
+entity "pimm_tablet" {
+  definition = be_understood
+  location   = pimm
+  holder     = "main_paw"
+}
+
+entity "pimm_dagger" {
+  definition = dagger
+  location   = pimm
+  holder     = "off_paw"
+}
+
+entity "pimm_ration" {
+  definition = travel_rations
+  location   = pimm
+  holder     = "pack"
+}
+
+# The Hedge Guard: a warband of d6 HP, STR 10, DEX 10, WIL 10, d6 clubs and axes (l.621), at the
+# warband's scale
+entity "hedge_guard" {
+  type     = warband
+  name     = "The Hedge Guard"
+  location = barn
+  at       = point(5, 7)
+  STR      = 10
+  MAX_STR  = 10
+  DEX      = 10
+  MAX_DEX  = 10
+  WIL      = 10
+  MAX_WIL  = 10
+  HP       = 5
+  MAX_HP   = 5
+}
+
+# The cat, on the barn's sack of grain: 15 HP, STR 15, DEX 15, WIL 10, Armour 1, a d6 swipe and a d8
+# bite, at the warband scale (l.949)
+entity "marmalade" {
+  definition = cat
+  name       = "Marmalade"
+  location   = barn
+  at         = point(19, 6)
+}
+
+# What the cat has taken, a heap of pips to buy him off with, and what the mice have to give
+entity "tithe_heap" {
+  type     = hoard
+  name     = "The tithe heap"
+  location = barn
+  at       = point(21, 5)
+  PIPS     = 450
+}
+
+# How The Marmalade Tax can end (see Endings in docs/dsl/scenarios.md)
+ending "fealty" {
+  label      = "Fealty to the cat"
+  read_aloud = "Pimm bows so low his whiskers touch the board, and sets the bribe at Marmalade's paw. The cat looks at it for a long time, then rolls over, as if the barn were his and always had been. The hamlet will keep its grain, and lose a mouse a month, and the Hedge Guard will go home."
+  notes      = "A mouse a month is a hook for what comes next: a cat who is served wants more."
+  rewards    = "300 XP to each of the two"
+  likely     = entity.tithe_heap.PIPS > 450
+
+  effect "gain_xp" {
+    for_each = seated()
+    who      = each
+    amount   = 300
+  }
+}
+
+ending "cat_driven_off" {
+  label      = "The cat driven off"
+  read_aloud = "Marmalade goes over the sacks and out through the loft door, tail up, and does not look back. In the barn the Hedge Guard stands very still, and then every one of them cheers."
+  notes      = "He will not forget, and he knows where Hedge End is."
+  rewards    = "600 XP to each of the two, and the tithe heap"
+  likely     = entity.marmalade.HP <= 0 || has_status(entity.marmalade, status.fleeing)
+
+  effect "gain_xp" {
+    for_each = seated()
+    who      = each
+    amount   = 600
+  }
+}

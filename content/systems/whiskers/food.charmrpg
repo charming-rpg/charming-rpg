@@ -1,0 +1,14 @@
+# Food a mouse can carry home: a crumb and the cheese
+
+definition "crumb" {
+  type        = food
+  name        = "Crumb"
+  description = "Small, dry, better than nothing."
+}
+
+definition "cheese" {
+  type        = food
+  name        = "Cheese"
+  description = "A wedge of cheese, nearly as big as a mouse."
+  BULK        = 2
+}

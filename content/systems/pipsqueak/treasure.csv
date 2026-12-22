@@ -1,0 +1,12 @@
+ROLL,TREASURE,KIND,NEXT
+1,Magic sword,magic_sword,magic_swords
+2,Random spell,spell,spells
+3,Roll for Trinket,trinket,trinkets
+4,Roll for Valuable treasure,valuable,valuable_treasure
+5,Roll for Unusual treasure,unusual,unusual_treasure
+6-8,Roll for Large treasure,large,large_treasure
+9-10,Roll for Useful treasure,useful,useful_treasure
+11,Box containing d6 x 100 pips,pips,box_pips
+12-14,Bag containing d6 x 50 pips,pips,bag_pips
+15-17,Purse containing d6 x 10 pips,pips,purse_pips
+18-20,Loose scattering of d6 x 5 pips,pips,scatter_pips

@@ -1,0 +1,158 @@
+/* Parchment (see Themes in docs/dsl/sheets.md). Served inside the selector of the
+ * sheets which use it, so it styles only them. Declarations outside any rule
+ * set the sheet's own colours, for light and for dark. */
+
+--paper: #f3ead6;
+--panel: #fbf5e6;
+--ink: #2b2116;
+--quiet: #74634a;
+--line: #cdb88e;
+--accent: #8a2f1b;
+--gold: #a57d2c;
+--src-race: #2f6b4f;
+--src-background: #6a4a8c;
+--src-class: #8a2f1b;
+--src-feat: #22618a;
+background: var(--paper);
+padding: 0.75rem;
+border-radius: 6px;
+
+@media (prefers-color-scheme: dark) {
+  --paper: #1d1913;
+  --panel: #27211a;
+  --ink: #efe4cc;
+  --quiet: #b3a283;
+  --line: #5a4b33;
+  --accent: #e08a62;
+  --gold: #d7b061;
+  --src-race: #7fc4a2;
+  --src-background: #bfa0e0;
+  --src-class: #e08a62;
+  --src-feat: #8cc2e6;
+}
+
+.sheet-title,
+.sheet-group-title,
+.sheet-card-title,
+.sheet-big,
+.sheet-tab {
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+.sheet-group {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  background: var(--panel);
+}
+
+.sheet-group-title {
+  color: var(--accent);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 1.05rem;
+}
+
+.sheet-group-title::before,
+.sheet-group-title::after {
+  content: "◆";
+  margin-inline: 0.4rem;
+  color: var(--gold);
+  font-size: 0.6rem;
+  vertical-align: middle;
+}
+
+.sheet-card {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.sheet-small {
+  border-color: var(--gold);
+}
+
+.sheet-mark {
+  border-color: var(--gold);
+}
+
+.mark-trained > .sheet-mark,
+.mark-expert > .sheet-mark,
+.mark-prepared > .sheet-mark,
+.sheet-mark.mark-trained,
+.sheet-mark.mark-expert,
+.sheet-mark.mark-prepared {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.sheet-mark.mark-known,
+.mark-known > .sheet-mark {
+  background: none;
+  border-color: var(--accent);
+}
+
+.sheet-mark.mark-always,
+.mark-always > .sheet-mark {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.mark-expert > .sheet-mark {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--accent);
+}
+
+.sheet-pips .pip {
+  border-color: var(--gold);
+  border-radius: 0;
+  transform: rotate(45deg) scale(0.8);
+}
+
+.sheet-pips .pip.full {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.sheet-meter {
+  accent-color: var(--accent);
+}
+
+.sheet-stat.shaped .sheet-shape {
+  opacity: 0.6;
+}
+
+.src-race .sheet-from,
+.sheet-chip.src-race,
+.sheet-swatch.src-race {
+  border-color: var(--src-race);
+  color: var(--src-race);
+}
+
+.src-background .sheet-from,
+.sheet-chip.src-background,
+.sheet-swatch.src-background {
+  border-color: var(--src-background);
+  color: var(--src-background);
+}
+
+.src-class .sheet-from,
+.sheet-chip.src-class,
+.sheet-swatch.src-class {
+  border-color: var(--src-class);
+  color: var(--src-class);
+}
+
+.src-feat .sheet-from,
+.sheet-chip.src-feat,
+.sheet-swatch.src-feat {
+  border-color: var(--src-feat);
+  color: var(--src-feat);
+}
+
+.sheet-swatch.src-race { background: var(--src-race); }
+.sheet-swatch.src-background { background: var(--src-background); }
+.sheet-swatch.src-class { background: var(--src-class); }
+.sheet-swatch.src-feat { background: var(--src-feat); }
+
+.sheet-slot.empty {
+  border-bottom-color: var(--line);
+}

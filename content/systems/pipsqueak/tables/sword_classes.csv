@@ -1,0 +1,4 @@
+ROLL,CLASS,WEAPON,FORM,NEXT
+1-4,Medium (d6 one paw/d8 both paws),medium_weapon,magic_medium_weapon,sword_cursed
+5,"Light (d6 one paw, can be dual-wielded)",light_weapon,magic_light_weapon,sword_cursed
+6,Heavy (d10 both paws),heavy_weapon,magic_heavy_weapon,sword_cursed

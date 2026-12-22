@@ -1,0 +1,32 @@
+# Reactions (see Rolls in docs/engine/rolls.md): choices the player is asked to make part way
+# through something else
+
+# When a bite is rolled at a character, they can duck: +20 to the bite's
+# roll, which makes it more likely to miss, as lower rolls are better. It
+# uses their reaction for the round, and leaves them off balance until the
+# next round (see modifiers.charmrpg).
+reaction "duck" {
+  actor    = character
+  actor_is = "rolled_against"
+  on       = engine.roll_made
+  rolls    = [bite]
+  when     = !self.BONKED
+
+  costs {
+    REACTIONS = 1
+  }
+
+  label   = "Duck? ${trigger.target.name} rolled ${trigger.roll.total} to bite."
+  message = "${self.name} duck!"
+
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = 20
+    source = self
+  }
+  effect "status" {
+    status = off_balance
+    target = self
+    lasts  = 1
+  }
+}

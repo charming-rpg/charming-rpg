@@ -1,0 +1,86 @@
+/* Prose (see Prose on the page in PAGE.md): a text laid out by its marks,
+   drawn by prose.js. Paragraphs apart, lists, and tables which scroll inside
+   their box, so a phone's page never does. Long prose folds behind More. */
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose p {
+  margin: 0.4rem 0;
+}
+
+.prose ul {
+  margin: 0.4rem 0;
+  padding-left: 1.25rem;
+}
+
+.prose-table {
+  max-width: 100%;
+  margin: 0.4rem 0;
+  overflow-x: auto;
+}
+
+.prose-table table {
+  border-collapse: collapse;
+  font-size: inherit;
+}
+
+.prose-table th, .prose-table td {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.prose-table th {
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.prose-table .prose-center {
+  text-align: center;
+}
+
+.prose-table .prose-right {
+  text-align: right;
+}
+
+/* Text after a label, as "Treasure: " and what there is */
+.prose-run {
+  display: inline;
+}
+
+.prose-run > p:first-child {
+  display: inline;
+}
+
+/* One long paragraph is cut at four lines until it is opened */
+.prose-cut:not(.open) .prose-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.prose-more {
+  margin: 0.2rem 0 0;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sheet-prose.prose {
+  white-space: normal;
+}
+
+.layout-prose .sheet-text > .sheet-prose > p:first-child {
+  display: inline;
+}

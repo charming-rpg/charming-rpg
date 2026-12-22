@@ -1,0 +1,84 @@
+# A Test: 1d20 + bonus, equal to or over the difficulty. Its margin is how
+# far over, or under (see Outcomes in docs/dsl/rolls.md).
+procedure "test" {
+  param "bonus" {
+    type = number
+  }
+  param "difficulty" {
+    type = number
+  }
+  param "tags" {}
+
+  roll "check" {
+    dice     = test_dice(this.flags)
+    tags     = concat([test], param.tags)
+    margin   = this.total + param.bonus - param.difficulty
+    succeeds = this.margin >= 0
+  }
+
+  result {
+    success = roll.check.succeeded
+    total   = roll.check.total + param.bonus
+    margin  = roll.check.margin
+  }
+}
+
+# How a Pool comes out: no hits is a failure, and 3 or more a strong
+# success. Half or more of the dice showing a skull is a glitch, beside any
+# grade, and with no hits as well, a botch, below the failure (see Outcomes in docs/dsl/rolls.md).
+outcome "pool" {
+  grade "botch" {
+    label = "Botch"
+  }
+  grade "failure" {
+    label = "Failure"
+  }
+  grade "success" {
+    label = "Success"
+  }
+  grade "strong" {
+    label = "Strong success"
+  }
+  extra "hits" {
+    type  = number
+    label = "Hits"
+  }
+  extra "glitch" {
+    label = "Glitch"
+  }
+
+  default       = failure
+  succeeds_from = success
+}
+
+# A Pool: some omen dice, each 4 or more a hit. A 6 explodes: it is a hit,
+# and another die (see Dice in docs/dsl/dice.md).
+procedure "pool" {
+  param "dice" {
+    type = number
+  }
+
+  let {
+    # Half the dice, rounded up
+    half = ceil(param.dice / 2)
+  }
+
+  roll "pool" {
+    dice    = "${param.dice}d[omen]!"
+    outcome = pool
+    grades {
+      botch   = count(this.faces, each >= 4) == 0 && this.symbols.skull >= let.half
+      success = count(this.faces, each >= 4) > 0
+      strong  = count(this.faces, each >= 4) >= 3
+    }
+    extras {
+      hits   = count(this.faces, each >= 4)
+      glitch = this.symbols.skull >= let.half
+    }
+  }
+
+  result {
+    hits  = roll.pool.extra.hits
+    grade = roll.pool.grade
+  }
+}

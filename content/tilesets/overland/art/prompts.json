@@ -1,0 +1,162 @@
+{
+  "style": "Seen straight down from high above, orthographic, flat even daylight, a hand-painted fantasy overland map texture, fills the whole frame edge to edge, every feature small and evenly spread across the whole picture, no single large shape, no horizon, no sky, no border, no text, no labels, no grid lines, no hexagons",
+  "negative": "perspective, horizon, sky, clouds, vignette, border, frame, text, letters, labels, compass rose, map legend, watermark, grid, hexagons, people, creatures, animals, buildings, towns, castles, isometric, 3d render, one large central object",
+  "grounds": {
+    "grassland": {
+      "subject": "Open rolling grassland and pasture seen from very high above: soft mottled greens and pale yellow-greens of meadows, faint darker patches of gorse, a few tiny lone trees as dots, gentle low swells shaded softly",
+      "seeds": [
+        1201,
+        1202,
+        1203,
+        1204
+      ],
+      "keep": [
+        1204
+      ]
+    },
+    "farmland": {
+      "subject": "Farmland seen from very high above: a patchwork of about forty small irregular fields in greens, pale gold wheat and brown ploughed earth, divided by thin dark hedgerows dotted with tiny trees, no roads, no houses",
+      "seeds": [
+        1211,
+        1212,
+        1213,
+        1214
+      ],
+      "keep": [
+        1213,
+        1212
+      ]
+    },
+    "woodland": {
+      "subject": "Broadleaf woodland seen from very high above: a dense carpet of hundreds of tiny round tree crowns in varied deep and mid greens, a few small grassy clearings, each tree only a few pixels across",
+      "seeds": [
+        1221,
+        1222,
+        1223,
+        1224
+      ],
+      "keep": [
+        1222,
+        1221
+      ]
+    },
+    "pine_forest": {
+      "subject": "Conifer forest seen from very high above: a dense carpet of hundreds of tiny pointed fir tree crowns in deep dark green and olive green, warm green not blue, with dark shadows between them, a few small pale rocky gaps",
+      "seeds": [
+        1235,
+        1236,
+        1237,
+        1238
+      ],
+      "keep": [
+        1235,
+        1237
+      ]
+    },
+    "hills": {
+      "subject": "Rolling green hills seen from very high above, as shaded relief: many small rounded grassy hills and winding little valleys, lit from the upper left so each hill has a lit side and a soft shadowed side, patches of brown bracken and grey rock, no rivers",
+      "seeds": [
+        1241,
+        1242,
+        1243,
+        1244
+      ],
+      "keep": [
+        1243,
+        1241
+      ]
+    },
+    "mountains": {
+      "subject": "Rugged mountains seen from very high above, as shaded relief: many sharp branching grey rock ridges and small snow-capped peaks, deep shadowed valleys between them, lit from the upper left, every ridge small",
+      "seeds": [
+        1251,
+        1252,
+        1253,
+        1254
+      ],
+      "keep": [
+        1251,
+        1254
+      ]
+    },
+    "moorland": {
+      "subject": "Upland moor and heath seen from very high above: purple-brown heather, tawny dead bracken, pale grass, scattered small grey boulders and little dark peat pools",
+      "seeds": [
+        1261,
+        1262,
+        1263,
+        1264
+      ],
+      "keep": [
+        1264
+      ]
+    },
+    "fen": {
+      "subject": "Fenland marsh seen from very high above: many small pools and winding channels of dark still water reflecting a grey-blue sky, among green and olive reed beds and bright green bog moss, wet everywhere",
+      "seeds": [
+        1275,
+        1276,
+        1277,
+        1278
+      ],
+      "keep": [
+        1275,
+        1277
+      ]
+    },
+    "lake": {
+      "subject": "Deep lake water seen from very high above: dark blue-green water with soft lighter ripples and faint wind streaks, evenly textured all over, no shore, no boats",
+      "seeds": [
+        1281,
+        1282,
+        1283,
+        1284
+      ],
+      "keep": [
+        1281
+      ]
+    },
+    "trails": {
+      "subject": "Open grassland seen from very high above, crossed by a few thin winding pale dirt tracks, with tiny hedges and a few small trees beside them, no buildings",
+      "seeds": [
+        1291,
+        1292,
+        1293,
+        1294
+      ],
+      "keep": [
+        1294
+      ],
+      "match": {
+        "to": "grassland",
+        "amount": 0.6
+      }
+    },
+    "town": {
+      "subject": "A human town seen from very high above: dense clusters of tiny terracotta and grey slate roofs in rows along a network of narrow pale streets, small green gardens and orchards between the houses, a few small squares, every house only a few pixels across, evenly spread over the whole picture",
+      "seeds": [
+        1301,
+        1302
+      ],
+      "keep": [
+        1301
+      ]
+    },
+    "river": {
+      "subject": "Broad flowing river water seen from very high above, filling the whole picture: deep blue-green water with a darker winding channel, current lines and streaks of flow, pale sandbars and shallows, small eddies, no grass, no banks, no boats, evenly textured all over",
+      "seeds": [
+        1321,
+        1322,
+        1323,
+        1324
+      ],
+      "keep": [
+        1323
+      ],
+      "match": {
+        "to": "lake",
+        "amount": 0.5
+      }
+    }
+  }
+}

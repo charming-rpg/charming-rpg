@@ -1,0 +1,90 @@
+# Strike, bless and shield; the dark's attack each round; and the panels and views to play them with
+
+action "strike" {
+  label = "Strike ${input.target.name} (+${self.ATTACK} against Guard ${input.target.GUARD})"
+  actor = fighter
+  when  = self.LIF > 0
+
+  input "target" {
+    options = foes_of(self)
+  }
+
+  effect "attack" "blow" {
+    target = input.target
+  }
+
+  message = "${self.name} strikes ${input.target.name}: ${call.blow.total} against Guard ${input.target.GUARD}. %{ if call.blow.hit }A hit!%{ else }A miss.%{ endif }"
+}
+
+action "bless" {
+  label = "Bless the watch"
+  actor = fighter
+  when  = self.LIF > 0
+
+  effect "status" {
+    status  = blessed
+    targets = filter(contents(self.location), is_a(each, entity_type.fighter) && each.SIDE == self.SIDE)
+    sustain = concentration
+  }
+}
+
+action "shield" {
+  label = "Shield ${input.target.name}"
+  actor = fighter
+  when  = self.LIF > 0
+
+  input "target" {
+    options = filter(contents(self.location), is_a(each, entity_type.fighter) && each.SIDE == self.SIDE)
+  }
+
+  effect "status" {
+    status  = shielded
+    target  = input.target
+    sustain = concentration
+  }
+}
+
+# What comes out of the dark attacks the first of the watch it finds
+rule "the_dark_attacks" {
+  applies_to = fighter
+  on         = take_turn
+  let {
+    foe = first(foes_of(self))
+  }
+  when = self.LIF > 0 && let.foe != null
+
+  effect "attack" "blow" {
+    target = let.foe
+  }
+
+  message = "${self.name} lunges at ${let.foe.name}."
+}
+
+panel "sheet" {
+  kind = "attributes"
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 8
+}
+
+view "play" {
+  subject = viewer
+  panels  = [actions, event_log]
+}
+
+view "character_sheet" {
+  subject = viewer
+  sheet   = fighter
+}
+
+view "fighter" {
+  subject_type = fighter
+  panels       = [sheet]
+}

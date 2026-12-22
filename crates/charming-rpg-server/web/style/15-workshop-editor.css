@@ -1,0 +1,788 @@
+/* The editor, in the workshop: kinds, their entries, and a form (see The
+   editor in MVP44.md) */
+.ws-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ws-tabs button[aria-pressed="true"], .ws-header button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* Files, Editor and Graph are for those who know the blocks: quieter than
+   the guide and the tabs a GM starts with, until one is open */
+/* Quieter than the tabs a GM comes for, and not dashed or greyed, which
+   read as switched off (a play-test took them for disabled) */
+.ws-tabs button.ws-quiet-tab:not([aria-pressed="true"]) {
+  background: transparent;
+  font-weight: normal;
+}
+
+/* The notice of a making or a copy has its line kept, so the columns below
+   do not jump when it comes */
+.ed > .said,
+.ed > .said:empty {
+  display: block;
+  box-sizing: border-box;
+  min-height: 2.4rem;
+  margin: 0.25rem 0;
+}
+
+.ed > .ed-checked {
+  margin-bottom: 0.5rem;
+}
+
+.ed-layout {
+  display: grid;
+  /* The kinds take their own width, their longest line, within a share of
+     the window, or the width the GM drags their bar to; a kind's heading
+     is above the form, which has the rest */
+  grid-template-columns: var(--ed-kinds-track, fit-content(min(22rem, 24vw))) minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: start;
+}
+
+.ed-list {
+  grid-column: 2;
+  min-width: 0;
+  margin-bottom: 0.75rem;
+}
+
+.ed-list:empty {
+  display: none;
+}
+
+.ed-form {
+  grid-column: 2;
+}
+
+/* Statuses and the game's rules, which the tree does not hold, have their
+   list beside the form; it keeps to its column, so a long name in it never
+   runs over the form, which has no background of its own */
+.ed-layout.ed-listing {
+  grid-template-columns: var(--ed-kinds-track, fit-content(min(22rem, 24vw))) minmax(13rem, 18rem) minmax(0, 1fr);
+}
+
+.ed-layout.ed-listing .ed-kinds,
+.ed-layout.ed-listing .ed-list,
+.ed-layout.ed-listing .ed-form {
+  grid-row: 1;
+  grid-column: auto;
+  margin-bottom: 0;
+}
+
+@media (max-width: 1000px) {
+  .ed-layout,
+  .ed-layout.ed-listing {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1rem;
+  }
+
+  .ed-layout .ed-kinds,
+  .ed-layout .ed-list,
+  .ed-layout .ed-form,
+  .ed-layout.ed-listing .ed-kinds,
+  .ed-layout.ed-listing .ed-list,
+  .ed-layout.ed-listing .ed-form {
+    grid-row: auto;
+    grid-column: auto;
+    margin-bottom: 0;
+  }
+
+  .ed-splitter {
+    display: none;
+  }
+}
+
+.ed-kinds h2,
+.ed-list h2,
+.ed-form h2 {
+  font-size: 1rem;
+  margin: 0 0 0.4rem;
+}
+
+.ed-kinds-list {
+  --ed-chevron: 1.1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+  /* The kinds of a big game are many (a fifth edition game's 64): the list takes the
+     screen's height, under the find, and scrolls beside the form */
+  max-height: calc(100vh - 9rem);
+  overflow: auto;
+}
+
+.ed-kinds {
+  /* Beside the kind's heading and the form under it */
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: 0.5rem;
+  /* The narrowest the bar drags them to */
+  min-width: 10rem;
+}
+
+/* The bar at the kinds' side, in the gap after them: a line, bolder when
+   pointed at, moved or dragged */
+.ed-splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -0.75rem;
+  width: 0.5rem;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.ed-splitter::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  background: var(--line);
+}
+
+.ed-splitter:hover::before,
+.ed-splitter:focus-visible::before,
+.ed-splitter.dragging::before {
+  left: calc(50% - 1.5px);
+  width: 3px;
+  background: var(--accent);
+}
+
+.ed-splitter:focus-visible {
+  outline: none;
+}
+
+.ed-kinds-list li {
+  padding: 0.05rem 0;
+  /* The count beside the name, on its line, however long the name */
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem;
+}
+
+.ed-kinds-list li button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ed-kinds-list li .hint {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ed-kinds-list button {
+  background: none;
+  border: 1px solid transparent;
+  text-align: left;
+  padding: 0.1rem 0.3rem;
+}
+
+/* What is chosen in the tree, its edge 3 to 1 as a control's is */
+.ed-kinds-list li.chosen button {
+  border-color: var(--edge);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.ed-yours {
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+/* A row the check found a mistake in, said in words, not by colour alone */
+.ed-mistake {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.ed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+}
+
+.ed-naming {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: end;
+  margin: 0.4rem 0;
+}
+
+.ed-naming label {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1 1 12rem;
+}
+
+.said.warning {
+  color: var(--waiting-ink);
+}
+
+.ed-form fieldset {
+  border: 1px solid var(--line);
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.ed-form legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+.ed-field {
+  margin: 0.3rem 0;
+}
+
+.ed-field label {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ed-field .ed-many {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.ed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.2rem 0.05rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+/* An item not among a field's values: marked, and still removable */
+.ed-chip.wrong {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.ed-chip-why {
+  font-size: 0.75rem;
+}
+
+.ed-chip button {
+  padding: 0 0.35rem;
+  border: none;
+  background: none;
+}
+
+.ed-chips input {
+  flex: 1 1 10rem;
+  width: auto;
+}
+
+.ed-field input,
+.ed-field select,
+.ed-field textarea {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ed-field .hint,
+.ed-field .said {
+  margin: 0.1rem 0 0;
+  padding-left: calc(min(12rem, 30%) + 0.5rem);
+  font-size: 0.8rem;
+}
+
+.ed-field.wrong input,
+.ed-field.wrong select,
+.ed-field.wrong textarea {
+  border-color: var(--error);
+  outline: 1px solid var(--error);
+}
+
+.ed-preview {
+  float: right;
+  width: min(18rem, 40%);
+  margin: 0 0 0.75rem 1rem;
+}
+
+.ed-preview.whole {
+  width: min(28rem, 50%);
+}
+
+.ed-preview-switch {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0 0.4rem;
+}
+
+.ed-preview-switch button[aria-pressed="true"] {
+  font-weight: 600;
+  border-color: var(--accent);
+}
+
+.ed-preview:empty {
+  display: none;
+}
+
+.ed-preview h3 {
+  font-size: 0.9rem;
+  margin: 0 0 0.3rem;
+}
+
+@media (max-width: 760px) {
+  .ed-preview,
+  .ed-preview.whole {
+    float: none;
+    width: auto;
+    margin: 0 0 0.75rem;
+  }
+}
+
+/* A field's row: its label and control, then its "?" at the end; what
+ * follows takes the whole width */
+.ed-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.4rem;
+  align-items: center;
+}
+
+.ed-field > * {
+  grid-column: 1 / -1;
+}
+
+.ed-field > label, .ed-field > .ed-many {
+  grid-column: 1;
+}
+
+.ed-field > .ed-why-button {
+  grid-column: 2;
+  align-self: center;
+}
+
+.ed-why-button {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+}
+
+/* The words which say where something is written, for a designer, folded
+   under what a GM reads */
+.ed-designers {
+  margin: 0.2rem 0;
+  font-size: 0.8rem;
+}
+
+.ed-designers summary {
+  cursor: pointer;
+  color: var(--quiet);
+}
+
+.ed-field .ed-why .hint,
+.ed-field .ed-why .ed-designers {
+  padding-left: calc(min(12rem, 30%) + 0.5rem);
+}
+
+.ed-field .ed-why .ed-designers .hint {
+  padding-left: 0;
+}
+
+/* The game's own values, to read: a label and its value, as text, those
+   it has alone */
+.ed-read-section h3,
+.ed-read-folded summary {
+  font-size: 0.95rem;
+  margin: 0.6rem 0 0.2rem;
+}
+
+.ed-read {
+  display: grid;
+  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr);
+  gap: 0.2rem 0.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.ed-read dt {
+  color: var(--quiet);
+}
+
+.ed-read dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The pool builder and its charts (see The dice pool builder in MVP44.md):
+   a bar's sure part solid, and the part a range may add lighter above it. */
+.dice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin: 0.4rem 0;
+}
+
+.dice-die {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.dice-panel label input {
+  width: 100%;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Roll on a table (see Random tables in docs/dsl/tables.md): a button for each, and
+   what the last chose. */
+.dice-panel .table-roll-secret input {
+  width: auto;
+}
+
+.table-roll-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.table-roll-said {
+  min-height: 1.4em;
+  font-weight: 600;
+}
+
+/* A card drawn for the GM's ask (see The GM's own asks in docs/engine/gm.md): its
+   picture beside its name and words, or small in a list. */
+.drawn-card {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin: 0.4rem 0;
+}
+
+.drawn-card img {
+  width: 8rem;
+  height: auto;
+  border-radius: 0.3rem;
+}
+
+.drawn-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.drawn-card.small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.drawn-card.small img {
+  width: 1.6rem;
+  border-radius: 0.15rem;
+}
+
+/* Who rolled or drew lately, newest first (see The GM's own asks in
+   docs/engine/gm.md). */
+.asked-lately {
+  list-style: none;
+  padding: 0;
+  margin: 0.3rem 0 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.asked-lately .asked-who {
+  font-weight: 600;
+}
+
+.asked-lately .drawn-card.small {
+  margin-left: 0.3rem;
+}
+
+.dice-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 40rem;
+}
+
+.dice-chart .bar-hit {
+  fill: transparent;
+}
+
+.dice-chart .bar-sure {
+  fill: var(--accent);
+}
+
+.dice-chart .bar-maybe {
+  fill: var(--accent);
+  opacity: 0.3;
+}
+
+.dice-chart .bar.marked .bar-sure,
+.dice-chart .bar.marked .bar-maybe {
+  fill: var(--info);
+}
+
+.dice-chart .bar:hover .bar-hit,
+.dice-chart .bar:focus .bar-hit {
+  fill: var(--line);
+  opacity: 0.5;
+}
+
+.dice-chart .bar:focus {
+  outline: none;
+}
+
+.dice-chart .bar-label {
+  fill: var(--quiet);
+  font-size: 11px;
+}
+
+.dice-said {
+  min-height: 1.4em;
+  margin-top: 0.2rem;
+}
+
+.dice-pools {
+  list-style: none;
+  padding: 0;
+}
+
+.dice-pools li {
+  margin: 0.2rem 0;
+}
+
+.dice-pool-name {
+  font-weight: 600;
+}
+
+/* The kinds as a tree (see The workshop block in docs/dsl/workshop.md): a group or a
+   kind with kinds within it is a branch, its toggle saying whether it is
+   open, what it holds indented under it with a line down its side */
+.ed-kinds-list li.ed-branch {
+  display: block;
+}
+
+.ed-kinds-list .ed-branch-toggle {
+  width: 100%;
+  font-weight: 600;
+}
+
+.ed-kinds-list .ed-branch-toggle::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+  color: var(--quiet);
+}
+
+.ed-kinds-list .ed-branch-toggle[aria-expanded="true"]::before {
+  content: "▾";
+}
+
+.ed-kinds-list li.ed-group {
+  margin-top: 0.4rem;
+}
+
+.ed-kinds-list .ed-branch-kinds {
+  list-style: none;
+  margin: 0 0 0.2rem 0.55rem;
+  padding: 0 0 0 0.45rem;
+  border-left: 1px solid var(--line);
+}
+
+/* A kind with kinds within it: its toggle, its name and its count on a line */
+.ed-kinds-list .ed-kind-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1rem;
+}
+
+.ed-kinds-list .ed-kind-row > button:not(.ed-chevron) {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.ed-kinds-list .ed-kind-row .hint {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Every kind has its toggle, the same width, so their names line up, and
+   an entry under a kind is set in by as much, to line up with them */
+.ed-kinds-list .ed-kind-row button.ed-chevron {
+  flex: none;
+  width: var(--ed-chevron);
+  font-weight: normal;
+  padding: 0.1rem 0;
+}
+
+.ed-kinds-list .ed-kind-row button.ed-chevron:disabled::before {
+  opacity: 0.3;
+}
+
+.ed-kinds-list li.ed-tree-entry {
+  /* The toggle and the gap after it */
+  padding-left: calc(var(--ed-chevron) + 0.1rem);
+  justify-content: flex-start;
+}
+
+.ed-kinds-list li.ed-tree-entry button {
+  font-size: 0.9rem;
+}
+
+.ed-kinds-list li.ed-tree-entry.chosen button {
+  border-color: var(--edge);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+/* Yours: each of the design's own, its kind on a small line under its
+   name, so a long path never widens the tree */
+.ed-kinds-list li.ed-yours-entry {
+  display: block;
+}
+
+.ed-kinds-list li.ed-yours-entry button {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.ed-kinds-list li.ed-yours-entry .hint {
+  display: block;
+  padding-left: 0.3rem;
+  font-size: 0.75rem;
+  white-space: normal;
+}
+
+/* What Find finds by name, under the kinds it finds */
+.ed-kinds-list li.ed-found {
+  display: block;
+  margin-top: 0.4rem;
+}
+
+.ed-found-head {
+  margin: 0 0 0.2rem;
+  font-weight: 600;
+}
+
+.ed-kinds-list li.ed-tree-more button {
+  color: var(--quiet);
+}
+
+.ed-kinds-list .ed-kind-row.chosen > button:not(.ed-chevron) {
+  border-color: var(--edge);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+/* The kind a kind is within, under its heading */
+.ed-within {
+  margin: -0.2rem 0 0.4rem;
+  color: var(--quiet);
+}
+
+.ed-within button {
+  background: none;
+  border-color: transparent;
+  color: var(--accent);
+  padding: 0;
+}
+
+/* What a kind is, under its heading */
+.ed-kind-help {
+  margin: 0 0 0.5rem;
+  color: var(--quiet);
+}
+
+/* The first page: what a GM makes most often, as cards */
+.ed-front h2 {
+  font-size: 1.25rem;
+}
+
+.ed-front-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.ed-front-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-front-card h3 {
+  font-size: 1.05rem;
+  margin: 0 0 0.3rem;
+}
+
+.ed-front-card p {
+  margin: 0 0 0.6rem;
+  flex: 1;
+}
+
+.ed-front-made ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* The way back to the first page, above a chosen kind's heading */
+.ed-back {
+  margin: 0 0 0.3rem;
+}
+
+.ed-back button {
+  background: none;
+  border-color: transparent;
+  color: var(--accent);
+  padding-left: 0;
+}
+
+.ed-form .ed-folded summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ed-form .ed-folded summary .hint {
+  font-weight: 400;
+}

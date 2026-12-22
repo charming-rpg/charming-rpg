@@ -1,0 +1,38 @@
+# What the GM can do to fighters, through the game's own rules, e.g. a
+# rockfall on the whole watch, or everyone resisting a spell (see Commands
+# in docs/engine/gm.md)
+command "deal_damage" {
+  label = "Deal damage"
+  for   = fighter
+
+  param "amount" {
+    type  = number
+    label = "How much"
+  }
+
+  message = "${self.name} takes ${param.amount}."
+
+  effect "damage" {
+    target = self
+    amount = param.amount
+  }
+}
+
+# A save the GM asks a fighter for, answered by its player (see Asks in docs/dsl/asks.md)
+ask "save" {
+  label    = "Save"
+  for      = fighter
+  question = "A save against ${param.against}"
+
+  param "against" {
+    type    = number
+    label   = "Against"
+    default = 10
+  }
+
+  message = "${self.name} ${call.save.held ? "holds" : "fails"} (${call.save.total} against ${param.against})."
+
+  effect "save" "save" {
+    against = param.against
+  }
+}

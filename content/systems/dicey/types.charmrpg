@@ -1,0 +1,266 @@
+# Entity types: heroes and foes, and the weapons, armour and trinkets they carry
+
+entity_type "hero" {
+  # Attributes, from 1 to 6
+  attribute "BRAWN" {
+    type    = number
+    default = 1
+    label   = "Brawn"
+    short   = "Hits hard, and carries more."
+    help    = "Heavy weapons and fists swing on Brawn. Each point lets you carry 4 more. The Maul needs 3, and the Scale shirt needs 2."
+  }
+  attribute "FINESSE" {
+    type    = number
+    default = 1
+    label   = "Finesse"
+    short   = "Light weapons, and dodging."
+    help    = "Light weapons swing on Finesse, and each point adds 1 to Guard. Prowling needs 2, and Tumbling needs 3."
+  }
+  attribute "GRIT" {
+    type    = number
+    default = 1
+    label   = "Grit"
+    short   = "Keeps you standing."
+    help    = "Each point adds 2 Stamina."
+  }
+  attribute "WITS" {
+    type    = number
+    default = 1
+    label   = "Wits"
+    short   = "Quick thinking, and more skills."
+    help    = "Each point adds a skill point. Lore needs 2."
+  }
+  attribute "NERVE" {
+    type    = number
+    default = 1
+    label   = "Nerve"
+    short   = "Holds you steady."
+    help    = "Each point adds 1 to Resolve."
+  }
+  attribute "CHARM" {
+    type    = number
+    default = 1
+    label   = "Charm"
+    short   = "Talks, and finds money."
+    help    = "You roll this many dice, plus 2, for your starting coin. Haggling needs 3."
+  }
+
+  # Skills, from 0 to 3
+  attribute "FENCING" {
+    type    = number
+    default = 0
+    label   = "Fencing"
+    short   = "Fighting with a weapon."
+    help    = "Each rank adds 1 to your Attack bonus. At rank 3 you roll twice when you strike, and keep the better."
+  }
+  attribute "PROWLING" {
+    type    = number
+    default = 0
+    label   = "Prowling"
+    short   = "Moving unheard."
+    help    = "Each rank adds 1 to Prowling Tests. From rank 2, add 1d6 too. Noisy armour takes from it."
+  }
+  attribute "LORE" {
+    type    = number
+    default = 0
+    label   = "Lore"
+    short   = "Remembering what matters."
+    help    = "Each rank adds 1 to Lore Tests."
+  }
+  # Takes a coin off each price (see price in functions.charmrpg)
+  attribute "HAGGLING" {
+    type    = number
+    default = 0
+    label   = "Haggling"
+    short   = "Paying less."
+    help    = "Each rank takes 1 coin off every price, down to a least of 1. Lower it later, and what you bought costs more."
+  }
+  # Makes blows harder to land (see tumbling in modifiers.charmrpg)
+  attribute "TUMBLING" {
+    type    = number
+    default = 0
+    label   = "Tumbling"
+    short   = "Rolling away from blows."
+    help    = "Each rank is taken from blows aimed at you."
+  }
+
+  # Coin rolled while being made, of which COIN is what was not spent
+  attribute "PURSE" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "COIN" {
+    type    = number
+    default = 0
+    label   = "Coin"
+    visible = self.LIFE > 0
+  }
+  # Set to Stamina as the character is finished (see creation.charmrpg)
+  attribute "LIFE" {
+    type    = number
+    default = 0
+    label   = "Life"
+    logged  = true
+    visible = self.LIFE > 0
+  }
+
+  slot "weapon" {
+    holds = weapon
+  }
+  slot "armour" {
+    holds = armour
+  }
+  slot "trinket" {
+    holds = trinket
+  }
+
+  # Derived attributes
+  derived "STAMINA" {
+    label = "Stamina"
+    value = 8 + 2 * self.GRIT + default(self.armour.STAMINA, 0) + default(self.trinket.STAMINA, 0)
+    short = "Blows you can take."
+    help  = "8, plus 2 for each Grit, plus what your armour and trinket add."
+  }
+  derived "GUARD" {
+    label = "Guard"
+    value = 8 + self.FINESSE + default(self.armour.GUARD, 0) + default(self.trinket.GUARD, 0)
+    short = "How hard you are to hit."
+    help  = "8, plus Finesse, plus your armour's Guard."
+  }
+  derived "RESOLVE" {
+    label = "Resolve"
+    value = 8 + self.NERVE
+    short = "Holding steady."
+    help  = "8, plus Nerve."
+  }
+  derived "CARRY" {
+    label = "Can carry"
+    value = 4 * self.BRAWN
+    short = "The weight you can bear."
+    help  = "4 for each Brawn."
+  }
+  derived "LOAD" {
+    label = "Carrying"
+    value = default(self.weapon.WEIGHT, 0) + default(self.armour.WEIGHT, 0) + default(self.trinket.WEIGHT, 0)
+    short = "The weight of your gear."
+    help  = "Everything worn or held."
+  }
+  # Too much to carry: disadvantage on Tests (see overloaded in modifiers.charmrpg)
+  derived "OVERLOADED" {
+    label = "Overloaded"
+    value = self.LOAD > self.CARRY
+    short = "Carrying too much?"
+    help  = "Carrying more than you can gives disadvantage on every Test."
+  }
+  # A light weapon swings on Finesse, and anything else, or a fist, on Brawn
+  derived "ATTACK_SCORE" {
+    hidden = true
+    value  = self.weapon.USES == "finesse" ? self.FINESSE : self.BRAWN
+  }
+  derived "ATTACK_BONUS" {
+    label = "Attack bonus"
+    value = self.ATTACK_SCORE + self.FENCING
+    short = "Added to your d20."
+    help  = "The attribute your weapon swings on, plus Fencing."
+  }
+  derived "ATTACK_POOL" {
+    label = "Attack pool (d6)"
+    value = self.ATTACK_SCORE + default(self.weapon.DICE, 0)
+    short = "Dice for how well you hit."
+    help  = "The attribute your weapon swings on, plus your weapon's dice. Each 4 or more is a hit."
+  }
+}
+
+entity_type "foe" {
+  attribute "GUARD" {
+    type  = number
+    label = "Guard"
+  }
+  attribute "LIFE" {
+    type   = number
+    label  = "Life"
+    logged = true
+  }
+}
+
+entity_type "item" {
+  abstract = true
+
+  attribute "PRICE" {
+    type  = number
+    label = "Price"
+  }
+  attribute "WEIGHT" {
+    type    = number
+    default = 0
+    label   = "Weight"
+  }
+  attribute "NEEDS_BRAWN" {
+    type    = number
+    default = 0
+    label   = "Needs Brawn"
+  }
+  attribute "GUARD" {
+    type    = number
+    default = 0
+    label   = "Guard"
+  }
+  attribute "STAMINA" {
+    type    = number
+    default = 0
+    label   = "Stamina"
+  }
+}
+
+entity_type "weapon" {
+  extends = item
+
+  attribute "USES" {
+    type    = enum
+    values  = ["brawn", "finesse"]
+    default = "brawn"
+    label   = "Swung with"
+  }
+  attribute "DICE" {
+    type    = number
+    default = 0
+    label   = "Pool dice"
+  }
+  attribute "ACCURACY" {
+    type    = number
+    default = 0
+    label   = "Accuracy"
+  }
+}
+
+entity_type "armour" {
+  extends = item
+
+  # Taken from Prowling tests (see noisy_armour in modifiers.charmrpg)
+  attribute "NOISE" {
+    type    = number
+    default = 0
+    label   = "Noise"
+  }
+}
+
+entity_type "trinket" {
+  extends = item
+
+  # See lucky and studious in modifiers.charmrpg
+  attribute "LUCKY" {
+    type    = bool
+    default = false
+    label   = "Lucky"
+  }
+  attribute "STUDIOUS" {
+    type    = bool
+    default = false
+    label   = "Studious"
+  }
+}
+
+entity_type "place" {
+  is_map = true
+}

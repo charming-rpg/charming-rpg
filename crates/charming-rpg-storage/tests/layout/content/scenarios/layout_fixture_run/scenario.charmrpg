@@ -1,0 +1,109 @@
+# Layout Fixture Run: the yard, a hero and a rat, for the layout test (see
+# crates/charming-rpg-storage/tests/layout.rs)
+
+scenario "layout_fixture_run" {
+  name               = "Layout Fixture Run"
+  version            = "0.1.0"
+  system             = layout_fixture
+  min_system_version = "0.1.0"
+  players            = [ash, wren]
+  gm                 = "manual"
+}
+
+entity "ash" {
+  type     = hero
+  name     = "Ash"
+  location = yard
+}
+
+entity "rat" {
+  type     = foe
+  name     = "Rat"
+  location = yard
+}
+
+# A fight prepared beforehand
+encounter "scuffle" {
+  label = "A scuffle"
+  place = entity.yard
+  notes = "The rats come out of the drain."
+
+  creature "pack" {
+    definition = definition.pest
+    at         = [point(2, 8), point(3, 8)]
+    group      = true
+  }
+  creature "lone" {
+    definition = definition.pest
+    at         = point(8, 3)
+    facing     = 180
+    count      = 2
+  }
+  creature "old_rat" {
+    entity = entity.rat
+    at     = point(5, 5)
+  }
+}
+
+# A hero made by the game's own steps, who learns what they chose
+entity "wren" {
+  location = yard
+
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Wren" }
+    step "tally" { values = { LEVEL = 1 } }
+    step "calling" { chosen = [warden] }
+    step "sparks" { chosen = [spark_a] }
+    step "tricks" { chosen = [spark_b] }
+    step "ready" { chosen = [spark_a] }
+  }
+}
+
+# Meets the scuffle, and teaches, makes and ends what the game does not use in play
+action "meet" {
+  label = "Meet something new"
+  actor = hero
+  when  = self.LIFE > 99
+
+  effect "start_encounter" {
+    encounter = encounter.scuffle
+  }
+  effect "join_encounter" {
+    entity = self
+    after  = self
+    when   = false
+  }
+  effect "learn" {
+    ability = definition.spark_a
+    source  = self
+  }
+  effect "forget" {
+    ability = first(abilities(self))
+    when    = false
+  }
+  effect "create" {
+    definition = definition.rope
+    to         = self.pack
+    then       = fetched
+    sustain    = self.MARKED ? focus : null
+    args {
+      who   = self
+      count = 2
+    }
+  }
+  effect "status" {
+    status  = dazed
+    target  = self
+    sustain = self.MARKED ? focus : null
+    params {
+      depth = 2
+    }
+  }
+  effect "end_status" {
+    status = dazed
+    target = self
+    stacks = 1
+  }
+}

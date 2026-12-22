@@ -1,0 +1,393 @@
+# Weather and the seasons (SRD l.876-888, l.2129-2223).
+
+# Weather by season (SRD l.876-888 and Seasons, l.2129-2223): roll 2d6 each day. The SRD
+# highlights poor conditions for travel: for each Watch spent travelling in them, a mouse makes a STR
+# save or gains an Exhausted Condition. A column _POOR says the season's weather in that row is
+# highlighted.
+table "weather" {
+  source = "weather.csv"
+  key    = "ROLL"
+  dice   = "2d6"
+  label  = "Weather"
+  # What the GM's Roll on it runs, so the weather is set where the mice are (below)
+  rolled_by = "roll_weather"
+  said      = "Spring: ${row.SPRING}. Summer: ${row.SUMMER}. Autumn: ${row.AUTUMN}. Winter: ${row.WINTER}."
+  column "ROLL" {
+    type = range
+  }
+  column "SPRING" {
+    type    = string
+    default = ""
+  }
+  column "SUMMER" {
+    type    = string
+    default = ""
+  }
+  column "AUTUMN" {
+    type    = string
+    default = ""
+  }
+  column "WINTER" {
+    type    = string
+    default = ""
+  }
+  column "SPRING_POOR" {
+    type = bool
+  }
+  column "SUMMER_POOR" {
+    type = bool
+  }
+  column "AUTUMN_POOR" {
+    type = bool
+  }
+  column "WINTER_POOR" {
+    type = bool
+  }
+}
+
+# Seasonal events (SRD l.2145-2223), a d6 for each season.
+table "season_events" {
+  source    = "season_events.csv"
+  key       = "ROLL"
+  dice      = "1d6"
+  label     = "Seasonal event"
+  rolled_by = "roll_season_event"
+  said      = "${row.SPRING} / ${row.SUMMER} / ${row.AUTUMN} / ${row.WINTER}"
+  column "ROLL" {
+    type = range
+  }
+  column "SPRING" {
+    type    = string
+    default = ""
+  }
+  column "SUMMER" {
+    type    = string
+    default = ""
+  }
+  column "AUTUMN" {
+    type    = string
+    default = ""
+  }
+  column "WINTER" {
+    type    = string
+    default = ""
+  }
+}
+
+# The wilderness the mice travel in (l.469-477, l.868-888): a place with a season, and the weather
+# which was rolled for the day. The season is the GM's (PLAN.md, 3); it is the GM who sets it
+entity_type "wilderness" {
+  extends = place
+  label   = "Wilderness"
+
+  attribute "SEASON" {
+    type    = enum
+    values  = ["Spring", "Summer", "Autumn", "Winter"]
+    default = "Spring"
+    label   = "Season"
+  }
+  attribute "WEATHER" {
+    type    = string
+    default = ""
+    label   = "Weather"
+  }
+  derived "WEATHER_TODAY" {
+    label = "Weather today"
+    value = self.WEATHER == "" ? "Not rolled" : "${self.WEATHER}${self.POOR ? " (poor for travel)" : ""}"
+  }
+  # Poor conditions for travel (l.880): the weather's row is highlighted in the SRD
+  attribute "POOR" {
+    type    = bool
+    default = false
+    label   = "Poor weather"
+  }
+}
+
+# Roll 2d6 for the weather each day (l.878): the season's column says what it is, and whether it is
+# poor for travel. The Watch's rule rolls it at the start of the Morning Watch where the mice are in
+# a wilderness (time.charmrpg), and the GM's Roll on the weather table runs the command below
+procedure "roll_the_weather" {
+  param "where" {
+    type = wilderness
+  }
+
+  roll "weather" {
+    table = table.weather
+  }
+
+  let {
+    said = switch(param.where.SEASON, { Spring = roll.weather.row.SPRING, Summer = roll.weather.row.SUMMER, Autumn = roll.weather.row.AUTUMN }, roll.weather.row.WINTER)
+    poor = switch(param.where.SEASON, { Spring = roll.weather.row.SPRING_POOR, Summer = roll.weather.row.SUMMER_POOR, Autumn = roll.weather.row.AUTUMN_POOR }, roll.weather.row.WINTER_POOR)
+  }
+
+  effect "set" {
+    entity = param.where
+    values {
+      WEATHER = let.said
+      POOR    = let.poor
+    }
+  }
+  effect "emit" {
+    event  = weather_rolled
+    target = param.where
+    args {
+      said = let.said
+      poor = let.poor
+    }
+  }
+}
+
+# The day's weather, said once, in the season of the place
+event "weather_rolled" {
+  param "said" {
+    type = string
+  }
+  param "poor" {
+    type = bool
+  }
+  message = "The weather is ${lower(trigger.said)}${trigger.poor ? ", poor for travel" : ""}."
+}
+
+command "roll_weather" {
+  label = "Roll the weather"
+  for   = wilderness
+  one   = true
+  help  = "2d6 on the weather table, in the season of the place. It sets the day's weather where the mice are, so a poor day costs each Watch of travel a save."
+
+  effect "roll_the_weather" {
+    where = self
+  }
+}
+
+# A seasonal event (l.2145-2223), a d6 for the season
+command "roll_season_event" {
+  label = "Roll a seasonal event"
+  for   = wilderness
+  help  = "d6 on the seasonal events, in the season of the place."
+
+  roll "event" {
+    table = table.season_events
+  }
+
+  message = "${switch(self.SEASON, { Spring = roll.event.row.SPRING, Summer = roll.event.row.SUMMER, Autumn = roll.event.row.AUTUMN }, roll.event.row.WINTER)}."
+}
+
+# A Watch of travel (l.469-477): in poor weather, a STR save or an Exhausted Condition for each
+# Watch spent travelling in it (l.880). The save is made as the Watch passes, by each mouse which
+# set out on it, once for each Watch (see travel_hex)
+event "watch_travelled" {
+  message = "${trigger.target.name} travels a Watch."
+}
+
+rule "weather_wears" {
+  applies_to = mouse
+  on         = watch_travelled
+  when       = default(try(self.location.POOR, false), false)
+
+  effect "save" "against" {
+    attribute = "STR"
+  }
+  effect "give_condition" {
+    when      = !call.against.held
+    target    = self
+    condition = "exhausted"
+  }
+}
+
+# The Watch's rule (time.charmrpg) sends these to the mice which asked for travel or foraging
+event "watch_on_the_road" {}
+
+event "watch_foraged" {}
+
+# A Watch passes for each mouse which asked for one of travel: it travels it, and a Watch is used
+# up. What the mice asked for before the time was approved is not done until it passes
+rule "travel_watch_passes" {
+  applies_to = mouse
+  on         = watch_on_the_road
+
+  effect "change" {
+    attribute = self.TRAVEL_WATCHES
+    by        = -1
+  }
+  effect "emit" {
+    event  = watch_travelled
+    target = self
+  }
+}
+
+# A mouse which foraged finds its rations as the Watch passes
+rule "forage_watch_passes" {
+  applies_to = mouse
+  on         = watch_foraged
+
+  effect "create" {
+    definition = definition.travel_rations
+    to         = self.pack
+    values {
+      USAGE = 3 - self.FORAGE_FOUND
+    }
+  }
+  effect "emit" {
+    event  = forage_found
+    target = self
+    args {
+      uses = self.FORAGE_FOUND
+    }
+  }
+  effect "set" {
+    attribute = self.FORAGE_FOUND
+    value     = 0
+  }
+}
+
+event "forage_found" {
+  param "uses" {
+    type = number
+  }
+  message = "${trigger.target.name} finds ${trigger.uses} uses of rations."
+}
+
+# A region's map is where the mice travel; a settlement, a site or a fight is not
+function "travelling_country" {
+  param "who" {
+    type = being
+  }
+
+  value = is_a(param.who.location, entity_type.wilderness) && !in_encounter(param.who)
+}
+
+# One hex a Watch, two in difficult terrain: streams, human roads, large rocks, hills (l.469-477).
+# The Watches are asked of the GM, and travelled as they pass: asking again for the same hex
+# does not travel it twice
+action "travel_hex" {
+  label = "Travel a hex over ${lower(input.terrain)} ground"
+  actor = mouse
+  # Kept in sight: it is what a party on the road does, whatever a spell costs
+  in_sight = true
+  when     = travelling_country(self)
+
+  input "terrain" {
+    label   = "The ground?"
+    options = ["Open", "Difficult"]
+  }
+
+  let {
+    watches = input.terrain == "Difficult" ? 2 : 1
+  }
+
+  message = "${self.name} sets out over a hex of ${lower(input.terrain)} ground: ${let.watches} Watch${let.watches == 1 ? "" : "es"}."
+
+  effect "request_time" {
+    amount = let.watches * 360
+    long   = true
+    reason = "A hex of travel"
+  }
+  effect "set" {
+    attribute = self.TRAVEL_WATCHES
+    value     = let.watches
+  }
+}
+
+# Foraging (l.472-477): spend a Watch, and find d3 uses of rations. A ration has three uses, so
+# what is found is a ration with that many left. The rations are found as the Watch passes
+action "forage" {
+  label = "Forage for a Watch"
+  actor = mouse
+  when  = travelling_country(self)
+
+  roll "found" {
+    label = "the uses of rations found"
+    dice  = "1d3"
+  }
+
+  message = "${self.name} sets out to forage for a Watch."
+
+  effect "request_time" {
+    amount = 360
+    long   = true
+    reason = "Foraging"
+  }
+  effect "set" {
+    attribute = self.FORAGE_FOUND
+    value     = roll.found.total
+  }
+}
+
+# Wilderness encounters (l.889-896): roll d6 at the start of the Morning Watch and the Evening Watch;
+# a 1 is an encounter, a 2 an omen, and if one occurs, a d12 for the hour it comes in. The
+# watch rules of time.charmrpg call this; the GM may roll it by hand
+event "wilderness_encounter" {
+  param "result" {
+    type = string
+  }
+  param "hour" {
+    type = number
+  }
+  # A quiet check is a line for the GM alone, and none for a player
+  message = "${trigger.result == "Nothing" ? "" : "${trigger.result}, at hour ${trigger.hour}."}${for_gm(trigger.result == "Nothing" ? "No encounter." : "")}"
+}
+
+procedure "wilderness_check" {
+  param "where" {
+    type = place
+  }
+
+  roll "check" {
+    label = "the encounter check"
+    table = table.encounter_checks
+  }
+  roll "hour" {
+    label = "the hour"
+    dice  = "1d12"
+  }
+
+  effect "emit" {
+    event  = wilderness_encounter
+    target = param.where
+    args {
+      result = roll.check.row.RESULT == "Nothing" ? "Nothing" : roll.check.row.RESULT
+      hour   = roll.hour.total
+    }
+  }
+
+  # An encounter or an omen is the GM's to act on, and waits in the Reminders, not only as a line
+  # of the Log (l.896: a 1 is an encounter, a 2 an omen "signs or hints of an encounter"). The
+  # reaction (l.898) is one press away, for the first of the mice to speak
+  effect "remind" {
+    when    = roll.check.total <= 2
+    title   = "${roll.check.row.RESULT}, at hour ${roll.hour.total}."
+    note    = roll.check.total == 1 ? "An encounter: decide what the mice meet, and roll its reaction when it is met." : "An omen: signs or hints of an encounter. Decide what they are, and what they point to."
+    entity  = param.where
+    command = "reaction"
+    label   = "Roll a reaction"
+    on      = filter(seated(), each == first(seated()))
+  }
+}
+
+command "wilderness_check" {
+  label = "Encounter check"
+  for   = place
+  help  = "d6: a 1 is an encounter, a 2 an omen. If one occurs, a d12 for the hour. Outdoors, at the Morning and Evening Watch."
+
+  message = "The encounter check is rolled."
+
+  effect "wilderness_check" {
+    where = self
+  }
+}
+
+# A creature's reaction (l.898-915) when the mice meet one whose reaction is not obvious, rolled
+# for the one who speaks: a roll modifier, such as the fourth curse's -1, changes it
+command "reaction" {
+  label = "Reaction"
+  for   = mouse
+  one   = true
+  help  = "2d6 for the disposition of a creature met."
+
+  roll "reaction" {
+    table = table.reactions
+    tags  = [reaction]
+  }
+
+  message = "${roll.reaction.row.REACTION}. ${roll.reaction.row.QUESTION}"
+}

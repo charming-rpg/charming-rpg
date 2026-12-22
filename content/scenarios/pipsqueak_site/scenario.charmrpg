@@ -1,0 +1,220 @@
+# The Sunken Cellar: an adventure site and the road to it, to try Pipsqueak's spells, creatures,
+# hirelings, treasure, travel and generators
+
+scenario "pipsqueak_site" {
+  name               = "The Sunken Cellar"
+  version            = "0.1.0"
+  description        = "Three mice at the mouth of a sunken cellar, with spell tablets and a magic sword, to try casting, creatures with their own critical damage, hirelings, a hoard, a journey and the GM's generators."
+  system             = pipsqueak
+  min_system_version = "0.1.0"
+  players            = [wren, bracken, sorrel]
+}
+
+entity "cellar" {
+  type        = place
+  name        = "The sunken cellar"
+  description = "Damp stone steps, and the smell of old apples."
+}
+
+entity "market" {
+  type        = settlement
+  name        = "Hollowbury"
+  description = "A town of mice in a hollow elm, with a market."
+  SETTLEMENT  = true
+  SIZE        = 5
+}
+
+# Two mice home from an adventure, each with treasure to bring home for XP
+entity "lark" {
+  type     = mouse
+  name     = "Lark"
+  location = market
+  STR      = 8
+  MAX_STR  = 8
+  DEX      = 8
+  MAX_DEX  = 8
+  WIL      = 8
+  MAX_WIL  = 8
+  HP       = 3
+  MAX_HP   = 3
+}
+
+entity "lark_jewel" {
+  definition = found_treasure
+  location   = lark
+  holder     = "pack"
+  WHAT       = "A jewel"
+  PRICE      = 100
+}
+
+entity "tansy" {
+  type     = mouse
+  name     = "Tansy"
+  location = market
+  STR      = 8
+  MAX_STR  = 8
+  DEX      = 8
+  MAX_DEX  = 8
+  WIL      = 8
+  MAX_WIL  = 8
+  HP       = 3
+  MAX_HP   = 3
+}
+
+entity "tansy_plate" {
+  definition = found_treasure
+  location   = tansy
+  holder     = "pack"
+  WHAT       = "A silver plate"
+  PRICE      = 51
+}
+
+# A caster, with Magic Missile in one paw and Heal in the other
+entity "wren" {
+  type     = mouse
+  name     = "Wren"
+  location = cellar
+  STR      = 9
+  MAX_STR  = 9
+  DEX      = 10
+  MAX_DEX  = 10
+  WIL      = 8
+  MAX_WIL  = 8
+  HP       = 3
+  MAX_HP   = 3
+  PIPS     = 50
+}
+
+entity "wren_missile" {
+  definition = magic_missile
+  location   = wren
+  holder     = "main_paw"
+}
+
+entity "wren_heal" {
+  definition = heal
+  location   = wren
+  holder     = "off_paw"
+}
+
+# A fear tablet in the pack: not held in a paw, so it cannot be cast
+entity "wren_fear" {
+  definition = fear
+  location   = wren
+  holder     = "pack"
+}
+
+entity "bracken" {
+  type     = mouse
+  name     = "Bracken"
+  location = cellar
+  STR      = 7
+  MAX_STR  = 7
+  DEX      = 12
+  MAX_DEX  = 12
+  WIL      = 6
+  MAX_WIL  = 6
+  HP       = 2
+  MAX_HP   = 2
+  PIPS     = 25
+}
+
+# A sword which gives its power while wielded, and one which is cursed
+entity "bracken_sword" {
+  definition = magic_medium_weapon
+  location   = bracken
+  holder     = "main_paw"
+  SWORD      = "Wrought iron"
+  POWER      = "wrought_iron"
+}
+
+entity "bracken_cursed" {
+  definition = magic_light_weapon
+  location   = bracken
+  holder     = "pack"
+  SWORD      = "Rusty nail"
+  POWER      = "rusty_nail"
+  CURSE      = "critical_disadvantage"
+  LIFTED_BY  = "Making a selfless sacrifice in a life or death situation"
+}
+
+entity "rat" {
+  definition = rat
+  name       = "Rat"
+  location   = cellar
+}
+
+entity "ghost" {
+  definition = ghost
+  name       = "Ghost"
+  location   = cellar
+}
+
+entity "frog" {
+  definition = frog
+  name       = "Frog"
+  location   = cellar
+}
+
+entity "faerie" {
+  definition = faerie
+  name       = "Faerie"
+  location   = cellar
+}
+
+entity "centipede" {
+  definition = centipede
+  name       = "Centipede"
+  location   = cellar
+}
+
+entity "snake" {
+  definition = snake
+  name       = "Snake"
+  location   = cellar
+}
+
+entity "cellar_hoard" {
+  type     = hoard
+  name     = "The cellar's hoard"
+  location = cellar
+}
+
+# The road to the cellar, in autumn
+entity "road" {
+  type        = wilderness
+  name        = "The old road"
+  description = "A rutted track through the long grass."
+  SEASON      = "Autumn"
+}
+
+# The party, which keeps the Watch: the encounter check is rolled by it, outdoors
+entity "party" {
+  type = party
+  name = "The party"
+}
+
+entity "sorrel" {
+  type     = mouse
+  name     = "Sorrel"
+  location = road
+  STR      = 8
+  MAX_STR  = 8
+  DEX      = 9
+  MAX_DEX  = 9
+  WIL      = 10
+  MAX_WIL  = 10
+  HP       = 4
+  MAX_HP   = 4
+  PIPS     = 5
+}
+
+# A faction with a goal which needs three marks, one made
+entity "fenwatch" {
+  type      = faction
+  name      = "The Fenwatch"
+  GOAL      = "Subjugate a settlement"
+  NEEDED    = 3
+  PROGRESS  = 1
+  RESOURCES = 3
+}

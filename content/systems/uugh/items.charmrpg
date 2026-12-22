@@ -1,0 +1,19 @@
+# Uugh's things, one row each of items.csv. A definition is made of each,
+# named by its `id`, e.g. `definition.stone`. The columns are the item's
+# attributes, and an empty cell is the item's own default
+table "items" {
+  source = "items.csv"
+  key    = "id"
+  type   = item
+
+  column "description" {
+    type     = string
+    template = true
+  }
+}
+
+definition "item" {
+  for_each   = table.items
+  type       = item
+  attributes = row
+}

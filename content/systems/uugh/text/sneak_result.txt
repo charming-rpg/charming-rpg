@@ -1,0 +1,1 @@
+${self.name} sneak up on ${input.target.name}: rolled ${call.sneak.dice_text}, needed ${call.sneak.chance} or less. %{ if call.sneak.success }Close now!%{ else }${input.target.name} hear ${self.name}!%{ endif }

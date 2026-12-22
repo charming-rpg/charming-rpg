@@ -1,0 +1,124 @@
+# A small game for testing the page's sheet lists: a traveller's pack, whose
+# items open to be read, one with what it gives (see What a definition gives
+# in docs/dsl/abilities.md). It is only ever put in a stack for testing (see
+# scripts/test-web.sh).
+system "pocket" {
+  name        = "Pocket"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "A traveller and a pack: a small game for testing what an item gives on a sheet."
+}
+
+# Two kinds of place with a map, for the page's test of what a kind says of
+# itself where a new place's Kind is chosen (see Entity types and attributes
+# in docs/dsl/entity-types.md): `land` says its own label and short line, and takes the help of
+# `place`, which it extends; `place` says all three
+entity_type "place" {
+  label  = "Stopping place"
+  short  = "Somewhere the party stops, such as an inn or a camp."
+  help   = "A stopping place has a map of its own, which a fight is played out on."
+  is_map = true
+}
+
+entity_type "land" {
+  extends = place
+  label   = "Whole land"
+  short   = "A country to cross, a hex at a time."
+}
+
+# Says nothing of itself, and extends nothing which does, so is called by its
+# key in words, and the general hint stays
+entity_type "ruin" {
+  is_map = true
+}
+
+entity_type "traveller" {
+  attribute "STRIDE" {
+    type    = number
+    default = 60
+    label   = "Stride"
+  }
+
+  container "pack" {
+    holds  = trinket
+    grants = true
+  }
+}
+
+entity_type "trinket" {
+  attribute "BOUND" {
+    type    = bool
+    default = false
+    label   = "Bound"
+  }
+}
+
+function "while_bound" {
+  label = "While bound"
+  param "item" {}
+
+  value = param.item.BOUND
+}
+
+# Quick of foot, which a charm gives while it is bound
+status "quick" {
+  applies_to = traveller
+  label      = "Quick"
+
+  bonus {
+    STRIDE = 30
+  }
+}
+
+definition "lucky_charm" {
+  type        = trinket
+  name        = "Lucky charm"
+  description = "A knot of red thread."
+
+  grant "quick" {
+    status = quick
+    label  = "While bound: +30 Stride"
+    when   = while_bound(self)
+  }
+}
+
+definition "plain_stone" {
+  type        = trinket
+  name        = "Plain stone"
+  description = "Smooth, and good for nothing."
+}
+
+panel "here" {
+  kind = "summary"
+
+  title = subject.location.name
+  text  = subject.location.description
+}
+
+view "play" {
+  subject = viewer
+  panels  = [here]
+}
+
+view "character_sheet" {
+  subject = viewer
+  sheet   = traveller
+}
+
+sheet "traveller" {
+  subject_type = traveller
+
+  page "pack" {
+    label = "Pack"
+
+    group "carried" {
+      label   = "Carried"
+      compact = true
+
+      list "pack" {
+        label = "Pack"
+        items = subject.pack
+      }
+    }
+  }
+}

@@ -1,0 +1,253 @@
+/* Help (see Guides in docs/page/module.md): a guide, served as a page of its own, at a
+   width to read, in the page's colours */
+/* Help, beside the bar's buttons and Sign out: as tall as they are, and in
+   the accent's colour and weight, so it is found, but not filled, which is
+   the screen's one main action */
+.help-link, button.help-button {
+  display: inline-block;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* A mark to the eye alone: a screen reader reads Help */
+.help-link::before, button.help-button::before {
+  content: "?" / "";
+  margin-right: 0.35em;
+}
+
+.help-link:hover, button.help-button:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+.help-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.help-bar > a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.help-bar ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* On a narrow screen the list of guides is folded behind "Guides", so each
+   guide opens on its own text; on a wide one it stands in sight */
+.help-fold {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .help-bar .help-list {
+    display: none;
+  }
+
+  .help-fold {
+    display: block;
+  }
+
+  .help-fold summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .help-fold ul {
+    flex-direction: column;
+    margin-top: 0.4rem;
+  }
+}
+
+.help-bar a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.help a {
+  color: var(--accent);
+}
+
+.help-guide {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 4rem;
+}
+
+.help-guide h1 {
+  margin: 1rem 0 0.75rem;
+  font-size: 1.6rem;
+}
+
+.help-guide h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.help-guide h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.help-guide p, .help-guide ul, .help-guide ol {
+  margin: 0 0 0.75rem;
+}
+
+.help-guide table {
+  border-collapse: collapse;
+  margin: 0 0 1rem;
+}
+
+.help-guide th, .help-guide td {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-guide code {
+  font-size: 0.9em;
+}
+
+/* The guides at the head of the first screen, across both its columns, so
+   Your worlds and Your characters stay level below it; with the card hidden
+   they are where they were */
+.start-wide > .help-card {
+  grid-row: 3;
+  grid-column: 1 / -1;
+}
+
+/* Two columns only: on a narrow screen every part stacks (see above) */
+@media not all and (max-width: 52rem) {
+  .start-wide:has(> .help-card:not([hidden])) > .start-main,
+  .start-wide:has(> .help-card:not([hidden])) > .start-side {
+    grid-row: 4;
+  }
+}
+
+/* Its guides are links, not the bar's buttons, as a card is read */
+.help-card ul {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+/* Hide this is as wide as it needs, not the card (a grid stretches it) */
+.help-card > button {
+  justify-self: start;
+}
+
+.help-card li {
+  margin: 0.2rem 0;
+}
+
+.help-words {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.help-card h2:focus {
+  outline: none;
+}
+
+.help-card:has(h2:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+/* A long guide, the language's: its contents down the side where the
+   screen is wide, in sight as it is read, and the text beside them as wide
+   as its tables want; one column, the contents first, where it is not */
+.help-with-contents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.help-with-contents > .help-guide {
+  max-width: 64rem;
+}
+
+.help-contents {
+  padding: 1rem 1.25rem 0;
+}
+
+.help-contents h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.help-contents ul {
+  margin: 0;
+  padding-left: 1rem;
+  columns: 14rem;
+}
+
+@media (min-width: 70rem) {
+  .help-with-contents {
+    grid-template-columns: 16rem minmax(0, 64rem);
+    gap: 2rem;
+    justify-content: center;
+    padding: 0 1.5rem;
+  }
+
+  .help-with-contents > .help-guide {
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .help-contents {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: 1rem 0;
+  }
+
+  .help-contents ul {
+    columns: auto;
+  }
+}
+
+/* A table or an example wider than the text scrolls inside itself */
+.help-guide table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.help-guide pre {
+  overflow-x: auto;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.where-map {
+  max-width: 14rem;
+  cursor: default;
+}
+
+.where-words {
+  margin: 0.2rem 0;
+}

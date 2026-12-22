@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 400">
+  <title>A cloak fastened about the shoulders</title>
+  <path id="cloak" d="M56 94 Q100 82 144 94 L154 142 Q100 128 46 142 Z" fill="#5b2a3a" fill-opacity="0.5" stroke="#3a1a24" stroke-width="2" stroke-linejoin="round"/>
+  <circle id="clasp" cx="100" cy="92" r="5" fill="#c9a43a" stroke="#5b3a1a" stroke-width="1.5"/>
+</svg>

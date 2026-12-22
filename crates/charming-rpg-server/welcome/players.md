@@ -1,0 +1,1 @@
+Other players see your character and what it does, as the game shows it to them. Charming does not show them your name or email, unless they look after the world, as a player who made a world with an automatic GM does.

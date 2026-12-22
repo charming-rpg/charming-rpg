@@ -1,0 +1,25 @@
+# Two flat grounds for the layout test's map: plain colours made for it,
+# dedicated to the public domain
+
+tileset "plain" {
+  label   = "Plain"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming's layout test"
+
+  ground "dust" {
+    label = "Dust"
+    image = ["dust.png"]
+    span  = 4
+    turn  = false
+    color = "#a08c64"
+  }
+  ground "stone" {
+    label = "Stone"
+    image = ["stone.png"]
+    span  = 4
+    turn  = false
+    color = "#6e6e78"
+  }
+
+  order = ["dust", "stone"]
+}

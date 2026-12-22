@@ -1,0 +1,18 @@
+# The layout fixture's own look: plain, with a figure, a mark and a source
+
+theme "layout" {
+  css = "sheet.css"
+
+  shape "badge" {
+    image = "badge.svg"
+  }
+
+  mark "trained" {
+    label = "Trained"
+  }
+
+  source "calling" {
+    type  = calling
+    label = "Calling"
+  }
+}

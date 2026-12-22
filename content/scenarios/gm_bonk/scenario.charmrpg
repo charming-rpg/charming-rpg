@@ -1,0 +1,164 @@
+# Two Bonk with a human GM, who answers requests for time and can change the
+# world (see The GM's screen in docs/page/gm-screen.md)
+
+scenario "gm_bonk" {
+  name               = "Two Bonk with a GM"
+  version            = "0.1.0"
+  system             = uugh
+  min_system_version = "0.1.0"
+  players            = [uugh, ugga]
+  gm                 = "manual"
+}
+
+entity "cave" {
+  type        = place
+  name        = "Cave"
+  description = "Dark. Smell of old fire. Light come from outside."
+  EXITS       = [outside]
+}
+
+entity "outside" {
+  type        = place
+  name        = "Outside"
+  description = "Bright! Grass. Sky big."
+  EXITS       = [cave]
+}
+
+# Where a frightened Rabbit goes; no way in for Uugh
+entity "burrow" {
+  type        = place
+  name        = "Burrow"
+  description = "Deep hole. Rabbit safe."
+}
+
+entity "uugh" {
+  type        = character
+  name        = "Uugh"
+  description = "Big. Hairy. Hungry."
+  location    = cave
+  STR         = 3
+  INT         = 1
+  BNK         = 2
+  LIF         = 5
+  THROW       = 40
+  SNEAK       = 30
+}
+
+entity "ugga" {
+  type        = character
+  name        = "Ugga"
+  description = "Small. Quick. Also hungry."
+  location    = cave
+  STR         = 3
+  INT         = 1
+  BNK         = 2
+  LIF         = 5
+  THROW       = 40
+  SNEAK       = 30
+}
+
+entity "branch" {
+  definition = tree_branch
+  location   = cave
+}
+
+entity "shell" {
+  definition = shiny_shell
+  location   = cave
+}
+
+entity "stone" {
+  definition = stone
+  location   = outside
+}
+
+entity "rabbit" {
+  type        = creature
+  name        = "Rabbit"
+  description = "Small. Fluffy. ${self.BONKED ? "Not move." : "Nose twitch."}"
+  location    = outside
+  STR         = 0
+  INT         = 1
+  BNK         = 0
+  LIF         = 2
+  DISTANCE    = "far"
+}
+
+definition "vorpal_bunny" {
+  type        = beast
+  name        = "Vorpal Bunny"
+  description = "Small. White. Fluffy. ${self.BONKED ? "Not move." : "Teeth very long."}"
+  STR         = 3
+  INT         = 1
+  BNK         = 0
+  LIF         = 7
+  MORALE      = 10
+  BITE        = 30
+}
+
+entity "bunny" {
+  definition = vorpal_bunny
+  location   = outside
+}
+
+rule "rabbit_bonked" {
+  on   = bonked
+  when = trigger.target == entity.rabbit
+
+  effect "end_scenario" {
+    message = "Uugh eat tonight!"
+  }
+}
+
+rule "bunny_bonked" {
+  on   = bonked
+  when = trigger.target == entity.bunny
+
+  effect "end_scenario" {
+    message = "Uugh beat Vorpal Bunny! Uugh eat like chief tonight."
+  }
+}
+
+rule "uugh_bonked" {
+  on   = bonked
+  when = trigger.target == entity.uugh || trigger.target == entity.ugga
+
+  effect "end_scenario" {
+    message = "Uugh bonked by bunny. Uugh sleep now, hungry."
+  }
+}
+
+# The Rabbit hides, but the Vorpal Bunny is still there
+rule "rabbit_hides" {
+  on   = ran_away
+  when = trigger.target == entity.rabbit
+
+  effect "move" {
+    entity = trigger.target
+    to     = entity.burrow
+  }
+  effect "schedule" {
+    event  = peeks_out
+    target = trigger.target
+    after  = 5
+  }
+}
+
+# Five rounds later the Rabbit comes out again, far away
+event "peeks_out" {
+  message = "${trigger.target.name} peek out of burrow, far away."
+}
+
+rule "rabbit_comes_back" {
+  applies_to = creature
+  on         = peeks_out
+
+  effect "move" {
+    entity = self
+    to     = entity.outside
+  }
+  effect "set" {
+    attribute = self.DISTANCE
+    value     = "far"
+  }
+}

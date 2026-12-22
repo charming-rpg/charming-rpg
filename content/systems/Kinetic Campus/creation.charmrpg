@@ -1,0 +1,59 @@
+# How a character is made (see Creation in docs/engine/characters.md). An In-Group is fixed here, and with it
+# the short list of starting skills. A choice step picks a card once, and a
+# deck has repeats, so `deal_deck` makes the cards in play.
+choice_process "creation" {
+  label   = "Enrol"
+  creates = runner
+  sheet   = character_sheet
+
+  step "name" {
+    kind       = "text"
+    label      = "Name"
+    short      = "What do they call you on campus?"
+    attribute  = self.name
+    max_length = 60
+  }
+
+  step "group" {
+    kind    = "choose"
+    revisit = "gm"
+    label   = "In-Group"
+    short   = "Choose one. It is fixed for good."
+    from    = in_group
+    to      = self.group
+    min     = 1
+    max     = 1
+  }
+
+  step "skill" {
+    kind    = "choose"
+    revisit = "gm"
+    label   = "Skill"
+    short   = "Choose one from your In-Group's list."
+    from    = skill_pick
+    to      = self.skill_picks
+    min     = 1
+    max     = 1
+
+    require {
+      condition = contains(this.option.GROUPS, self.group.name)
+      reason    = "Not for a ${self.group.name}"
+    }
+  }
+
+  finish {
+    SKILLS = [for s in self.skill_picks : s.SKILL]
+  }
+}
+
+action "deal_deck" {
+  label = "Collect your starting deck"
+  actor = runner
+  when  = !self.READY && !self.HAS_CARDS
+
+  effect "create" {
+    for_each   = starting_deck(self.GROUP_TAG)
+    definition = each
+    to         = self.deck
+  }
+}

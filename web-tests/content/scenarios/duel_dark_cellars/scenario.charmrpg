@@ -1,0 +1,98 @@
+# Duel Dark Cellars: the duel in a dark black cellar, 40 by 30, for the page's tests of Fit, which
+# frames what the party knows of it and not the whole black map
+
+scenario "duel_dark_cellars" {
+  name               = "Duel Dark Cellars"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "cellar" {
+  type        = place
+  name        = "Cellars"
+  description = "No light but what you bring."
+  grid        = "square"
+  columns     = 40
+  rows        = 30
+  scale       = 5
+  ambient     = 0
+  fog         = "sight"
+
+  layer "ground" {
+    label = "Ground"
+  }
+
+  layer "lit" {
+    label   = "Visible light"
+    sense   = "sight"
+    tint    = "#e8c15a"
+    opacity = 0.25
+  }
+
+  layer "dark" {
+    label   = "Darkvision"
+    sense   = "dark"
+    filter  = "grey"
+    opacity = 0.6
+  }
+
+  layer "heat" {
+    label   = "Heat vision"
+    sense   = "heat"
+    tint    = "#ff5a1f"
+    opacity = 0.2
+  }
+
+  layer "notes" {
+    label   = "GM notes"
+    visible = false
+    above   = true
+
+    mark {
+      at   = point(5, 2)
+      text = "Pit trap. DC 15 to spot."
+      icon = "danger"
+    }
+  }
+
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = cellar
+  at       = point(2, 4)
+  TORCH    = 15
+}
+
+entity "blue" {
+  type       = fighter
+  name       = "Blue"
+  location   = cellar
+  at         = point(2, 6)
+  DARKVISION = 20
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = cellar
+  at       = point(34, 24)
+}
+
+entity "barrel" {
+  type     = prop
+  name     = "Barrel"
+  location = cellar
+  at       = point(4, 7)
+}
+
+entity "hole" {
+  type     = trap
+  name     = "Hidden Pit"
+  location = cellar
+  at       = point(5, 2)
+}

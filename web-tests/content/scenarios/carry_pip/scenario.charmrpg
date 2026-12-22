@@ -1,0 +1,47 @@
+# Carry Pip: Pip, with a two-handed axe in the main paw and a pack of five
+# slots' worth of things, for the page's test of sizes and slots filled
+# together
+scenario "carry_pip" {
+  name               = "Carry Pip"
+  version            = "0.1.0"
+  system             = carry
+  min_system_version = "0.1.0"
+  players            = [pip]
+  gm                 = "manual"
+}
+
+entity "lane" {
+  type        = place
+  name        = "Lane"
+  description = "Muddy, and quiet."
+}
+
+entity "pip" {
+  type     = porter
+  name     = "Pip"
+  location = lane
+}
+
+entity "axe" {
+  type       = thing
+  name       = "Axe"
+  location   = pip
+  holder     = "main_paw"
+  TWO_HANDED = true
+}
+
+entity "chest" {
+  type     = thing
+  name     = "Chest"
+  location = pip
+  holder   = "pack"
+  SLOTS    = 3
+}
+
+entity "rope" {
+  type     = thing
+  name     = "Rope"
+  location = pip
+  holder   = "pack"
+  SLOTS    = 2
+}

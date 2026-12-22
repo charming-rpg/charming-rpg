@@ -1,0 +1,104 @@
+# A semester is four runs: the same scenario played again as the next chapter
+# of the world. What is on the characters carries over, and all
+# of this puts the campus back as it was.
+
+# First, as what is on the map can only go once nothing refers to it
+rule "next_run_for_a_runner" {
+  applies_to = runner
+  on         = engine.chapter_started
+  priority   = "first"
+
+  effect "change" {
+    attribute = self.RUNS_DONE
+    by        = 1
+  }
+  effect "end_scenario" {
+    when    = self.RUNS_DONE + 1 >= self.RUNS_TO_PLAY
+    message = "It is over: ${standings(contents(self.map))}.%{ if length(graduates(contents(self.map))) > 0 } Graduating: ${join(graduates(contents(self.map)), ", ")}.%{ endif }"
+  }
+  effect "move" {
+    entity = self
+    at     = self.START
+  }
+  # What a run kept goes back to how it starts
+  effect "reset" {
+    attributes = [
+      READY, RUNNING, OUT, SITTING_OUT, FAILED_ONE, PLAYED, DRAFTED, TRAP_SET,
+      PASSED, RUN_TURN, STEPS, REDRAWS, COOL_TRADED, COOL_BOUGHT, FACING, FOE,
+      CAUGHT_BY, QUEST, CARRYING, SWAPPED, REPLACED,
+    ]
+  }
+  effect "set" {
+    attribute = self.CHAIN
+    value     = self.CHAIN_SIZE
+  }
+  effect "move" {
+    when   = self.reserve != null
+    entity = self.reserve
+    to     = self.OBSTACLES.discard
+  }
+  effect "move" {
+    when   = self.incoming != null
+    entity = self.incoming
+    to     = self.FOE.ATTACKS.discard
+  }
+}
+
+# What was on the map goes back to the table, and what was stock is gone
+rule "clear_an_obstacle" {
+  applies_to = obstacle
+  on         = engine.chapter_started
+  when       = self.SPOT != null
+
+  effect "move" {
+    when   = self.BUILDER != null
+    entity = self
+    to     = self.BUILDER.OBSTACLES.discard
+  }
+  effect "move" {
+    when   = self.trap != null
+    entity = self.trap
+    to     = self.trap.HOME.discard
+  }
+  effect "reset" {
+    attributes = [SPOT, FACE_UP, BUILDER]
+  }
+  # A stock obstacle was made for this run, and goes with it
+  effect "remove" {
+    when   = self.BUILDER == null
+    entity = self
+  }
+}
+
+rule "clear_a_spot" {
+  applies_to = spot
+  on         = engine.chapter_started
+
+  effect "set" {
+    attribute = self.FILLED
+    value     = false
+  }
+}
+
+rule "patrol_goes_home" {
+  applies_to = patroller
+  on         = engine.chapter_started
+
+  effect "move" {
+    entity = self
+    at     = self.WAYPOINTS[0]
+  }
+  effect "end_status" {
+    when   = self.QUARRY != null
+    status = chased
+    target = self.QUARRY
+    source = self
+  }
+  effect "reset" {
+    attributes = [LEG, HEADING, DONE, OPPONENT, ALERT]
+  }
+  effect "set" {
+    attribute = self.NERVE
+    value     = self.FULL_NERVE
+  }
+}

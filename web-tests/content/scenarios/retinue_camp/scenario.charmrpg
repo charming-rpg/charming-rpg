@@ -1,0 +1,44 @@
+# Retinue camp: two travellers' seats at a camp, one with a porter, for the
+# page's test of companions (see web-tests/tests/companions.spec.js)
+scenario "retinue_camp" {
+  name               = "Retinue camp"
+  version            = "0.1.0"
+  system             = retinue
+  min_system_version = "0.1.0"
+  players            = [ash, birch]
+  gm                 = "manual"
+}
+
+map "camp" {
+  type        = place
+  name        = "Camp"
+  description = "A fire, and two tents."
+  grid        = "square"
+  columns     = 8
+  rows        = 6
+  scale       = 5
+}
+
+entity "ash" {
+  type     = traveller
+  name     = "Ash"
+  location = camp
+  at       = point(2, 2)
+}
+
+entity "birch" {
+  type     = traveller
+  name     = "Birch"
+  location = camp
+  at       = point(5, 2)
+}
+
+# Hired, and rolled, as if made with its traveller
+entity "ash_porter" {
+  definition = porter
+  location   = camp
+  at         = point(3, 2)
+  BOSS       = ash
+  STR        = 8
+  HP         = 4
+}

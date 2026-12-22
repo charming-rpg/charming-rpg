@@ -1,0 +1,89 @@
+# Panels and views: attributes, the place, statuses, inventory, actions and the Event Log
+
+panel "attributes" {
+  kind = "attributes"
+}
+
+panel "place" {
+  kind  = "summary"
+  title = subject.location.name
+  text  = subject.location.description
+
+  list "Here" {
+    select {
+      in      = subject.location
+      exclude = [subject]
+    }
+  }
+  list "Exits" {
+    items = subject.location.EXITS
+  }
+}
+
+# Uugh's own state, on the play screen, so danger and what he carries can be seen
+panel "status" {
+  kind  = "summary"
+  title = subject.name
+  text  = "Round ${time.now}. Life ${subject.LIF}. In hand: ${default(subject.hand.name, "nothing")}."
+
+  list "Inventory" {
+    items = subject.inventory
+  }
+}
+
+panel "inventory" {
+  kind  = "entity_list"
+  title = "Carrying"
+
+  list "In hand" {
+    items = subject.hand
+  }
+  list "Inventory" {
+    items = subject.inventory
+  }
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 5
+}
+
+panel "scene" {
+  kind = "map"
+  map  = subject.map
+}
+
+view "play" {
+  subject = viewer
+  panels  = [scene, place, status, actions, event_log]
+}
+
+view "character_sheet" {
+  subject = viewer
+  panels  = [attributes, inventory]
+}
+
+view "item" {
+  subject_type = item
+  panels       = [attributes]
+}
+
+view "creature" {
+  subject_type = creature
+  panels       = [attributes]
+}
+
+view "character" {
+  subject_type = character
+  panels       = [attributes, inventory]
+}
+
+view "place" {
+  subject_type = place
+  panels       = [attributes]
+}

@@ -1,0 +1,110 @@
+# Stances (see Sustaining in docs/dsl/statuses.md). Holding a stance takes focus: a hero
+# keeps up two at once, and chooses which to drop to take a third. A hero who
+# falls drops them all.
+
+sustain "focus" {
+  applies_to = hero
+  label      = "Focus"
+  limit      = 2
+  when_full  = "choose"
+  while      = self.LIFE > 0
+}
+
+# Cover does not add up: only the best counts
+stacking "cover" {
+  combine = "highest"
+}
+
+status "braced" {
+  applies_to  = hero
+  label       = "Braced"
+  description = "+2 Guard. Only the best cover counts."
+
+  bonus {
+    stacking = cover
+    GUARD    = 2
+  }
+}
+
+status "ducking" {
+  applies_to  = hero
+  label       = "Ducking"
+  description = "+1 Guard. Only the best cover counts."
+
+  bonus {
+    stacking = cover
+    GUARD    = 1
+  }
+}
+
+status "keen" {
+  applies_to  = hero
+  label       = "Keen"
+  description = "+1 to Fencing."
+
+  roll_modifier {
+    rolls = [fencing]
+    add   = 1
+  }
+}
+
+action "brace" {
+  label = "Brace (Guard +2)"
+  actor = hero
+  when  = self.LIFE > 0 && !has_status(self, status.braced)
+
+  effect "status" {
+    status  = braced
+    target  = self
+    sustain = focus
+  }
+}
+
+action "duck" {
+  label = "Duck (Guard +1)"
+  actor = hero
+  when  = self.LIFE > 0 && !has_status(self, status.ducking)
+
+  effect "status" {
+    status  = ducking
+    target  = self
+    sustain = focus
+  }
+}
+
+action "watch_the_blade" {
+  label = "Watch the blade (Fencing +1)"
+  actor = hero
+  when  = self.LIFE > 0 && !has_status(self, status.keen)
+
+  effect "status" {
+    status  = keen
+    target  = self
+    sustain = focus
+  }
+}
+
+action "relax" {
+  label = "Relax every stance"
+  actor = hero
+  when  = length(sustaining(self, sustain.focus)) > 0
+
+  effect "end_sustain" {
+    sustain = focus
+  }
+}
+
+# A blow which lands shakes the hero, until they take bear form: a bear knows
+# no fear
+status "shaken" {
+  applies_to  = hero
+  label       = "Shaken"
+  description = "Disadvantage on Lore, until you take bear form."
+  repeat      = "keep"
+  until       = has_status(self, status.bear)
+
+  roll_modifier {
+    rolls = [lore]
+    flag  = disadvantage
+  }
+}

@@ -1,0 +1,5 @@
+id,name,TAG,DIFFICULTY,HIT
+shove,Shove,Physical,20,2
+trip,Trip,Physical,10,1
+put_down,Put-Down,Extracurricular,20,2
+smart_remark,Smart Remark,Academic,10,1

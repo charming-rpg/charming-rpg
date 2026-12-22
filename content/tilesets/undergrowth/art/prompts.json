@@ -1,0 +1,165 @@
+{
+  "style": "Seen straight down from directly above, orthographic, macro photograph-like hand-painted texture of the ground as a tiny mouse would see it, soft even daylight, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, mice, creatures, animals, insects, buildings, isometric, 3d render, depth of field blur, one large central object, humans, coins",
+  "grounds": {
+    "packed_earth": {
+      "subject": "Packed dark brown earth of a burrow floor, smooth hard-trodden soil with tiny crumbs, a few fine grains of grit, faint paw-scuffed marks, the same everywhere",
+      "seeds": [
+        2001,
+        2002
+      ],
+      "keep": [
+        2001
+      ]
+    },
+    "rooty_soil": {
+      "subject": "Dark crumbly soil crossed by many thin pale tree roots and rootlets, each root as thick as a pencil, tangled evenly across the whole picture, small clods of earth between them",
+      "seeds": [
+        2011,
+        2012
+      ],
+      "keep": [
+        2012
+      ]
+    },
+    "leaf_litter": {
+      "subject": "Forest floor covered evenly in fallen dry leaves, brown, russet and ochre, each leaf about as long as a hand, overlapping, a few tiny twigs, no soil visible",
+      "seeds": [
+        2021,
+        2022
+      ],
+      "keep": [
+        2021
+      ]
+    },
+    "moss": {
+      "subject": "A soft carpet of bright green moss, each tiny stem and frond visible, dense cushions with small darker hollows, damp, evenly spread",
+      "seeds": [
+        2031,
+        2032
+      ],
+      "keep": [
+        2032
+      ],
+      "match": {
+        "to": "packed_earth",
+        "amount": 0.25
+      }
+    },
+    "pebbles": {
+      "subject": "Gravel and grit of rounded pebbles in grey, tan and brown, each pebble about a hand wide, packed closely with dark earth in the gaps, evenly spread, about thirty pebbles across the picture",
+      "seeds": [
+        2041,
+        2042
+      ],
+      "keep": [
+        2041,
+        2042
+      ]
+    },
+    "puddle": {
+      "subject": "Shallow standing water seen from directly above, dark glossy brown-green water with a mirror-like sheen, soft concentric ripples and bright reflections of the sky, a few drowned leaves, twigs and pale pebbles visible under the clear surface, the water fills the whole picture, no shore, no mud bank",
+      "seeds": [
+        2301,
+        2302,
+        2303,
+        2304
+      ],
+      "keep": [
+        2303
+      ]
+    },
+    "bark": {
+      "subject": "Rough tree bark of an old oak seen close up, deep vertical furrows and ridges of grey-brown bark, small flakes, lichen specks, evenly across the picture",
+      "seeds": [
+        2061,
+        2062
+      ],
+      "keep": [
+        2062
+      ]
+    },
+    "floorboards": {
+      "subject": "Old wooden floorboards of a house floor seen from very close, each plank about as wide as a fifth of the picture, long pale oak grain, dark narrow gaps between boards, a few nail heads, dust and crumbs in the gaps",
+      "seeds": [
+        2071,
+        2072
+      ],
+      "keep": [
+        2072
+      ]
+    },
+    "linoleum": {
+      "subject": "Worn kitchen floor tiles, large square cream and dark green checkered squares, about four squares across the picture, scuffed, grimy grout lines, crumbs and dust",
+      "seeds": [
+        2081,
+        2082
+      ],
+      "keep": [
+        2082
+      ]
+    },
+    "concrete": {
+      "subject": "Rough grey concrete of a drain floor, pitted and speckled with fine grit, small cracks, damp dark stains, grime, evenly textured",
+      "seeds": [
+        2091,
+        2092
+      ],
+      "keep": [
+        2092
+      ]
+    },
+    "straw": {
+      "subject": "Loose straw and seed husks and grains of wheat scattered evenly on a granary floor, golden and pale yellow stalks crossing in all directions, grain kernels between them, dust",
+      "seeds": [
+        2101,
+        2102
+      ],
+      "keep": [
+        2101
+      ]
+    }
+  },
+  "walls": {
+    "earth_wall": {
+      "subject": "The top of a wall of rough packed earth, seen from above, lumpy dark clay soil with small stones and root ends, the same everywhere",
+      "seeds": [
+        2201,
+        2202
+      ],
+      "keep": [
+        2202
+      ]
+    },
+    "root_wall": {
+      "subject": "The top of a wall of tangled thick brown tree roots knotted together with soil between, seen from above, the same everywhere",
+      "seeds": [
+        2211,
+        2212
+      ],
+      "keep": [
+        2211
+      ]
+    },
+    "brick_wall": {
+      "subject": "The top of a human brick wall seen from above, red-brown bricks with pale mortar lines laid in rows, each brick about a fifth of the picture's width, weathered and chipped",
+      "seeds": [
+        2221,
+        2222
+      ],
+      "keep": [
+        2221
+      ]
+    },
+    "skirting_wall": {
+      "subject": "The top of a painted wooden skirting board seen from directly above, a smooth pale cream painted wooden strip with fine grain, faint dust, a few scuffs",
+      "seeds": [
+        2231,
+        2232
+      ],
+      "keep": [
+        2232
+      ]
+    }
+  }
+}

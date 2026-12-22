@@ -1,0 +1,83 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "canopy": {
+      "subject": "Dense jungle canopy seen from far above: about five large tree crowns across the picture, each crown 25 feet wide, many shades of green from lime to deep emerald, a few vines",
+      "seeds": [
+        1101,
+        1102,
+        1103,
+        1104
+      ],
+      "keep": [
+        1103,
+        1102
+      ]
+    },
+    "broadleaf": {
+      "subject": "Lush jungle undergrowth of large bright green broad leaves and palm fronds, each leaf about two feet long, seen from above",
+      "seeds": [
+        1105,
+        1106,
+        1107,
+        1108
+      ],
+      "keep": [
+        1107,
+        1106
+      ]
+    },
+    "leaf_floor": {
+      "subject": "Jungle floor of dark brown soil strewn with large fallen yellow-brown leaves, thin roots and seed pods",
+      "seeds": [
+        1109,
+        1110,
+        1111,
+        1112
+      ],
+      "keep": [
+        1110,
+        1109
+      ]
+    },
+    "laterite": {
+      "subject": "Bare rust-red laterite clay earth, packed and slightly cracked, with a few small stones, no tracks",
+      "seeds": [
+        1113,
+        1114,
+        1115,
+        1116
+      ],
+      "keep": [
+        1116,
+        1113
+      ]
+    },
+    "river": {
+      "subject": "Open river water only, filling the whole picture edge to edge: opaque olive-green and brown water with faint streaks of current all flowing the same way, soft light glints, a few small drifting leaves, no banks, no land, no islands, no sandbars",
+      "seeds": [
+        1129,
+        1130,
+        1131,
+        1132
+      ],
+      "keep": [
+        1129,
+        1130
+      ]
+    },
+    "mossy_stone": {
+      "subject": "Ancient grey stone paving slabs half covered in vivid green moss, each slab about 3 feet across, with moss in the joints",
+      "seeds": [
+        1121,
+        1122,
+        1123,
+        1124
+      ],
+      "keep": [
+        1124
+      ]
+    }
+  }
+}

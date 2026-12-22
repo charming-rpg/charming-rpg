@@ -1,0 +1,12 @@
+# Kinetic Campus's own look: a noticeboard of index cards and tape (see
+# Themes in docs/dsl/sheets.md)
+theme "campus" {
+  css = "campus.css"
+
+  mark "uncommon" {
+    label = "Uncommon"
+  }
+  mark "rare" {
+    label = "Rare"
+  }
+}

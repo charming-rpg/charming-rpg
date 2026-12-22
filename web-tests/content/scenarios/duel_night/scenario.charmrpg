@@ -1,0 +1,51 @@
+# Duel Night: the duel in the arena at night, with a clock, for the page's tests
+
+scenario "duel_night" {
+  name               = "Duel Night"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  content_notes      = ["the dark", "duels to the death"]
+  min_age            = 13
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type      = fighter
+  name      = "Red"
+  location  = arena
+  abilities = [feint]
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = arena
+  KIN      = troll
+}
+
+entity "pit" {
+  type     = trap
+  name     = "Hidden Pit"
+  location = arena
+}
+
+# A clock of the GM's, which belongs to no character (see Clocks in
+# DSL.md)
+clock "alarm" {
+  label    = "The alarm"
+  segments = 4
+}

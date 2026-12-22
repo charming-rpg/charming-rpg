@@ -1,0 +1,7 @@
+id,ROLL,PATTERN
+pattern_solid,1,Solid
+pattern_brindle,2,Brindle
+pattern_patchy,3,Patchy
+pattern_banded,4,Banded
+pattern_marbled,5,Marbled
+pattern_flecked,6,Flecked

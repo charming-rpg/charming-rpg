@@ -1,0 +1,782 @@
+{
+  "about": "Cases of the marks in prose (see Prose in docs/dsl/text-templates.md), read alike by charming_rpg_dsl::prose and the page's prose.js. Each read case gives `text`, the blocks it reads as, and `plain`, the text with the marks taken out. A block is {\"p\": spans}, {\"ul\": [spans, ...]} or {\"table\": {\"align\": [...], \"head\": [spans, ...], \"rows\": [[spans, ...], ...]}}. A span is {\"text\": \"...\"}, with \"strong\": true and \"em\": true where they hold; spans next to each other of the same marks are one. Each escape case gives a value worked out by a template and how it is written into prose.",
+  "read": [
+    {
+      "name": "plain text is one paragraph",
+      "text": "You have Darkvision with a range of 60 feet.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "You have Darkvision with a range of 60 feet."
+            }
+          ]
+        }
+      ],
+      "plain": "You have Darkvision with a range of 60 feet."
+    },
+    {
+      "name": "empty text has no blocks",
+      "text": "",
+      "blocks": [],
+      "plain": ""
+    },
+    {
+      "name": "a single line break is a space, each line trimmed",
+      "text": "You can see in Dim Light\n  within a specified range.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "You can see in Dim Light within a specified range."
+            }
+          ]
+        }
+      ],
+      "plain": "You can see in Dim Light within a specified range."
+    },
+    {
+      "name": "a blank line parts paragraphs, and many blank lines are one",
+      "text": "As a Dragonborn, you have these special traits.\n\n\n**Darkvision.** You have Darkvision.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "As a Dragonborn, you have these special traits."
+            }
+          ]
+        },
+        {
+          "p": [
+            {
+              "text": "Darkvision.",
+              "strong": true
+            },
+            {
+              "text": " You have Darkvision."
+            }
+          ]
+        }
+      ],
+      "plain": "As a Dragonborn, you have these special traits.\n\nDarkvision. You have Darkvision."
+    },
+    {
+      "name": "a line of spaces is blank, and Windows line ends are line ends",
+      "text": "One.\r\n   \r\nTwo.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "One."
+            }
+          ]
+        },
+        {
+          "p": [
+            {
+              "text": "Two."
+            }
+          ]
+        }
+      ],
+      "plain": "One.\n\nTwo."
+    },
+    {
+      "name": "emphasis",
+      "text": "Each creature of *your choice* in range.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "Each creature of "
+            },
+            {
+              "text": "your choice",
+              "em": true
+            },
+            {
+              "text": " in range."
+            }
+          ]
+        }
+      ],
+      "plain": "Each creature of your choice in range."
+    },
+    {
+      "name": "emphasis inside strong",
+      "text": "**Using a *Higher-Level* Spell Slot.**",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "Using a ",
+              "strong": true
+            },
+            {
+              "text": "Higher-Level",
+              "strong": true,
+              "em": true
+            },
+            {
+              "text": " Spell Slot.",
+              "strong": true
+            }
+          ]
+        }
+      ],
+      "plain": "Using a Higher-Level Spell Slot."
+    },
+    {
+      "name": "a strong mark left open is text",
+      "text": "**Darkvision. You have it.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "**Darkvision. You have it."
+            }
+          ]
+        }
+      ],
+      "plain": "**Darkvision. You have it."
+    },
+    {
+      "name": "an emphasis mark left open is text",
+      "text": "Roll 2d6 * 3 for it.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "Roll 2d6 * 3 for it."
+            }
+          ]
+        }
+      ],
+      "plain": "Roll 2d6 * 3 for it."
+    },
+    {
+      "name": "a mark does not reach past its paragraph",
+      "text": "*One\n\ntwo*",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "*One"
+            }
+          ]
+        },
+        {
+          "p": [
+            {
+              "text": "two*"
+            }
+          ]
+        }
+      ],
+      "plain": "*One\n\ntwo*"
+    },
+    {
+      "name": "escapes",
+      "text": "A \\*star\\*, a \\| bar, a \\\\ and \\- a dash, and \\q kept.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "A *star*, a | bar, a \\ and - a dash, and \\q kept."
+            }
+          ]
+        }
+      ],
+      "plain": "A *star*, a | bar, a \\ and - a dash, and \\q kept."
+    },
+    {
+      "name": "an escaped dash at a line's start is no list",
+      "text": "\\- 5 feet",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "- 5 feet"
+            }
+          ]
+        }
+      ],
+      "plain": "- 5 feet"
+    },
+    {
+      "name": "a list",
+      "text": "You gain these benefits:\n- **Speed.** Your Speed increases by 10 feet.\n- You can Dash as a Bonus Action.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "You gain these benefits:"
+            }
+          ]
+        },
+        {
+          "ul": [
+            [
+              {
+                "text": "Speed.",
+                "strong": true
+              },
+              {
+                "text": " Your Speed increases by 10 feet."
+              }
+            ],
+            [
+              {
+                "text": "You can Dash as a Bonus Action."
+              }
+            ]
+          ]
+        }
+      ],
+      "plain": "You gain these benefits:\n\n- Speed. Your Speed increases by 10 feet.\n- You can Dash as a Bonus Action."
+    },
+    {
+      "name": "a line which is not an item ends the list",
+      "text": "- One\n- Two\nAfter.",
+      "blocks": [
+        {
+          "ul": [
+            [
+              {
+                "text": "One"
+              }
+            ],
+            [
+              {
+                "text": "Two"
+              }
+            ]
+          ]
+        },
+        {
+          "p": [
+            {
+              "text": "After."
+            }
+          ]
+        }
+      ],
+      "plain": "- One\n- Two\n\nAfter."
+    },
+    {
+      "name": "a dash with no space after it is text",
+      "text": "-5 feet of Speed.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "-5 feet of Speed."
+            }
+          ]
+        }
+      ],
+      "plain": "-5 feet of Speed."
+    },
+    {
+      "name": "a table",
+      "text": "The staff regains charges.\n\n| Spell | Charge Cost |\n|---|--:|\n| Cure Wounds | 1 charge per spell level |\n| **Lesser Restoration** | 2 |",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "The staff regains charges."
+            }
+          ]
+        },
+        {
+          "table": {
+            "align": [
+              "left",
+              "right"
+            ],
+            "head": [
+              [
+                {
+                  "text": "Spell"
+                }
+              ],
+              [
+                {
+                  "text": "Charge Cost"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "text": "Cure Wounds"
+                  }
+                ],
+                [
+                  {
+                    "text": "1 charge per spell level"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "text": "Lesser Restoration",
+                    "strong": true
+                  }
+                ],
+                [
+                  {
+                    "text": "2"
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "plain": "The staff regains charges.\n\nSpell | Charge Cost\nCure Wounds | 1 charge per spell level\nLesser Restoration | 2"
+    },
+    {
+      "name": "a table's alignments",
+      "text": "| a | b | c | d |\n| :-- | :-: | --: | --- |\n| 1 | 2 | 3 | 4 |",
+      "blocks": [
+        {
+          "table": {
+            "align": [
+              "left",
+              "center",
+              "right",
+              "left"
+            ],
+            "head": [
+              [
+                {
+                  "text": "a"
+                }
+              ],
+              [
+                {
+                  "text": "b"
+                }
+              ],
+              [
+                {
+                  "text": "c"
+                }
+              ],
+              [
+                {
+                  "text": "d"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "text": "1"
+                  }
+                ],
+                [
+                  {
+                    "text": "2"
+                  }
+                ],
+                [
+                  {
+                    "text": "3"
+                  }
+                ],
+                [
+                  {
+                    "text": "4"
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "plain": "a | b | c | d\n1 | 2 | 3 | 4"
+    },
+    {
+      "name": "a table's lines need no bar at their end, and a short row is filled with empty cells",
+      "text": "| d4 | Colour\n|---|---\n| 1 | Red\n| 2",
+      "blocks": [
+        {
+          "table": {
+            "align": [
+              "left",
+              "left"
+            ],
+            "head": [
+              [
+                {
+                  "text": "d4"
+                }
+              ],
+              [
+                {
+                  "text": "Colour"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "text": "1"
+                  }
+                ],
+                [
+                  {
+                    "text": "Red"
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "text": "2"
+                  }
+                ],
+                []
+              ]
+            ]
+          }
+        }
+      ],
+      "plain": "d4 | Colour\n1 | Red\n2 | "
+    },
+    {
+      "name": "a row longer than the header loses its extra cells",
+      "text": "| a | b |\n|---|---|\n| 1 | 2 | 3 |",
+      "blocks": [
+        {
+          "table": {
+            "align": [
+              "left",
+              "left"
+            ],
+            "head": [
+              [
+                {
+                  "text": "a"
+                }
+              ],
+              [
+                {
+                  "text": "b"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "text": "1"
+                  }
+                ],
+                [
+                  {
+                    "text": "2"
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "plain": "a | b\n1 | 2"
+    },
+    {
+      "name": "an escaped bar is inside a cell",
+      "text": "| a | b |\n|---|---|\n| 1 \\| 2 | 3 |",
+      "blocks": [
+        {
+          "table": {
+            "align": [
+              "left",
+              "left"
+            ],
+            "head": [
+              [
+                {
+                  "text": "a"
+                }
+              ],
+              [
+                {
+                  "text": "b"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "text": "1 | 2"
+                  }
+                ],
+                [
+                  {
+                    "text": "3"
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      ],
+      "plain": "a | b\n1 | 2 | 3"
+    },
+    {
+      "name": "bars with no row of dashes are a paragraph",
+      "text": "| a | b |\n| 1 | 2 |",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "| a | b | | 1 | 2 |"
+            }
+          ]
+        }
+      ],
+      "plain": "| a | b | | 1 | 2 |"
+    },
+    {
+      "name": "a list or a table may follow a paragraph's line with no blank line, and a table ends at a line with no bar",
+      "text": "Roll on this table:\n| d2 | Effect |\n|---|---|\n| 1 | Fire |\nThen it ends.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "Roll on this table:"
+            }
+          ]
+        },
+        {
+          "table": {
+            "align": [
+              "left",
+              "left"
+            ],
+            "head": [
+              [
+                {
+                  "text": "d2"
+                }
+              ],
+              [
+                {
+                  "text": "Effect"
+                }
+              ]
+            ],
+            "rows": [
+              [
+                [
+                  {
+                    "text": "1"
+                  }
+                ],
+                [
+                  {
+                    "text": "Fire"
+                  }
+                ]
+              ]
+            ]
+          }
+        },
+        {
+          "p": [
+            {
+              "text": "Then it ends."
+            }
+          ]
+        }
+      ],
+      "plain": "Roll on this table:\n\nd2 | Effect\n1 | Fire\n\nThen it ends."
+    },
+    {
+      "name": "nothing else is a mark",
+      "text": "# Heading\n1. First\n<b>bold</b> _under_ [link](http://x) `code`",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "# Heading 1. First <b>bold</b> _under_ [link](http://x) `code`"
+            }
+          ]
+        }
+      ],
+      "plain": "# Heading 1. First <b>bold</b> _under_ [link](http://x) `code`"
+    },
+    {
+      "name": "a star with a space after it opens nothing, so arithmetic is text",
+      "text": "Roll 2 * 3 * 4.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "Roll 2 * 3 * 4."
+            }
+          ]
+        }
+      ],
+      "plain": "Roll 2 * 3 * 4."
+    },
+    {
+      "name": "three stars are strong and emphasis",
+      "text": "***Curse.***",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "Curse.",
+              "strong": true,
+              "em": true
+            }
+          ]
+        }
+      ],
+      "plain": "Curse."
+    },
+    {
+      "name": "strong inside emphasis",
+      "text": "*a **b** c*",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "a ",
+              "em": true
+            },
+            {
+              "text": "b",
+              "strong": true,
+              "em": true
+            },
+            {
+              "text": " c",
+              "em": true
+            }
+          ]
+        }
+      ],
+      "plain": "a b c"
+    },
+    {
+      "name": "marks inside a word",
+      "text": "a**b**c",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "a"
+            },
+            {
+              "text": "b",
+              "strong": true
+            },
+            {
+              "text": "c"
+            }
+          ]
+        }
+      ],
+      "plain": "abc"
+    },
+    {
+      "name": "a mark across a single line break",
+      "text": "**Breath\nWeapon.**",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "Breath Weapon.",
+              "strong": true
+            }
+          ]
+        }
+      ],
+      "plain": "Breath Weapon."
+    },
+    {
+      "name": "a dash alone is no item, and an indented item is one",
+      "text": "- \n  - x",
+      "blocks": [
+        {
+          "p": [
+            {
+              "text": "-"
+            }
+          ]
+        },
+        {
+          "ul": [
+            [
+              {
+                "text": "x"
+              }
+            ]
+          ]
+        }
+      ],
+      "plain": "-\n\n- x"
+    }
+  ],
+  "escape": [
+    {
+      "name": "plain text is unchanged",
+      "value": "Brannoc",
+      "prose": "Brannoc"
+    },
+    {
+      "name": "stars, bars and backslashes are escaped",
+      "value": "A*B|C\\D",
+      "prose": "A\\*B\\|C\\\\D"
+    },
+    {
+      "name": "a dash is escaped only where the value starts",
+      "value": "- one - two",
+      "prose": "\\- one - two"
+    }
+  ],
+  "warn": [
+    {
+      "name": "a strong mark left open",
+      "text": "**Darkvision. You have it.",
+      "warnings": [
+        "a `**` is left open"
+      ]
+    },
+    {
+      "name": "an emphasis mark left open is not warned of, as `*` is often arithmetic",
+      "text": "Roll 2d6 * 3.",
+      "warnings": []
+    },
+    {
+      "name": "a table with no row of dashes",
+      "text": "| a | b |\n| 1 | 2 |",
+      "warnings": [
+        "a table needs a row of `---` under its header"
+      ]
+    },
+    {
+      "name": "a row longer than its header",
+      "text": "| a | b |\n|---|---|\n| 1 | 2 | 3 |",
+      "warnings": [
+        "a table's row has 3 cells, its header 2"
+      ]
+    },
+    {
+      "name": "plain prose",
+      "text": "**Darkvision.** You have it.",
+      "warnings": []
+    }
+  ]
+}

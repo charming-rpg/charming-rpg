@@ -1,0 +1,130 @@
+/* Pipsqueak (see Themes in docs/dsl/sheets.md): straw paper, acorn ink and moss, with stitched,
+ * rounded boxes. Served inside the selector of the sheets which use it, so it styles only them.
+ * Declarations outside any rule set the sheet's own colours, for light and for dark. */
+
+--paper: #f2e6c4;
+--panel: #fbf3d8;
+--ink: #33260f;
+--quiet: #6c5a38;
+--line: #c4a96c;
+--accent: #4f7a25;
+--gold: #c07d1f;
+background: var(--paper);
+padding: 0.75rem;
+border-radius: 14px;
+
+@media (prefers-color-scheme: dark) {
+  --paper: #1b2314;
+  --panel: #252f1c;
+  --ink: #f0e7c9;
+  --quiet: #b3aa80;
+  --line: #55663b;
+  --accent: #b5d66b;
+  --gold: #e3b24d;
+}
+
+.sheet-title,
+.sheet-group-title,
+.sheet-card-title,
+.sheet-big,
+.sheet-tab {
+  font-family: "Candara", "Trebuchet MS", "Gill Sans", sans-serif;
+}
+
+/* A box is stitched, as a mouse would sew it */
+.sheet-group {
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.sheet-group-title {
+  color: var(--accent);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+.sheet-group-title::before {
+  content: "";
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-inline-end: 0.45rem;
+  border-radius: 50%;
+  background: var(--gold);
+  vertical-align: -0.05rem;
+  box-shadow: -0.55rem -0.3rem 0 -0.2rem var(--gold), 0.55rem -0.3rem 0 -0.2rem var(--gold);
+}
+
+.sheet-card {
+  border-color: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+/* The scores are big and round, as a seed is */
+.sheet-stat .sheet-big {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.sheet-small {
+  border-color: var(--gold);
+}
+
+.sheet-mark {
+  border-color: var(--gold);
+}
+
+/* Hit protection, a pip each, and a lost one hollow */
+.sheet-pips .pip {
+  border-color: var(--gold);
+  border-radius: 50%;
+}
+
+.sheet-pips .pip.full {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.sheet-meter {
+  accent-color: var(--accent);
+}
+
+/* A Condition is a small tag of its own colour */
+.sheet-chip {
+  border-color: var(--gold);
+  border-radius: 999px;
+}
+
+/* The pack's slots are boxes of one size, so a thing across several is read by its words */
+.sheet-group.layout-grid .sheet-group-body {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.sheet-group.layout-grid .sheet-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 3.2rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.sheet-group.layout-grid .sheet-row > .sheet-mark.none {
+  display: none;
+}
+
+.sheet-group.layout-grid .sheet-row > .sheet-label {
+  font-size: 0.75rem;
+  color: var(--quiet);
+}
+
+.sheet-slot.empty {
+  border-bottom-color: var(--line);
+}

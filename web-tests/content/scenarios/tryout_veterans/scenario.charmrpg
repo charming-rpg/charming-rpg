@@ -1,0 +1,33 @@
+# A scenario whose heroes start at the second level, for testing a scenario's
+# starting level (see Characters fitting a scenario in docs/dsl/scenarios.md):
+# a hero made for it is trained once, as it is made. Rue is in the party, made
+# at that level; Newcomer is an open seat
+scenario "tryout_veterans" {
+  name               = "Tryout Veterans"
+  version            = "0.1.0"
+  system             = tryout
+  min_system_version = "0.1.0"
+  starting_level     = 2
+  players            = [rue, newcomer]
+  gm                 = "manual"
+}
+
+entity "rue" {
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Rue" }
+    step "roll" { rolled = [4, 3, 3] }
+    step "scores" { values = { MIGHT = 4, GRACE = 3, WITS = 3 } }
+    step "wares" { chosen = [lamp] }
+
+    level {
+      step "where" { chosen = [drill_yard] }
+    }
+  }
+}
+
+entity "newcomer" {
+  type = hero
+  name = "Newcomer"
+}

@@ -1,0 +1,20 @@
+# A hero on the road, in no place yet, with what she carries, for testing
+# the GM's world list (see The GM's table on the page in docs/page/gm-screen.md)
+scenario "tryout_road" {
+  name               = "Tryout Road"
+  version            = "0.1.0"
+  system             = tryout
+  min_system_version = "0.1.0"
+  players            = [dot]
+  gm                 = "manual"
+}
+
+entity "dot" {
+  type = hero
+  name = "Dot"
+}
+
+entity "dots_rope" {
+  definition = rope
+  location   = dot
+}

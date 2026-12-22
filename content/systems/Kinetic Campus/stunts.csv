@@ -1,0 +1,8 @@
+id,name,FLAVOUR,TAG,CHANCE,TRICK_MAX,SKILL
+sprint,Sprint,Flat out.,Physical,80,1,Track and Field
+leap,Leap,Up and over.,Physical,80,1,Acrobatics
+wall_run,Wall Run,Gravity is a suggestion.,Physical,65,2,Track and Field
+study,Study,You read the fine print.,Academic,80,1,
+cram,Cram,One long night.,Academic,65,3,
+improvise,Improvise,"Yes, and.",Extracurricular,80,1,
+power_chord,Power Chord,Everybody looks round.,Extracurricular,65,2,

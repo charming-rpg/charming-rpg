@@ -1,0 +1,109 @@
+# Weapon masteries (see A status's own roll modifiers and charges in docs/dsl/statuses.md): each is a small lasting thing
+# a hit leaves on its target, ending by itself
+
+# Vex: the attacker has advantage on their next attack against it, until the
+# end of their next turn
+status "vexed" {
+  applies_to  = fighter
+  label       = "Vexed"
+  description = "${source.name} has advantage on their next attack against it."
+  charges     = 1
+
+  ends_on {
+    turn_end = source
+    next     = true
+  }
+
+  roll_modifier {
+    holder   = "rolled_against"
+    rolls    = [attack]
+    rolls_by = source
+    flag     = advantage
+  }
+}
+
+# Sap: disadvantage on its own next attack, until the start of the
+# attacker's next turn
+status "sapped" {
+  applies_to  = fighter
+  label       = "Sapped"
+  description = "Disadvantage on its next attack."
+  charges     = 1
+
+  ends_on {
+    turn_start = source
+  }
+
+  roll_modifier {
+    rolls = [attack]
+    flag  = disadvantage
+  }
+}
+
+# Cut: bleeding, worse with each cut, as its turn starts
+status "bleeding" {
+  applies_to  = fighter
+  label       = "Bleeding"
+  description = "Loses ${instance.stacks} Life as its turn starts."
+  repeat      = "stack"
+  max         = 3
+
+  # Bleeding is damage, so it goes through `damage`, and a fighter
+  # bleeding while concentrating saves to hold on
+  rule "bleed" {
+    on = engine.turn_started
+
+    effect "damage" {
+      target = self
+      amount = instance.stacks
+    }
+  }
+}
+
+# Concentration (see Sustaining in docs/dsl/statuses.md): one blessing at a time, on the
+# whole watch, lost on falling or failing a save when hurt
+sustain "concentration" {
+  applies_to = fighter
+  label      = "Concentrating"
+  limit      = 1
+  while      = self.LIF > 0
+}
+
+status "blessed" {
+  applies_to  = fighter
+  label       = "Blessed"
+  description = "+2 to attacks, while ${source.name} concentrates."
+
+  roll_modifier {
+    rolls = [attack]
+    add   = 2
+  }
+}
+
+status "shielded" {
+  applies_to  = fighter
+  label       = "Shielded"
+  description = "+3 Guard, while ${source.name} concentrates."
+
+  bonus {
+    GUARD = 3
+  }
+}
+
+# A save when hurt: at least 10, or half the damage if that is more
+rule "hold_concentration" {
+  applies_to = fighter
+  on         = hurt
+  when       = length(sustaining(self, sustain.concentration)) > 0
+
+  effect "save" "hold" {
+    against = max(10, floor(trigger.amount / 2))
+  }
+
+  message = "${self.name} holds on? ${call.hold.total} against ${max(10, floor(trigger.amount / 2))}."
+
+  effect "end_sustain" {
+    when    = !call.hold.held
+    sustain = concentration
+  }
+}

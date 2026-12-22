@@ -1,0 +1,1026 @@
+/* Explain on the sheet (see Explain in docs/engine/explain.md): a value is a button, and its
+ * explanation opens below the sheet. */
+button.wz-explain {
+  padding: 0 0.3rem;
+  border-style: dashed;
+  font: inherit;
+}
+
+button.wz-explain[aria-expanded="true"] {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+.wz-explain-pane {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+}
+
+.wz-explain-pane ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+/* A sum, a term to a line, its amounts in a column. */
+.wz-explain-pane ul.wz-terms, .why-region ul.why-terms, .why-region ul.why-reads {
+  list-style: none;
+  padding-left: 0;
+}
+
+.wz-term-by, .why-term-by {
+  display: inline-block;
+  min-width: 3em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What contributes stands out; what could and does not now is greyed. */
+.wz-terms li:not(.wz-nil) > .wz-term-by, .why-terms li:not(.why-nil) > .why-term-by, .why-reads li:not(.why-nil) > .why-term-by {
+  font-weight: 700;
+}
+
+.wz-nil, .why-nil {
+  color: var(--quiet);
+}
+
+/* A value's own explanation, opened beneath its line, as a tree. */
+.wz-why-sub, .why-sub {
+  margin: 0.25rem 0 0.25rem 1.5rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--line);
+}
+
+/* A held action on its line of the order (see Readied actions in docs/engine/turns.md). */
+.order .held {
+  font-size: 0.9em;
+  color: var(--quiet);
+}
+
+.difficulty {
+  font-weight: bold;
+}
+
+/* A character's abilities, under each kind (see Abilities in docs/dsl/abilities.md) */
+.ability-kind {
+  margin: 0.6em 0 0.2em;
+}
+
+.ability.unready {
+  opacity: 0.6;
+}
+
+/* Sheets (see Sheets in docs/dsl/sheets.md): the plain look of every component, with the page's
+ * own colours. A theme's stylesheet, served inside `.sheet[data-themes~=...]`,
+ * styles the same class names, and may set the colours for its sheets. */
+
+/* A sheet in a dialog keeps its top where it is, so a shorter page does not
+ * move the tabs from under the pointer; and the dialog's own heading names
+ * it, so the sheet's is not said twice. */
+dialog.with-sheet {
+  width: min(90rem, calc(100vw - 2rem));
+  margin-top: 1rem;
+}
+
+dialog.with-sheet .sheet-title {
+  display: none;
+}
+
+.sheet {
+  display: grid;
+  gap: 0.75rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sheet-portrait-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sheet-portrait {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: 1.4rem;
+  /* A heading's weight, though the Editor's preview says it as text */
+  font-weight: bold;
+}
+
+.sheet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-tab {
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: var(--paper);
+}
+
+.sheet-tab[aria-selected="true"] {
+  background: var(--panel);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sheet-body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sheet-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.sheet-column {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.sheet-column.narrow {
+  flex: 1 1 17rem;
+}
+
+.sheet-column.medium {
+  flex: 2 1 21rem;
+}
+
+.sheet-column.wide {
+  flex: 3 1 30rem;
+}
+
+.sheet-group {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  background: var(--panel);
+  min-width: 0;
+}
+
+.sheet-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+/* A short heading is not broken to fit its tag ("Filled by ...", Go to, Compact):
+ * the tag goes under it instead, still at the right. */
+.sheet-group-head > :not(.sheet-group-title) {
+  margin-inline-start: auto;
+}
+
+.sheet-group-title {
+  margin: 0;
+  max-width: 100%;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+.sheet-group-body {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.sheet-group.scroll .sheet-group-body {
+  max-height: 22rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.sheet-group.layout-cards .sheet-group-body {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+/* A card's name and the small value under it on the left, its stat large on
+ * the right, and its rows below, as a printed sheet has them. */
+/* The name is never narrower than its longest word, so a large value
+ * changing, "+2 → +3", wraps rather than running over it. */
+.layout-cards .sheet-card {
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  column-gap: 0.5rem;
+}
+
+/* A large value changing: the new one large, the old one small. */
+.sheet-big .was {
+  font-size: 0.55em;
+}
+
+.layout-cards .sheet-card > .sheet-stat > .sheet-big {
+  text-align: end;
+}
+
+.layout-cards .sheet-card > * {
+  grid-column: 1 / -1;
+}
+
+.layout-cards .sheet-card > .sheet-card-title {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+}
+
+.layout-cards .sheet-card > .sheet-stat {
+  display: contents;
+}
+
+.layout-cards .sheet-card > .sheet-stat > .sheet-label:empty {
+  display: none;
+}
+
+.layout-cards .sheet-card > .sheet-stat > .sheet-big {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 1.9rem;
+}
+
+.layout-cards .sheet-card > .sheet-stat > .sheet-small {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  align-self: start;
+}
+
+.layout-cards .sheet-card > .sheet-stat > .why-box {
+  grid-column: 1 / -1;
+}
+
+.sheet-group.layout-badges .sheet-group-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sheet-group.layout-grid .sheet-group-body {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+}
+
+/* A group in prose: each row and text a paragraph, its label run in, as a
+ * book's stat block sets out its traits and actions. */
+.sheet-group.layout-prose .sheet-row {
+  display: block;
+}
+
+.layout-prose .sheet-row > .sheet-mark.none {
+  display: none;
+}
+
+.layout-prose .sheet-row > .sheet-label,
+.layout-prose .sheet-text-head > .sheet-label {
+  color: inherit;
+  font-weight: 600;
+  font-style: italic;
+}
+
+.layout-prose .sheet-row > .sheet-label:not(:empty)::after,
+.layout-prose .sheet-text-head > .sheet-label:not(:empty)::after {
+  content: ". ";
+}
+
+.layout-prose .sheet-row > .sheet-from {
+  display: inline;
+  margin-inline-end: 0.35rem;
+}
+
+.layout-prose .sheet-row > .sheet-value,
+.layout-prose .sheet-row > button.why {
+  display: inline;
+  text-align: start;
+}
+
+.layout-prose .sheet-text > .sheet-text-head,
+.layout-prose .sheet-text > .sheet-prose {
+  display: inline;
+}
+
+.sheet-card {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem;
+  background: var(--paper);
+}
+
+.sheet-card-title {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.sheet-label {
+  color: var(--quiet);
+}
+
+.sheet-stat {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  min-width: 4.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  text-align: center;
+}
+
+.sheet-card .sheet-stat {
+  border: none;
+  background: none;
+}
+
+.sheet-stat .sheet-label {
+  font-size: 0.8rem;
+}
+
+/* A stat's label is under its value, as on a printed sheet, whether or not
+ * it has a shape, and an explanation under both. */
+.sheet-stat > .sheet-label {
+  order: 1;
+}
+
+.sheet-stat > .why-box {
+  order: 2;
+}
+
+.sheet-big {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.sheet-big button.why {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.sheet-small {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+/* A shaped stat: the value inside the shape, centred in its body, and its
+ * label under it, so neither crosses the shape's edges (A human QA pass,
+ * 30: the armour's shield and the proficiency's hexagon). */
+.sheet-stat.shaped {
+  min-width: 6rem;
+  padding: 0.4rem 0.9rem 0.25rem;
+}
+
+.sheet-stat.shaped > .sheet-big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.6rem;
+  padding: 0.25rem 0 0.5rem;
+  font-size: 1.4rem;
+}
+
+/* Why it changes wraps to the shape's width, not widening the shape. */
+.sheet-stat.shaped .sheet-because {
+  max-width: 6rem;
+  margin-inline: auto;
+}
+
+/* While a character is made, what a choice would make of it stays inside
+ * the shape too: the old value small above the new, where "10 → 16" in a
+ * line ran out of the shield. The value's label still says "becoming". */
+.sheet-stat.shaped .sheet-value.moved {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0;
+  line-height: 1;
+}
+
+.sheet-stat.shaped .sheet-value.moved .was {
+  font-size: 0.8rem;
+}
+
+.sheet-stat.shaped .sheet-value.moved .becomes {
+  font-size: 1.4rem;
+}
+
+/* And a value still to choose, "Needs Ability scores", wraps small. */
+.sheet-stat.shaped .sheet-value.to-choose {
+  max-width: 4.5rem;
+  font-size: 0.75rem;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.sheet-stat.shaped .sheet-shape {
+  position: absolute;
+  inset: 0.2rem 0 1.45rem;
+  width: 100%;
+  height: calc(100% - 1.65rem);
+  /* Its own proportions, not stretched to the badge: a squashed shield's
+   * top edge ran through the number */
+  object-fit: contain;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.sheet-stat.shaped > :not(.sheet-shape) {
+  position: relative;
+}
+
+/* The mark, the label, where it came from, and the value. Short of room, the
+ * source gives way, cut short with its whole name in its tooltip, so it never
+ * runs over the label or the value. */
+.sheet-row {
+  display: grid;
+  grid-template-columns: 1rem auto minmax(0, max-content) 1fr;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.sheet-row > .sheet-from {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  justify-self: start;
+}
+
+/* A long value, such as an attack, wraps between its words rather than run
+ * past the sheet's edge on a phone; it is never narrower than its longest
+ * word, so a source beside it gives way first. */
+.sheet-row > .sheet-value,
+.sheet-row > button.why {
+  justify-self: end;
+  text-align: end;
+  overflow-wrap: break-word;
+}
+
+/* A row with no source keeps its value in the last column. */
+.sheet-row > .sheet-value:nth-child(3),
+.sheet-row > button.why:nth-child(3) {
+  grid-column: 4;
+}
+
+.sheet-row > .why-box {
+  grid-column: 1 / -1;
+}
+
+.sheet-row:hover {
+  background: var(--paper);
+}
+
+/* A group with no row marked has no column for marks, so its labels start
+ * where its heading and its other parts do, not inset by an empty column
+ * (the user, 2026-12-02) */
+.sheet-group-body:not(:has(.sheet-row.marked)) .sheet-row {
+  grid-template-columns: auto minmax(0, max-content) 1fr;
+}
+
+.sheet-group-body:not(:has(.sheet-row.marked)) .sheet-row > .sheet-mark.none {
+  display: none;
+}
+
+.sheet-group-body:not(:has(.sheet-row.marked)) .sheet-row > .sheet-value:nth-child(3),
+.sheet-group-body:not(:has(.sheet-row.marked)) .sheet-row > button.why:nth-child(3) {
+  grid-column: 3;
+}
+
+.sheet-mark {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1.5px solid var(--quiet);
+  transform: rotate(45deg);
+}
+
+.sheet-mark.none {
+  visibility: hidden;
+}
+
+.marked > .sheet-mark,
+.sheet-key-item > .sheet-mark,
+.sheet-chip > .sheet-mark,
+.sheet-entry .sheet-mark,
+.sheet-ability > .sheet-mark,
+.sheet-ability summary > .sheet-mark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* An ability's description and source, opened from its name as an
+ * explanation is: dotted underneath, like any value which says why. */
+.sheet-ability-more > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.sheet-ability-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sheet-ability-more > summary strong {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.sheet-ability-more > p {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.9em;
+}
+
+.marked > button.why,
+.marked > .sheet-value {
+  color: var(--accent);
+}
+
+.sheet-from {
+  display: inline-block;
+  margin-inline: 0.3rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--quiet);
+}
+
+/* A value which can say how it was worked out: dotted underneath, as the
+ * design has it, and pressed to explain (see Explain in docs/engine/explain.md). */
+.sheet button.sheet-value.asks {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--quiet);
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+/* A value which opens another page of the sheet, as a line under Attacks
+ * opens Spells: a link's solid underline, not Explain's dotted one, and an
+ * arrow saying it goes somewhere. */
+.sheet button.sheet-value.sheet-opens {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.sheet button.sheet-value.sheet-opens::after {
+  content: " ›";
+}
+
+.sheet button.sheet-value.asks[aria-expanded="true"] {
+  text-decoration-style: solid;
+  text-decoration-color: var(--accent);
+}
+
+.sheet-asks-sample {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--quiet);
+  text-underline-offset: 0.2em;
+}
+
+.sheet-value.hidden,
+.sheet-value.failed {
+  color: var(--quiet);
+}
+
+.sheet-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sheet-track > .why-box {
+  flex-basis: 100%;
+}
+
+.sheet-of {
+  flex: none;
+  white-space: nowrap;
+}
+
+.sheet-meter {
+  flex: 1 1 6rem;
+  min-width: 4rem;
+  height: 0.8rem;
+}
+
+/* A traffic light at nothing has no fill to be red, so its track is: the worst
+   state must not look like no state */
+.sheet-meter.empty {
+  appearance: none;
+  border: 1px solid var(--error);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--error) 70%, var(--paper));
+}
+
+.sheet-pips {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.sheet-pips .pip {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+}
+
+.sheet-track.boxes .pip {
+  border-radius: 2px;
+}
+
+.sheet-pips .pip.full {
+  background: var(--accent);
+}
+
+.sheet-chips-part,
+.sheet-abilities {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sheet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.sheet-text-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sheet-eye {
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+
+.sheet-prose {
+  white-space: pre-wrap;
+  font-style: italic;
+}
+
+.sheet-notes {
+  width: 100%;
+  min-height: 8rem;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.sheet-notes-read {
+  margin-top: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid var(--line, #8884);
+  overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown pre {
+  overflow-x: auto;
+  padding: 0.4rem;
+  background: #8882;
+}
+
+.markdown code {
+  font-family: monospace;
+}
+
+.markdown blockquote {
+  margin: 0.4rem 0;
+  padding-left: 0.7rem;
+  border-left: 3px solid #8886;
+}
+
+.markdown .md-picture {
+  max-width: 100%;
+  max-height: 20rem;
+}
+
+.markdown .md-heading {
+  margin: 0.5rem 0 0.2rem;
+}
+
+.sheet-list {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sheet-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.sheet-filter[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.sheet-list-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sheet-list-table th,
+.sheet-list-table td {
+  padding: 0.2rem 0.35rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.sheet-list-heading th {
+  color: var(--quiet);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+.sheet-entry.chosen {
+  background: var(--paper);
+}
+
+.sheet-entry-art {
+  display: block;
+  width: 4.5rem;
+  margin-bottom: 0.2rem;
+  border-radius: 4px;
+}
+
+/* Large enough to make out what it is: a class, species or background is
+ * known by its picture, which at 36px was a smudge of colour */
+.sheet-row-art {
+  width: 4.5rem;
+  height: 3rem;
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+/* A picture of what a row names sits left of its value, in the column a
+ * source would have, and is last in the row, so the value keeps its place */
+.sheet-row > .sheet-row-art {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+}
+
+.sheet-group.compact .sheet-entry-art {
+  display: none;
+}
+
+button.sheet-entry-name {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.sheet-item {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+
+.sheet-item h4,
+.sheet-item h5 {
+  margin: 0.25rem 0;
+}
+
+.sheet-gives {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.sheet-group.compact .sheet-entry-about {
+  display: none;
+}
+
+.sheet-detail {
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+
+.sheet-act .why {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.sheet-abilities ul,
+.sheet-seats,
+.sheet-figure-side {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-journal h4,
+.sheet-preview h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.sheet-journal-lines {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.sheet-preview .was {
+  text-decoration: line-through;
+  color: var(--quiet);
+}
+
+.sheet-preview .becomes {
+  color: var(--info);
+  font-weight: 600;
+}
+
+/* The picture gives way before the callouts, so a figure fits a narrow
+ * column: a fifth edition game's, while a character is made, at 1440 pixels. */
+.sheet-figure {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(3.5rem, 0.8fr) minmax(min-content, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sheet-figure-picture {
+  position: relative;
+  width: 100%;
+  max-width: 10rem;
+  justify-self: center;
+}
+
+.sheet-figure-picture img {
+  display: block;
+  width: 100%;
+}
+
+.sheet-figure-worn {
+  position: absolute;
+  inset: 0;
+}
+
+.sheet-figure-anchors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.sheet-anchor {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  opacity: 0;
+}
+
+.sheet-anchor.filled {
+  opacity: 0.45;
+}
+
+.sheet-anchor.lit {
+  opacity: 1;
+}
+
+.sheet-figure-side {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.sheet-figure-side.left {
+  text-align: right;
+}
+
+.sheet-slot {
+  display: grid;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-slot.empty {
+  border-bottom-style: dashed;
+  color: var(--quiet);
+}
+
+.sheet-slot .sheet-label {
+  font-size: 0.8rem;
+}
+
+.sheet-errors {
+  color: var(--error);
+}
+
+.sheet-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.sheet-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sheet-swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--quiet);
+}
+
+@media (max-width: 40rem) {
+  .sheet-columns {
+    display: grid;
+  }
+
+  .sheet-figure {
+    grid-template-columns: 1fr;
+  }
+
+  /* Its slots say what is held; the picture is small, so the scores are
+   * not a screen away. */
+  .sheet-figure-picture {
+    max-width: 5rem;
+  }
+
+  .sheet-figure-side.left {
+    text-align: left;
+  }
+}
+
+.sheet-slot .sheet-fills {
+  font-size: 0.8rem;
+}

@@ -1,0 +1,372 @@
+# A small game for testing the page's steps which roll several times, hand
+# out what was rolled, offer only some options, write a budget as coins
+# (see Choice processes in docs/dsl/choice-processes.md), and gain a level. It is only ever put
+# in a stack for testing (see scripts/test-web.sh).
+system "tryout" {
+  name        = "Tryout"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "Three scores rolled, and wares bought with pounds and pence: a small game for testing the page."
+
+  # Turns handed on, as popcorn Initiative: whoever ends their turn chooses
+  # who goes next
+  turns {
+    mode  = "encounter"
+    from  = hero
+    order = "handed_on"
+    roll "initiative" {
+      dice = "1d20"
+    }
+  }
+}
+
+entity_type "place" {}
+
+entity_type "hero" {
+  # The scores rolled, highest first, to give out
+  attribute "ROLLED" {
+    type    = list(number)
+    default = []
+    hidden  = true
+  }
+  attribute "MIGHT" {
+    type    = number
+    default = 0
+    label   = "Might"
+    short   = "Lifting and hitting."
+  }
+  attribute "GRACE" {
+    type    = number
+    default = 0
+    label   = "Grace"
+    short   = "Balance and aim."
+  }
+  attribute "WITS" {
+    type    = number
+    default = 0
+    label   = "Wits"
+    short   = "Noticing and knowing."
+  }
+
+  # Where the hero comes from, in its player's words, several lines of
+  # them, for testing a text step of several lines (see Choice processes in
+  # DSL.md)
+  attribute "STORY" {
+    type       = string
+    default    = ""
+    label      = "Story"
+    hidden     = true
+    written_by = "player"
+    visible    = viewer == self
+  }
+
+  # A hero's level, which training raises, for testing the page's levels
+  # (see Advancement in docs/engine/characters.md)
+  attribute "LEVEL" {
+    type    = number
+    default = 1
+    label   = "Level"
+  }
+
+  container "pack" {
+    holds = ware
+  }
+  # What the hero carries about, chosen from many (see the Trinkets step)
+  container "trinkets" {
+    holds = trinket
+  }
+  container "trainings" {
+    holds = training
+  }
+}
+
+entity_type "training" {}
+
+definition "drill_yard" {
+  type        = training
+  name        = "The drill yard"
+  description = "Where heroes grow stronger."
+}
+
+entity_type "trinket" {
+}
+
+table "trinkets" {
+  source = "trinkets.csv"
+  key    = "id"
+  type   = trinket
+}
+
+definition "trinket" {
+  for_each   = table.trinkets
+  type       = trinket
+  attributes = row
+}
+
+entity_type "ware" {
+  attribute "COST" {
+    type    = number
+    default = 0
+    label   = "Cost"
+  }
+}
+
+definition "rope" {
+  type        = ware
+  name        = "Rope"
+  image       = "rope.webp"
+  image_focus = 15
+  description = "Long, and strong."
+  help        = "Fifty feet of it, for climbing."
+  COST        = 0.5
+}
+
+definition "lamp" {
+  type        = ware
+  name        = "Lamp"
+  image       = "lamp.webp"
+  description = "Light for the dark."
+  COST        = 1
+}
+
+definition "candle" {
+  type        = ware
+  name        = "Candle"
+  description = "An hour of light."
+  COST        = 0.2
+}
+
+# Not for sale: it has no price
+definition "crown" {
+  type        = ware
+  name        = "Crown"
+  description = "The king's."
+}
+
+# What a player sees of a hero, so a player plays a tryout world: its name,
+# and its sheet, for testing a player's sheet and choosing who to play (see
+# Choosing who to play in PAGE.md)
+panel "hero" {
+  kind  = "summary"
+  title = subject.name
+}
+
+view "play" {
+  subject = viewer
+  panels  = [hero]
+}
+
+view "character_sheet" {
+  subject = viewer
+  sheet   = hero
+}
+
+sheet "hero" {
+  subject_type = hero
+
+  page "main" {
+    label = "Main"
+
+    group "scores" {
+      label = "Scores"
+
+      row "might" {
+        label = "Might"
+        value = subject.MIGHT
+      }
+      row "grace" {
+        label = "Grace"
+        value = subject.GRACE
+      }
+      row "wits" {
+        label = "Wits"
+        value = subject.WITS
+      }
+    }
+
+    group "level" {
+      label = "Level"
+
+      row "level" {
+        label = "Level"
+        value = subject.LEVEL
+      }
+      # Opens the About page, as a fifth edition game's Attacks opens Spells (see Sheets in
+      # DSL.md, `opens`)
+      row "about" {
+        label = "About"
+        value = "Who they are"
+        opens = "about"
+      }
+    }
+
+    group "gear" {
+      label = "Gear"
+
+      # Reads `insert`, which the module must know to preview it (see Sheets in the module in docs/page/module.md)
+      row "carried" {
+        label = "Carried"
+        value = length(insert([for w in subject.pack : w.name], 0, "Purse"))
+      }
+      # A distance which a narrow column would break between its number and
+      # its unit
+      # A row naming an entity of a definition with a picture shows it
+      row "first_ware" {
+        label = "First ware"
+        value = subject.pack[0]
+        when  = length(subject.pack) > 0
+      }
+      # A row named for what is in it, which a change of what is last
+      # changes the name of, as a fifth edition game's main hand is (a preview says both)
+      row "latest" {
+        label = subject.pack[length(subject.pack) - 1].name
+        value = "worth ${subject.pack[length(subject.pack) - 1].COST}"
+        when  = length(subject.pack) > 0
+      }
+      row "call" {
+        label = "Calls carry"
+        value = "A shout, 60 feet, and a long way more"
+      }
+    }
+
+    # A label the sheet has twice, which a change is said with its box
+    group "pack" {
+      label = "Pack"
+
+      row "carried" {
+        label = "Carried"
+        value = length(insert([for w in subject.pack : w.name], 0, "Purse"))
+      }
+    }
+  }
+
+  page "about" {
+    label = "About"
+
+    group "who" {
+      label = "Who"
+
+      row "name" {
+        label = "Name"
+        value = subject.name
+      }
+      # Written by its player, in a world or in the library (see Markdown
+      # in notes in docs/page/module.md)
+      text "story" {
+        value = subject.STORY
+      }
+    }
+  }
+}
+
+choice_process "creation" {
+  label   = "Make a hero"
+  creates = hero
+  sheet   = hero
+
+  budget "coin" {
+    label = "Coin"
+    short = "For wares."
+    unit  = "pound"
+    # A hero called Pauper has none, for testing a budget with nothing in it
+    total = self.name == "Pauper" ? 0 : 2
+    show  = this.amount < 1 ? "${this.amount * 10} pence" : "${this.amount} pounds"
+  }
+
+  step "name" {
+    kind       = "text"
+    label      = "Name"
+    short      = "What are you called?"
+    attribute  = self.name
+    max_length = 40
+  }
+
+  # Only for a hero called Magpie: fourteen to choose from, in no groups,
+  # for testing a search, which a step of so many is given
+  step "trinkets" {
+    kind  = "choose"
+    label = "Trinkets"
+    short = "Choose up to two."
+    when  = self.name == "Magpie"
+    from  = trinket
+    to    = self.trinkets
+    min   = 0
+    max   = 2
+  }
+
+  step "roll" {
+    kind      = "roll"
+    label     = "Roll"
+    short     = "Roll 2d4 three times, keeping the higher die."
+    dice      = "2d4kh1"
+    times     = 3
+    attribute = self.ROLLED
+  }
+
+  step "scores" {
+    kind   = "assign"
+    label  = "Scores"
+    short  = "Give out what you rolled."
+    values = self.ROLLED
+    min    = 1
+    max    = 4
+
+    option "MIGHT" {}
+    option "GRACE" {}
+    option "WITS" {}
+  }
+
+  step "wares" {
+    kind   = "choose"
+    label  = "Wares"
+    short  = "Choose up to two, two of one if you like."
+    from   = ware
+    to     = self.pack
+    max    = 2
+    repeat = true
+    cost   = { coin = this.option.COST }
+    where  = this.option.COST > 0
+    # All the wares are of one kind, so there is nothing to filter by
+    filter_by = "Goods"
+  }
+
+  step "portrait" {
+    kind  = "picture"
+    label = "Portrait"
+    short = "What do you look like? You may choose one of your pictures, or leave this for later."
+    # The game's own pictures, for one who has none of their own: those of
+    # the wares chosen, and the lamp always (see The game's own
+    # pictures in docs/dsl/choice-processes.md)
+    of  = self.pack
+    art = ["lamp.webp"]
+  }
+
+  step "story" {
+    kind      = "text"
+    label     = "Story"
+    short     = "Where do you come from? You may leave this empty."
+    attribute = self.STORY
+    multiline = true
+    required  = false
+  }
+}
+
+# Gaining a level: training, which adds one to Might
+choice_process "training" {
+  label    = "Train"
+  advances = hero
+  sheet    = hero
+
+  step "where" {
+    kind  = "advance"
+    label = "Where"
+    short = "Where do you train?"
+    from  = training
+    to    = self.trainings
+  }
+
+  finish {
+    LEVEL = self.LEVEL + 1
+    MIGHT = self.MIGHT + 1
+  }
+}

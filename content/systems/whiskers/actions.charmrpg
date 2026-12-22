@@ -1,0 +1,75 @@
+# What a mouse can do: scurry, pick things up, drop them and keep still
+
+action "scurry" {
+  label = "Scurry to ${input.target.name} (${needs(self, input.target)}+)"
+  actor = mouse
+
+  input "target" {
+    options = self.location.EXITS
+  }
+
+  roll "sneak" {
+    dice     = "2d6"
+    succeeds = this.total >= needs(self, input.target)
+  }
+
+  message = "${self.name} scurries to ${input.target.name}: rolled ${roll.sneak.total}. %{ if roll.sneak.succeeded }Not a sound.%{ else }Squeak!%{ endif }"
+
+  effect "move" {
+    entity = self
+    to     = input.target
+  }
+  effect "emit" {
+    when   = !roll.sneak.succeeded
+    event  = noise
+    target = self
+  }
+}
+
+action "pick_up" {
+  label = "Pick up ${input.target.name}"
+  actor = mouse
+  takes = 0
+
+  input "target" {
+    select {
+      from = food
+      in   = self.location
+    }
+  }
+
+  require {
+    condition = self.mouth == null
+    reason    = "${self.name}'s mouth is full"
+  }
+
+  message = "${self.name} picks up ${input.target.name}."
+
+  effect "move" {
+    entity = input.target
+    to     = self.mouth
+  }
+}
+
+action "drop" {
+  label = "Drop ${self.mouth.name}"
+  actor = mouse
+  when  = self.mouth != null
+  takes = 0
+
+  message = "${self.name} drops ${self.mouth.name}."
+
+  effect "move" {
+    entity = self.mouth
+    to     = self.location
+  }
+}
+
+# Letting time pass, e.g. for a cat to settle (see cheese_run)
+action "keep_still" {
+  label = "Keep still"
+  actor = mouse
+  takes = 3
+
+  message = "${self.name} keeps very still."
+}

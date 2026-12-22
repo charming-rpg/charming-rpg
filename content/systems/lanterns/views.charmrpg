@@ -1,0 +1,40 @@
+# Panels and views: the sheet, gear, actions and the Event Log
+
+panel "sheet" {
+  kind = "attributes"
+}
+
+panel "gear" {
+  kind  = "entity_list"
+  title = "What you have"
+
+  list "Calling" {
+    items = subject.calling
+  }
+  list "Kit" {
+    items = subject.kit
+  }
+  list "Moves" {
+    items = subject.moves
+  }
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 5
+}
+
+view "play" {
+  subject = viewer
+  panels  = [sheet, actions, event_log]
+}
+
+view "character_sheet" {
+  subject = viewer
+  panels  = [sheet, gear]
+}

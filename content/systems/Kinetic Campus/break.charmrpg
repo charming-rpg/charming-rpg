@@ -1,0 +1,294 @@
+# What a character can do in the break between runs, besides building a chain.
+# All of it is before they are ready. Exchanges lose value on purpose, so Cool
+# and Moxie stay separate pools.
+
+action "buy_card" {
+  label = "Buy ${input.offer.name} (${table.rarities[input.offer.RARITY].PRICE} Moxie)"
+  actor = runner
+  when  = self.IN_BREAK
+
+  input "offer" {
+    select {
+      from  = offer
+      where = each.KIND == "card"
+    }
+  }
+
+  require {
+    condition = self.CREDIT >= table.rarities[input.offer.RARITY].CREDIT
+    reason    = "${input.offer.name} needs ${table.rarities[input.offer.RARITY].CREDIT} Course Credit."
+  }
+  require {
+    condition = self.MOXIE >= table.rarities[input.offer.RARITY].PRICE
+    reason    = "${self.name} is short of Moxie."
+  }
+
+  message = "${self.name} buys ${input.offer.name}."
+
+  effect "change" {
+    attribute = self.MOXIE
+    by        = -table.rarities[input.offer.RARITY].PRICE
+  }
+  effect "create" {
+    definition = input.offer.ITEM
+    to         = self.deck
+  }
+}
+
+action "buy_clothing" {
+  label = "Buy ${input.offer.name} (${input.offer.PRICE} Moxie)"
+  actor = runner
+  when  = self.IN_BREAK
+
+  input "offer" {
+    select {
+      from  = offer
+      where = each.KIND == "clothing"
+    }
+  }
+
+  require {
+    condition = !wearing(self.outfit, input.offer.PIECE)
+    reason    = "${self.name} is wearing something there already."
+  }
+  require {
+    condition = self.MOXIE >= input.offer.PRICE
+    reason    = "${self.name} is short of Moxie."
+  }
+
+  message = "${self.name} buys ${input.offer.name}."
+
+  effect "change" {
+    attribute = self.MOXIE
+    by        = -input.offer.PRICE
+  }
+  effect "create" {
+    definition = input.offer.ITEM
+    to         = self.outfit
+  }
+}
+
+# Taken off, it is gone: thrown away, not kept
+action "take_off" {
+  label = "Take off ${input.item.name}"
+  actor = runner
+  when  = self.IN_BREAK
+
+  input "item" {
+    select {
+      from = clothing
+      in   = self
+    }
+  }
+
+  effect "remove" {
+    entity = input.item
+  }
+}
+
+action "learn_skill" {
+  label = "Learn ${input.offer.name} (10 Moxie)"
+  actor = runner
+  when  = self.IN_BREAK && length(self.SKILLS) < 3
+
+  input "offer" {
+    select {
+      from  = offer
+      where = each.KIND == "skill" && !contains(self.SKILLS, each.SKILL)
+    }
+  }
+
+  require {
+    condition = self.CREDIT >= lookup(table.skill_credit, length(self.SKILLS)).CREDIT
+    reason    = "The next skill needs ${lookup(table.skill_credit, length(self.SKILLS)).CREDIT} Course Credit."
+  }
+  require {
+    condition = self.MOXIE >= 10
+    reason    = "${self.name} is short of Moxie."
+  }
+
+  effect "change" {
+    attribute = self.MOXIE
+    by        = -10
+  }
+  effect "set" {
+    attribute = self.SKILLS
+    value     = concat(self.SKILLS, [input.offer.SKILL])
+  }
+}
+
+action "trade_on_reputation" {
+  label = "Trade on your reputation (3 Cool for 1 Moxie)"
+  actor = runner
+  when  = self.IN_BREAK && self.COOL_TRADED < 2
+
+  require {
+    condition = (self.COOL - 3) * 2 >= self.MAX_COOL
+    reason    = "${self.name} has to keep at least half of their max Cool."
+  }
+
+  effect "change" {
+    values {
+      COOL        = -3
+      MOXIE       = 1
+      COOL_TRADED = 1
+    }
+  }
+}
+
+action "hang_out" {
+  label = "Hang out (2 Moxie for 1 Cool)"
+  actor = runner
+  when  = self.IN_BREAK && self.COOL_BOUGHT < 2
+
+  require {
+    condition = self.MOXIE >= 2
+    reason    = "${self.name} is short of Moxie."
+  }
+
+  effect "change" {
+    attribute = self.MOXIE
+    by        = -2
+  }
+  effect "set" {
+    attribute = self.COOL
+    value     = self.COOL + 1
+  }
+  effect "change" {
+    attribute = self.COOL_BOUGHT
+    by        = 1
+  }
+}
+
+# Free, but it costs the next run
+action "detention" {
+  label = "Take Detention (1 less Probation, and miss the next run)"
+  actor = runner
+  when  = self.IN_BREAK && self.PROBATION > 0 && !self.SITTING_OUT
+
+  effect "change" {
+    attribute = self.PROBATION
+    by        = -1
+  }
+  effect "set" {
+    attribute = self.SITTING_OUT
+    value     = true
+  }
+}
+
+# If max Cool drops below Cool, Cool drops to the new max, and stays there
+# if max Cool rises again; reading Cool is held to its `max` either way
+rule "cool_keeps_to_its_max" {
+  applies_to = runner
+  becomes    = base(self.COOL) > self.MAX_COOL
+
+  effect "set" {
+    attribute = self.COOL
+    value     = self.MAX_COOL
+  }
+}
+
+action "take_quest" {
+  label = "Take on ${input.quest.name} (${input.quest.SIZE})"
+  actor = runner
+  when  = self.IN_BREAK && self.QUEST == null
+
+  input "quest" {
+    select {
+      from = quest
+    }
+  }
+
+  effect "set" {
+    attribute = self.QUEST
+    value     = input.quest
+  }
+}
+
+# Any card in the Obstacle discard pile, for 1 Moxie, once a break
+action "swap_from_discard" {
+  label = "Take ${input.card.name} from the discard pile (1 Moxie)"
+  actor = runner
+  when  = self.IN_BREAK && self.DRAFTED && !self.SWAPPED && self.OBSTACLES != null && length(self.OBSTACLES.discard) > 0
+
+  input "card" {
+    select {
+      from  = obstacle
+      in    = self.OBSTACLES
+      where = contains(self.OBSTACLES.discard, each)
+    }
+  }
+
+  require {
+    condition = self.MOXIE >= 1
+    reason    = "${self.name} is short of Moxie."
+  }
+
+  effect "change" {
+    attribute = self.MOXIE
+    by        = -1
+  }
+  effect "move" {
+    entity = input.card
+    to     = self.drafted
+  }
+  effect "set" {
+    attribute = self.SWAPPED
+    value     = true
+  }
+}
+
+action "keep_in_reserve" {
+  label = "Keep ${input.card.name} back"
+  actor = runner
+  when  = self.IN_BREAK && self.reserve == null && self.CHAIN == 0
+
+  input "card" {
+    select {
+      from = obstacle
+      in   = self.drafted
+    }
+  }
+
+  effect "move" {
+    entity = input.card
+    to     = self.reserve
+  }
+}
+
+# Once a run, a stock obstacle on your path gives way to one of your own, of
+# the same tag. A builder's cards cannot be replaced.
+action "replace_stock" {
+  label = "Replace ${input.obstacle.name} with ${self.reserve.name}"
+  actor = runner
+  when  = self.RUNNING && !self.OUT && !self.REPLACED && self.reserve != null && self.FOE == null && self.CAUGHT_BY == null
+
+  input "obstacle" {
+    select {
+      from  = obstacle
+      where = each.BUILDER == null && each.SPOT != null && each.TAG == self.reserve.TAG && each.position.y == self.position.y && !contains(self.PASSED, each.SPOT) && self.FACING != each
+    }
+  }
+
+  message = "${self.name} swaps ${input.obstacle.name} for something better."
+
+  effect "move" {
+    entity = self.reserve
+    to     = self.map
+    at     = input.obstacle.position
+  }
+  effect "set" {
+    entity = self.reserve
+    values {
+      SPOT    = input.obstacle.SPOT
+      BUILDER = self
+    }
+  }
+  effect "set" {
+    attribute = self.REPLACED
+    value     = true
+  }
+  effect "remove" {
+    entity = input.obstacle
+  }
+}

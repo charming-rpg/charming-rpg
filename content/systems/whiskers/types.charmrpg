@@ -1,0 +1,52 @@
+# Somewhere to be: the mousehole, the kitchen floor, the table top
+entity_type "place" {
+  is_map = true
+
+  attribute "EXITS" {
+    type    = list(place)
+    default = []
+    label   = "Exits"
+  }
+  # The total a mouse needs on 2d6, with its Sneak, to get there without a
+  # sound
+  attribute "CREAKY" {
+    type    = number
+    default = 0
+    label   = "Creaky"
+  }
+}
+
+entity_type "mouse" {
+  attribute "QUIET" {
+    type  = number
+    label = "Quiet"
+  }
+
+  # A mouse carries one thing, in its mouth
+  slot "mouth" {
+    holds = food
+  }
+
+  # Something big in its mouth makes a mouse clumsy
+  derived "SNEAK" {
+    label = "Sneak (with what is in its mouth)"
+    value = self.QUIET - default(self.mouth.BULK, 0)
+  }
+}
+
+entity_type "food" {
+  attribute "BULK" {
+    type    = number
+    default = 0
+    label   = "Bulk"
+  }
+}
+
+entity_type "cat" {
+  # How many more noises it sleeps through
+  attribute "SLEEP" {
+    type   = number
+    label  = "Sleep"
+    logged = true
+  }
+}

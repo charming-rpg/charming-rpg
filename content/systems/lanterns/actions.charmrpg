@@ -1,0 +1,52 @@
+# Moves, each a roll of 2d6 with a stat (see rolls.charmrpg). What a partial
+# costs is in each move's effects.
+
+action "steady_yourself" {
+  label = "Steady yourself (Salt ${self.SALT})"
+  actor = crew
+
+  effect "roll_move" "steady" {
+    stat = self.SALT
+  }
+
+  message = "${self.name} steadies: ${call.steady.total}. %{ if call.steady.grade == outcome.move.full }Holding.%{ else }%{ if call.steady.grade == outcome.move.partial }Holding, but something gives.%{ else }Slipping.%{ endif }%{ endif }"
+}
+
+# A crew with the move can use it
+action "read_the_swell" {
+  label = "Read the swell (Salt ${self.SALT})"
+  actor = crew
+  when  = any(self.moves, is_a(each, definition.read_the_swell))
+
+  effect "roll_move" "read" {
+    stat = self.SALT
+  }
+
+  message = "${self.name} reads the swell: ${call.read.total}. %{ if call.read.grade == outcome.move.full }The way out is plain.%{ else }%{ if call.read.grade == outcome.move.partial }The way out is plain, but the cold gets in.%{ else }The sea gives nothing away.%{ endif }%{ endif }"
+
+  # Success at a cost: the cold gets in
+  effect "change" {
+    when      = call.read.grade == outcome.move.partial
+    attribute = self.HURT
+    by        = 1
+  }
+}
+
+action "hold_your_breath" {
+  label = "Hold your breath (Salt ${self.SALT})"
+  actor = crew
+  when  = any(self.moves, is_a(each, definition.hold_your_breath))
+
+  effect "roll_move" "hold" {
+    stat = self.SALT
+  }
+
+  message = "${self.name} holds their breath: ${call.hold.total}. %{ if call.hold.grade >= outcome.move.partial }Long enough.%{ else }Not long enough.%{ endif }"
+
+  # A partial or a miss hurts
+  effect "change" {
+    when      = call.hold.grade < outcome.move.full
+    attribute = self.HURT
+    by        = 1
+  }
+}

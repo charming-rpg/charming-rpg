@@ -1,0 +1,53 @@
+# A scenario which asks things of the heroes made for it, for testing
+# what a scenario requires and prefers of a character (see Characters
+# fitting a scenario in docs/dsl/scenarios.md). Its warden lets nothing dear
+# into the cellar, and the dark suits a candle. Pip is in the party, made as
+# the rules say; Newcomer is an open seat, for a hero made at the table
+scenario "tryout_cellar" {
+  name               = "Tryout Cellar"
+  version            = "0.1.0"
+  system             = tryout
+  min_system_version = "0.1.0"
+  players            = [pip, newcomer]
+  gm                 = "manual"
+}
+
+# Refuses what does not fit, as a step's own `require` does, with its reason
+character_rule "nothing_dear" {
+  step    = "wares"
+  require = this.option.COST <= 0.5
+  reason  = "The cellar's warden lets in nothing dear."
+}
+
+# Offers what fits first, marked, and lets a player choose otherwise
+character_rule "a_candle" {
+  step   = "wares"
+  prefer = this.option.name == "Candle"
+  reason = "The cellar is dark: this scenario suits a candle."
+}
+
+# A scenario's patch, as a game system's creation sees it: a lamp is dim in a
+# cellar, which a hero made for it reads when choosing
+patch "dim_lamp" {
+  target = definition.lamp
+  set {
+    description = "Light for the dark, but dim here."
+  }
+}
+
+entity "pip" {
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Pip" }
+    step "roll" { rolled = [4, 3, 3] }
+    step "scores" { values = { MIGHT = 4, GRACE = 3, WITS = 3 } }
+    step "wares" { chosen = [candle] }
+  }
+}
+
+# A seat for a hero made at the table
+entity "newcomer" {
+  type = hero
+  name = "Newcomer"
+}

@@ -1,0 +1,18 @@
+id,name,HP,STR,DEX,WIL,ARMOUR,SCALE,SPECIAL,CRITICAL,WANTS,CLASS,CRIT,ATTACKS,MOVE,GHOSTLY,FIRST
+cat,Cat,15,15,15,10,1,warband,,,"to be served. If mice pledge fealty and give bribes, they may be allowed to live",mammal,,cat,12,false,false
+centipede,Centipede,8,10,12,8,1,mouse,,"Venom takes effect, d12 damage to STR",to wander and devour,other,venom,centipede,12,false,false
+crow,Crow,12,12,15,15,1,mouse,"Flies 3x normal speed, knows two songs",,to protect the secret hallowed places from those that would do them harm,other,,crow,36,false,false
+faerie,Faerie,6,10,15,15,0,mouse,Knows one spell,,to further the Faerie Queen’s strange agenda,other,,faerie,12,false,false
+frog,Frog,6,12,15,8,1,mouse,"Always goes first unless surprised, leaps 2x normal speed",Leap out of reach,to gallantly complete their quest,other,leap,frog,24,false,true
+ghost,Ghost,9,5,10,10,0,mouse,Only harmed by silver or magic weapons,Possess the creature,freedom from the pain that binds them to the mortal realm,other,possess,ghost,12,true,false
+mouse,Mouse,3,9,9,9,0,mouse,,,to feel safe,mouse,,mouse,12,false,false
+owl,Owl,15,15,15,15,1,mouse,Flies 3x normal speed. Knows two spells,,to collect rare knowledge and spells,other,,owl,36,false,false
+rat,Rat,3,12,8,8,0,mouse,,,"easy wealth, to take from the weak",rodent,,rat,12,false,false
+snake,Snake,12,12,10,10,2,mouse,,"Swallow whole, d4 STR damage per Round until rescued or escape",to sleep undisturbed,other,swallow,snake,12,false,false
+spider,Spider,6,8,15,10,1,mouse,,Carry away in web,to feed its babies,other,carry,spider,12,false,false
+giant_centipede,Giant centipede,12,15,12,8,2,mouse,As big as a snake,"Venom takes effect, d12 damage to STR",to wander and devour,other,venom,centipede,12,false,false
+tiger_centipede,Tiger centipede,8,10,12,8,1,mouse,Yellow and black bands,"Venom takes effect, d12 damage to STR",to wander and devour,other,venom,tiger_centipede,12,false,false
+widow_spider,Widow spider,6,8,15,10,1,mouse,Bright red markings,Carry away in web,to feed its babies,other,carry,widow_spider,12,false,false
+wolf_spider,Wolf spider,6,8,15,10,1,mouse,"Furry, hunts in packs of d6 spiders",Carry away in web,to feed its babies,other,carry,spider,12,false,false
+ghost_spider,Ghost spider,6,8,15,10,1,mouse,Can only be harmed by silver or magic weapons,Carry away in web,to feed its babies,other,carry,spider,12,true,false
+trashknights,Trashknight rat,3,12,8,8,1,mouse,1 armour tin breastplates and helms,,"easy wealth, to take from the weak",rodent,,rat,12,false,false

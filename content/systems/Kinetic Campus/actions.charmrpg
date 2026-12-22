@@ -1,0 +1,423 @@
+# Actions: drawing for the chain, placing obstacles and traps, and the run itself
+
+event "turn_passes" {}
+event "finished" {}
+event "run_started" {}
+event "clear_draft" {}
+event "stock_placed" {}
+event "quest_done" {}
+
+# The break before a run: draw 6 obstacles and 2 Traps, keep what fits
+action "draw_for_the_chain" {
+  label = "Draw obstacles and Traps"
+  actor = runner
+  when  = self.IN_BREAK && !self.DRAFTED && self.CHAIN > 0
+
+  effect "set" {
+    attribute = self.DRAFTED
+    value     = true
+  }
+  effect "shuffle" {
+    container = self.OBSTACLES.cards
+  }
+  effect "shuffle" {
+    container = self.TRAPS.cards
+  }
+  effect "draw" {
+    from   = self.OBSTACLES.cards
+    to     = self.drafted
+    count  = 6
+    refill = self.OBSTACLES.discard
+  }
+  effect "draw" {
+    from   = self.TRAPS.cards
+    to     = self.drafted_traps
+    count  = 2
+    refill = self.TRAPS.discard
+  }
+}
+
+# An obstacle from the draft, on a free spot for its tag
+action "place_obstacle" {
+  label = "Place ${input.card.name}"
+  actor = runner
+  when  = self.IN_BREAK && self.CHAIN > 0
+
+  input "card" {
+    select {
+      from  = obstacle
+      in    = self.drafted
+      where = free_spot_for(each, contents(self.map))
+    }
+  }
+
+  input "spot" {
+    label = "Where?"
+    select {
+      from  = spot
+      where = !each.FILLED && each.TAG == input.card.TAG
+    }
+  }
+
+  effect "move" {
+    entity = input.card
+    to     = self.map
+    at     = input.spot.position
+  }
+  effect "set" {
+    entity = input.card
+    values {
+      SPOT    = input.spot.REGION
+      BUILDER = self
+    }
+  }
+  effect "set" {
+    attribute = input.spot.FILLED
+    value     = true
+  }
+  effect "change" {
+    attribute = self.CHAIN
+    by        = -1
+  }
+}
+
+# A trap from the draft, on an obstacle of your own
+action "place_trap" {
+  label = "Set ${input.card.name}"
+  actor = runner
+  when  = self.IN_BREAK && !self.TRAP_SET && has_built(self, contents(self.map))
+
+  input "card" {
+    select {
+      from = trap
+      in   = self.drafted_traps
+    }
+  }
+
+  input "obstacle" {
+    label = "On which obstacle?"
+    select {
+      from  = obstacle
+      where = each.BUILDER == self && each.trap == null
+    }
+  }
+
+  effect "set" {
+    entity = input.card
+    values {
+      BUILDER = self
+      HOME    = self.TRAPS
+    }
+  }
+  effect "move" {
+    entity = input.card
+    to     = input.obstacle.trap
+  }
+  effect "set" {
+    attribute = self.TRAP_SET
+    value     = true
+  }
+}
+
+# Ready for the run. What was not kept goes to the discard piles, and the run
+# starts once everyone is ready.
+action "begin_run" {
+  label = "Ready for the run"
+  actor = runner
+  when  = self.IN_BREAK && self.position != null
+
+  require {
+    condition = self.CHAIN == 0 || !any(self.drafted, free_spot_for(each, contents(self.map)))
+    reason    = "${self.name} has ${self.CHAIN} spots still to fill."
+  }
+
+  effect "set" {
+    attribute = self.READY
+    value     = true
+  }
+  effect "emit" {
+    when   = self.DRAFTED
+    event  = clear_draft
+    target = self
+  }
+}
+
+action "run" {
+  label = "Run (moves left: ${self.STEPS})"
+  actor = runner
+  when  = self.RUNNING && !self.OUT
+
+  input "route" {
+    path {
+      limit = self.STEPS
+    }
+  }
+
+  require {
+    condition = self.CAUGHT_BY == null
+    reason    = "${self.CAUGHT_BY.name} has ${self.name} by the collar."
+  }
+  require {
+    condition = self.FOE == null
+    reason    = "${self.name} is in a battle with ${self.FOE.name}."
+  }
+  require {
+    condition = self.FACING == null
+    reason    = "${self.name} has to deal with ${self.FACING.name} first."
+  }
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+    spends = self.STEPS
+  }
+}
+
+action "take_tunnel" {
+  label = "Take the tunnel"
+  actor = runner
+  when  = self.RUNNING && self.FOE == null && self.CAUGHT_BY == null && (contains(regions_at(self.position), region.tunnel_top) || contains(regions_at(self.position), region.tunnel_bottom))
+
+  require {
+    condition = self.STEPS >= 1
+    reason    = "${self.name} has no moves left this turn."
+  }
+
+  effect "change" {
+    attribute = self.STEPS
+    by        = -1
+  }
+  effect "move" {
+    entity = self
+    at     = contains(regions_at(self.position), region.tunnel_top) ? point(15, 2) : point(15, 0)
+  }
+}
+
+action "lead_stunt" {
+  label = "Play ${input.card.name} (${stunt_chance(input.card, self.AGAINST.TAG, self.AGAINST.KNOWN_DIFFICULTY, self.GROUP_TAG, self.SKILLS, 0)}%)"
+  actor = runner
+  when  = self.AGAINST != null && self.lead == null
+
+  input "card" {
+    select {
+      from = stunt
+      in   = self.hand
+    }
+  }
+
+  require {
+    condition = !self.PLAYED
+    reason    = "${self.name} has played a card this turn."
+  }
+
+  effect "move" {
+    entity = input.card
+    to     = self.lead
+  }
+}
+
+action "add_trick" {
+  label = "Add ${input.card.name} (costs ${trick_cost(input.card, length(self.tricks), self.lead)} Cool)"
+  actor = runner
+  when  = self.lead != null
+
+  input "card" {
+    select {
+      from = trick
+      in   = self.hand
+    }
+  }
+
+  require {
+    condition = self.COOL >= trick_cost(input.card, length(self.tricks), self.lead)
+    reason    = "${self.name} has not got the Cool for that."
+  }
+
+  effect "change" {
+    attribute = self.COOL
+    by        = -trick_cost(input.card, length(self.tricks), self.lead)
+  }
+  effect "move" {
+    entity = input.card
+    to     = self.tricks
+  }
+}
+
+action "go_for_it" {
+  label = "Go for it (${stunt_chance(self.lead, self.AGAINST.TAG, self.AGAINST.KNOWN_DIFFICULTY, self.GROUP_TAG, self.SKILLS, length(self.tricks))}%): your card for this turn"
+  actor = runner
+  when  = self.lead != null
+
+  let {
+    chance = stunt_chance(self.lead, self.AGAINST.TAG, self.AGAINST.REAL_DIFFICULTY, self.GROUP_TAG, self.SKILLS, length(self.tricks))
+    built  = sum([for t in self.tricks : t.BUILDS])
+  }
+
+  roll "stunt" {
+    dice     = "1d100"
+    tags     = [stunt]
+    succeeds = this.total <= let.chance
+  }
+
+  message = "${self.name} tries ${self.lead.name} at ${self.AGAINST.name}: rolled ${roll.stunt.total}, needed ${let.chance} or less. %{ if roll.stunt.succeeded }Clean!%{ else }%{ if self.FOE != null }It lands!%{ else }Pratfall!%{ endif }%{ endif }"
+
+  effect "set" {
+    when      = roll.stunt.succeeded
+    attribute = self.COOL
+    value     = self.COOL + let.built
+  }
+  # At an obstacle, failing is a Pratfall, and either way it is behind them
+  effect "change" {
+    when      = !roll.stunt.succeeded && self.FOE == null
+    attribute = self.COOL
+    by        = -2
+  }
+  effect "set" {
+    when      = !roll.stunt.succeeded && self.FOE == null
+    attribute = self.FAILED_ONE
+    value     = true
+  }
+  # Failing someone else's obstacle pays them
+  effect "change" {
+    when      = !roll.stunt.succeeded && self.FOE == null && self.FACING.BUILDER != null && self.FACING.BUILDER != self
+    attribute = self.FACING.BUILDER.MOXIE
+    by        = 1
+  }
+  # A Trap goes off on the first to try it, whatever comes of it
+  effect "set" {
+    when      = self.FOE == null && self.FACING.trap != null
+    attribute = self.FACING.trap.NOTICED
+    value     = true
+  }
+  effect "move" {
+    when   = self.FOE == null && self.FACING.trap != null
+    entity = self.FACING.trap
+    to     = self.FACING.trap.HOME.discard
+  }
+  effect "set" {
+    when      = self.FOE == null
+    attribute = self.PASSED
+    value     = concat(self.PASSED, [self.FACING.SPOT])
+  }
+  effect "set" {
+    when      = self.FOE == null
+    attribute = self.FACING
+    value     = null
+  }
+  # In a battle, success blocks and deals Nerve, and failure takes the Hit
+  effect "change" {
+    when      = !roll.stunt.succeeded && self.FOE != null && self.incoming != null
+    attribute = self.COOL
+    by        = -self.incoming.HIT
+  }
+  effect "change" {
+    when      = roll.stunt.succeeded && self.FOE != null
+    attribute = self.FOE.NERVE
+    by        = -(2 + length(self.tricks))
+  }
+  effect "move" {
+    when   = self.incoming != null
+    entity = self.incoming
+    to     = self.FOE.ATTACKS.discard
+  }
+  effect "set" {
+    attribute = self.PLAYED
+    value     = true
+  }
+  effect "move" {
+    entity = self.lead
+    to     = self.discard
+  }
+  effect "draw" {
+    from  = self.tricks
+    to    = self.discard
+    count = length(self.tricks)
+  }
+  effect "draw" {
+    from   = self.deck
+    to     = self.hand
+    until  = 5
+    refill = self.discard
+  }
+}
+
+action "redraw" {
+  label = "Redraw ${input.card.name} (${2 + self.REDRAWS} Moxie)"
+  actor = runner
+  when  = self.RUNNING && !self.OUT && self.AGAINST != null
+
+  input "card" {
+    select {
+      from = card
+      in   = self.hand
+    }
+  }
+
+  require {
+    condition = self.MOXIE >= 2 + self.REDRAWS
+    reason    = "${self.name} is short of Moxie."
+  }
+
+  effect "change" {
+    values {
+      MOXIE   = -(2 + self.REDRAWS)
+      REDRAWS = 1
+    }
+  }
+  effect "move" {
+    entity = input.card
+    to     = self.discard
+  }
+  effect "draw" {
+    from   = self.deck
+    to     = self.hand
+    until  = 5
+    refill = self.discard
+  }
+}
+
+# A hand with no stunt can still get past an obstacle, the hard way
+action "take_a_pratfall" {
+  label = "Take a Pratfall (costs 2 Cool)"
+  actor = runner
+  when  = self.FOE == null && self.FACING != null && self.lead == null && !self.PLAYED && count(self.hand, is_a(each, entity_type.stunt)) == 0
+
+  message = "${self.name} has nothing to play at ${self.FACING.name}, and goes down hard."
+
+  effect "change" {
+    attribute = self.COOL
+    by        = -2
+  }
+  effect "set" {
+    attribute = self.FAILED_ONE
+    value     = true
+  }
+  effect "change" {
+    when      = self.FACING.BUILDER != null && self.FACING.BUILDER != self
+    attribute = self.FACING.BUILDER.MOXIE
+    by        = 1
+  }
+  effect "set" {
+    values {
+      PASSED = concat(self.PASSED, [self.FACING.SPOT])
+      FACING = null
+      PLAYED = true
+    }
+  }
+}
+
+action "end_turn" {
+  label     = "End the turn"
+  actor     = runner
+  when      = self.HAS_CARDS
+  ends_turn = true
+
+  require {
+    condition = self.CAUGHT_BY == null
+    reason    = "${self.CAUGHT_BY.name} is waiting for an answer."
+  }
+  require {
+    condition = self.AGAINST == null || self.PLAYED
+    reason    = "${self.name} is up against ${self.AGAINST.name}, and can still play a card."
+  }
+}

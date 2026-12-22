@@ -1,0 +1,129 @@
+# Each field of a game system's own blocks with options, for the test which
+# holds each option to the loader as the blocks write it
+
+# Shape `system`'s `kind`, and `system.turns`'s `mode`, `rolled` and `order`
+system "fixture" {
+  name    = "Fixture"
+  version = "0.1.0"
+  kind    = "example"
+
+  turns {
+    mode   = "always"
+    from   = hero
+    rolled = "once"
+    order  = "handed_on"
+    roll "initiative" {
+      dice = "1d20"
+    }
+  }
+}
+
+# Shape `entity_type.attribute`'s `written_by`
+entity_type "hero" {
+  attribute "NOTES" {
+    type       = string
+    default    = ""
+    written_by = "player"
+  }
+}
+
+# Shapes `choice_process`'s `approval`, `choice_process.budget`'s `unspent`,
+# and `choice_process.step`'s `kind`, `format` and `revisit`
+choice_process "creation" {
+  label    = "Make a hero"
+  creates  = hero
+  approval = "gm"
+
+  budget "coin" {
+    label   = "Coin"
+    total   = 2
+    unspent = "lost"
+  }
+
+  step "scores" {
+    kind    = "assign"
+    label   = "Scores"
+    values  = [1, 2]
+    format  = "signed"
+    revisit = "gm"
+
+    option "NOTES" {}
+  }
+}
+
+# recipe, recipe.ask and recipe.make: a feature made in one step
+recipe "fixture" {
+  label = "A fixture"
+  help  = "What it makes, in a line"
+
+  ask "name" {
+    type    = string
+    label   = "What it is"
+    options = ["a", "b"]
+    default = "a"
+  }
+  ask "where" {
+    type    = area
+    visible = true
+  }
+
+  make "trigger" {
+    in    = ask.where.map
+    where = ask.where
+    on    = "enter"
+  }
+}
+
+# Shape `grant`, written apart from the definition it is of
+grant "shine" {
+  of      = definition.fixture_gem
+  ability = fixture_power
+  label   = "While held: shines"
+  when    = true
+  hidden  = false
+}
+
+# Shapes `entity_type`'s `companion`, and `choice_process.step`'s `companion`
+# and `on`: a companion made with a character, and a roll for its value
+entity_type "mate" {
+  companion    = true
+  commanded_by = self.BOSS
+}
+choice_process "company" {
+  label   = "Make a hero"
+  creates = hero
+
+  step "mate" {
+    kind      = "choose"
+    label     = "Mate"
+    from      = mate
+    companion = true
+  }
+  step "mate_pluck" {
+    kind      = "roll"
+    label     = "Pluck"
+    on        = "mate"
+    dice      = "1d6"
+    attribute = self.PLUCK
+  }
+}
+
+# Shape `definition.progression` and `definition.recharge`
+definition "adept" {
+  type = class
+
+  progression {
+    table  = table.adept
+    level  = max(1, self.location.LEVEL)
+    grants = row.FEATURES
+  }
+  recharge {
+    recovery = long_rest
+    gives    = "1d6+1"
+  }
+  recharge {
+    on    = engine.turn_started
+    roll  = "1d6"
+    needs = 5
+  }
+}

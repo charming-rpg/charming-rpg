@@ -1,0 +1,95 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "murky_water": {
+      "subject": "Still murky swamp water, dark olive green and brown, with small even ripples and a few faint patches of green scum, no lily pads, no reeds",
+      "seeds": [
+        901,
+        902,
+        903,
+        904
+      ],
+      "keep": [
+        901,
+        904
+      ]
+    },
+    "duckweed": {
+      "subject": "Swamp water almost covered by bright green duckweed, countless tiny round leaves, with a few small dark gaps of water",
+      "seeds": [
+        905,
+        906,
+        907,
+        908
+      ],
+      "keep": [
+        905
+      ]
+    },
+    "lily_pads": {
+      "subject": "Dark swamp water with many round green lily pads of mixed sizes, each about a foot across, and a few small white flowers, spread evenly",
+      "seeds": [
+        909,
+        910,
+        911,
+        912
+      ],
+      "keep": [
+        909
+      ]
+    },
+    "reeds": {
+      "subject": "Dense reeds and rushes seen from straight above, many thin green and tan blades, with glints of dark water between them",
+      "seeds": [
+        913,
+        914,
+        915,
+        916
+      ],
+      "keep": [
+        916,
+        913
+      ]
+    },
+    "mud": {
+      "subject": "Wet glossy dark brown mud with small shallow puddles catching the light, no tracks, no footprints",
+      "seeds": [
+        917,
+        918,
+        919,
+        920
+      ],
+      "keep": [
+        917
+      ]
+    },
+    "peat": {
+      "subject": "Spongy peat bog ground of reddish-brown sphagnum moss with low tufts of pale dry grass",
+      "seeds": [
+        921,
+        922,
+        923,
+        924
+      ],
+      "keep": [
+        923,
+        921
+      ]
+    }
+  },
+  "walls": {
+    "reed_wall": {
+      "subject": "The top of a wall of tied bundles of dry pale yellow reeds and woven wattle of thin brown sticks, bound with twine, the stems running left to right, the same everywhere",
+      "seeds": [
+        925,
+        926,
+        927,
+        928
+      ],
+      "keep": [
+        926
+      ]
+    }
+  }
+}

@@ -1,0 +1,238 @@
+# Stunts: a common one has chance 80 and carries one trick, and a risky one 65,
+# and carries two or three. "Automatic" always comes off, and carries none.
+table "stunts" {
+  source = "stunts.csv"
+  key    = "id"
+  type   = stunt
+
+  column "FLAVOUR" {
+    type = string
+  }
+}
+
+definition "stunt" {
+  for_each    = table.stunts
+  type        = stunt
+  image       = "${row.key}.webp"
+  description = "${self.TAG} stunt, ${self.CHANCE}%, carries ${self.TRICK_MAX} trick%{ if self.TRICK_MAX != 1 }s%{ endif }. ${row.FLAVOUR}"
+  attributes  = row
+  ignore      = ["FLAVOUR"]
+}
+
+definition "shortcut" {
+  image       = "shortcut.webp"
+  type        = stunt
+  name        = "Shortcut"
+  description = "${self.TAG} stunt, always comes off. You know a way."
+  TAG         = "Physical"
+  CHANCE      = 100
+  TRICK_MAX   = 0
+  AUTOMATIC   = true
+}
+
+# Tricks: paid for either way, and they only count if the stunt comes off
+table "tricks" {
+  source = "tricks.csv"
+  key    = "id"
+  type   = trick
+
+  column "FLAVOUR" {
+    type = string
+  }
+}
+
+definition "trick" {
+  for_each    = table.tricks
+  type        = trick
+  image       = "${row.key}.webp"
+  description = "Trick: costs ${self.COST} Cool, builds ${self.BUILDS} if the stunt comes off. ${row.FLAVOUR}"
+  attributes  = row
+  ignore      = ["FLAVOUR"]
+}
+
+# Obstacles: easy 10, normal 20, hard 30
+table "obstacles" {
+  source = "obstacles.csv"
+  key    = "id"
+  type   = obstacle
+}
+
+definition "obstacle" {
+  for_each    = table.obstacles
+  type        = obstacle
+  image       = "${row.key}.webp"
+  description = "${self.TAG}, Difficulty ${self.DIFFICULTY}."
+  attributes  = row
+}
+
+# Attacks: a bully's moves, from a table deck
+table "attacks" {
+  source = "attacks.csv"
+  key    = "id"
+  type   = attack
+}
+
+definition "attack" {
+  for_each    = table.attacks
+  type        = attack
+  image       = "${row.key}.webp"
+  description = "${self.TAG}, Difficulty ${self.DIFFICULTY}, Hit ${self.HIT}."
+  attributes  = row
+}
+
+## Traps: they make an obstacle harder, until they are sprung
+
+definition "tripwire" {
+  image       = "tripwire.webp"
+  type        = trap
+  name        = "Tripwire"
+  description = "Makes an obstacle ${self.MODIFIER} harder. Noticed from ${self.NOTICE} cells."
+  MODIFIER    = 15
+  NOTICE      = 1
+  TAG         = "Physical"
+}
+
+definition "oiled" {
+  image       = "oiled.webp"
+  type        = trap
+  name        = "Oiled"
+  description = "Makes an obstacle ${self.MODIFIER} harder. Noticed from ${self.NOTICE} cells."
+  MODIFIER    = 10
+  NOTICE      = 3
+  TAG         = "Physical"
+}
+
+## Clothing: +1 max Cool costs about 8, and +2 about 12
+
+definition "lucky_cap" {
+  type       = clothing
+  name       = "Lucky Cap"
+  PIECE      = "head"
+  EXTRA_COOL = 1
+}
+
+definition "varsity_jacket" {
+  type       = clothing
+  name       = "Varsity Jacket"
+  PIECE      = "body"
+  EXTRA_COOL = 2
+}
+
+# Uncool, but they do the job
+definition "orthopaedic_shoes" {
+  type       = clothing
+  name       = "Orthopaedic Shoes"
+  PIECE      = "feet"
+  EXTRA_COOL = -1
+}
+
+## Penalties: a teacher's, applied at once
+
+definition "caught_cheating" {
+  image          = "caught_cheating.webp"
+  type           = penalty
+  name           = "Caught Cheating"
+  TAG            = "Academic"
+  ADDS_PROBATION = 1
+  TAKES_CREDIT   = 1
+}
+
+definition "item_confiscated" {
+  image      = "item_confiscated.webp"
+  type       = penalty
+  name       = "Item Confiscated"
+  TAG        = "Academic"
+  TAKES_COOL = 1
+}
+
+definition "double_special_probation" {
+  image          = "double_special_probation.webp"
+  type           = penalty
+  name           = "Double Special Probation"
+  TAG            = "Academic"
+  ADDS_PROBATION = 2
+  TAKES_CREDIT   = 1
+}
+
+# In-Groups
+
+# The In-Groups, a definition made from each row (see Tables in docs/dsl/tables.md)
+table "in_groups" {
+  key  = "KEY"
+  rows = [
+    { KEY = "swot", NAME = "Swot", DESCRIPTION = "+10 on Academic cards.", GROUP_TAG = "Academic", BONUS_COOL = 0 },
+    { KEY = "jock", NAME = "Jock", DESCRIPTION = "+10 on Physical cards.", GROUP_TAG = "Physical", BONUS_COOL = 0 },
+    { KEY = "theatre_kid", NAME = "Theatre Kid", DESCRIPTION = "+10 on Extracurricular cards.", GROUP_TAG = "Extracurricular", BONUS_COOL = 0 },
+    { KEY = "loser", NAME = "Loser", DESCRIPTION = "+2 max Cool, and an even mix of cards.", GROUP_TAG = "", BONUS_COOL = 2 },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+
+  column "NAME" {
+    type = string
+  }
+
+  column "DESCRIPTION" {
+    type = string
+  }
+
+  column "GROUP_TAG" {
+    type    = string
+    default = ""
+  }
+
+  column "BONUS_COOL" {
+    type    = number
+    default = 0
+  }
+}
+
+definition "in_group" {
+  for_each    = table.in_groups
+  type        = in_group
+  name        = row.NAME
+  description = row.DESCRIPTION
+  attributes  = row
+  ignore      = ["NAME", "DESCRIPTION"]
+}
+
+# The skills to start with, a definition made from each row
+table "skill_picks" {
+  key  = "KEY"
+  rows = [
+    { KEY = "pick_track", NAME = "Track and Field", DESCRIPTION = "Boosts running cards.", SKILL = "Track and Field", GROUPS = ["Jock", "Loser"] },
+    { KEY = "pick_acrobatics", NAME = "Acrobatics", DESCRIPTION = "Boosts jumping and falling cards.", SKILL = "Acrobatics", GROUPS = ["Jock", "Theatre Kid", "Loser"] },
+    { KEY = "pick_debate", NAME = "Debate", DESCRIPTION = "Boosts arguing your way out.", SKILL = "Debate", GROUPS = ["Swot", "Theatre Kid", "Loser"] },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+
+  column "NAME" {
+    type = string
+  }
+
+  column "DESCRIPTION" {
+    type = string
+  }
+
+  column "SKILL" {
+    type = string
+  }
+
+  column "GROUPS" {
+    type = list(string)
+  }
+}
+
+definition "skill_pick" {
+  for_each    = table.skill_picks
+  type        = skill_pick
+  name        = row.NAME
+  description = row.DESCRIPTION
+  attributes  = row
+  ignore      = ["NAME", "DESCRIPTION"]
+}

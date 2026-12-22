@@ -1,0 +1,176 @@
+# Procedures (see Procedures and Functions in docs/dsl/procedures.md): rolls and effects written once, and used by
+# actions and rules like built-in effects
+
+# How a check comes out (see Outcomes in docs/dsl/rolls.md). A success with a roll of at most a
+# fifth of the skill is special, e.g. a vorpal bite. Separately, a success
+# with a roll of at most 100 less the skill improves the skill (see The Skill Rule in GAME.md), at any grade, so it is an extra and not a grade.
+outcome "skill" {
+  grade "failure" {
+    label = "Failure"
+  }
+  grade "success" {
+    label = "Success"
+  }
+  grade "special" {
+    label = "Special"
+  }
+  extra "improves" {
+    label = "Improves"
+  }
+
+  default       = failure
+  succeeds_from = success
+}
+
+# A roll against a chance, never below 1%, with advantage or disadvantage
+# from roll modifiers. A miss startles a creature. A check of a skill can be
+# special, and improve it; one with no skill, such as a hit, cannot.
+procedure "check" {
+  param "chance" {
+    type = number
+  }
+  param "skill" {
+    type    = number
+    default = 0
+  }
+  param "target" {}
+  param "tags" {}
+
+  let {
+    chance = max(1, param.chance)
+  }
+
+  roll "check" {
+    dice    = edge_dice(this.flags)
+    tags    = concat([skill], param.tags)
+    against = param.target
+    outcome = skill
+    grades {
+      success = this.total <= let.chance
+      special = this.total <= let.chance && this.natural <= floor(param.skill / 5)
+    }
+    extras {
+      improves = param.skill > 0 && this.total <= let.chance && this.total <= 100 - param.skill
+    }
+  }
+
+  # For messages, e.g. "54 and 62, keep 54", or "27, total 15" when dice
+  # were added
+  let {
+    kept  = "%{ if length(roll.check.rolled) > 1 }${join(roll.check.rolled, " and ")}, keep %{ endif }${roll.check.natural}"
+    added = roll.check.total == roll.check.natural ? "" : ", total ${roll.check.total}"
+  }
+
+  result {
+    chance    = let.chance
+    flags     = roll.check.flags
+    success   = roll.check.succeeded
+    grade     = roll.check.grade
+    improves  = roll.check.extra.improves
+    total     = roll.check.total
+    natural   = roll.check.natural
+    dice_text = "${let.kept}${let.added}"
+  }
+
+  effect "startle" {
+    when   = !roll.check.succeeded && is_a(param.target, entity_type.creature)
+    target = param.target
+  }
+}
+
+# A check against a skill, from 1 to 100, which improves through use (see The Skill Rule in GAME.md, and outcome "skill" above).
+procedure "skill_check" {
+  param "skill" {
+    type = attribute(number)
+  }
+  param "modifier" {
+    type    = number
+    default = 0
+  }
+  param "target" {}
+  param "tags" {}
+
+  effect "check" "attempt" {
+    chance = param.skill + param.modifier
+    skill  = param.skill
+    target = param.target
+    tags   = param.tags
+  }
+
+  result {
+    chance    = call.attempt.chance
+    flags     = call.attempt.flags
+    success   = call.attempt.success
+    grade     = call.attempt.grade
+    dice_text = call.attempt.dice_text
+  }
+
+  effect "change" {
+    when      = call.attempt.improves
+    attribute = param.skill
+    by        = 0.1
+  }
+}
+
+# Each miss or noisy sneak startles a creature, until the scare wears off
+# three rounds later. Scared as often as its Morale, it runs away (see
+# rules.charmrpg). It is provoked, by whoever startled it.
+procedure "startle" {
+  param "target" {}
+
+  effect "change" {
+    attribute = param.target.STARTLED
+    by        = 1
+  }
+  # The scare wears off three rounds later (see calm_down in rules.charmrpg)
+  effect "schedule" {
+    event  = calm_down
+    target = param.target
+    after  = 3
+  }
+  effect "emit" {
+    event  = provoked
+    target = param.target
+  }
+}
+
+# Damage, used by Hit and Throw. Its requirement makes both unavailable
+# against a creature which is already bonked.
+procedure "bonk" {
+  param "target" {}
+  param "amount" {
+    type = number
+  }
+
+  require {
+    condition = !param.target.BONKED
+    reason    = "${param.target.name} already bonked"
+  }
+
+  effect "change" {
+    attribute = param.target.LIF
+    by        = -param.amount
+  }
+  effect "set" {
+    attribute = param.target.WARY
+    value     = true
+  }
+  effect "emit" {
+    event  = provoked
+    target = param.target
+  }
+}
+
+# Used by the become_bonked rule (see rules.charmrpg)
+procedure "knock_out" {
+  param "target" {}
+
+  effect "set" {
+    attribute = param.target.BONKED
+    value     = true
+  }
+  effect "emit" {
+    event  = bonked
+    target = param.target
+  }
+}

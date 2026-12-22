@@ -1,0 +1,172 @@
+# Envoy in front of the stack (see Behind Envoy in docs/server/stack.md): HTTPS on 443
+# with the host's own certificate, Charming under /charming and Dex, which
+# signs users in, under /charming/dex. Both are reached on the stack's own
+# network, over TLS checked against the stack's certificate authority.
+static_resources:
+  listeners:
+    - name: https
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 443 }
+      # What one connection may buffer, so many slow ones cannot hold the
+      # host's memory (see Limits for those signed in in docs/server/api-server.md)
+      per_connection_buffer_limit_bytes: 1048576
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                alpn_protocols: [h2, http/1.1]
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_2
+                tls_certificates:
+                  - certificate_chain: { filename: /etc/envoy/secrets/tls.crt }
+                    private_key: { filename: /etc/envoy/secrets/tls.key }
+          filters:
+            # The most connections open at once from everyone: Charming's
+            # own limit, which closes a connection unread, is 1024 (see
+            # Limits for those signed in in docs/server/api-server.md), and this is under it.
+            - name: envoy.filters.network.connection_limit
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.connection_limit.v3.ConnectionLimit
+                stat_prefix: https
+                max_connections: 900
+                delay: 0s
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: https
+                # The client's own address, as the firewall forwards it, for
+                # the password form's check below; nothing it sends is trusted.
+                use_remote_address: true
+                xff_num_trusted_hops: 0
+                normalize_path: true
+                merge_slashes: true
+                path_with_escaped_slashes_action: REJECT_REQUEST
+                # A world's notices are a stream which may stay open for hours,
+                # with a keep-alive every 15 seconds (see Pushed updates on the
+                # server in docs/server/api-server.md).
+                stream_idle_timeout: 120s
+                request_headers_timeout: 10s
+                # A request's body, sent in full, within this: the slowest
+                # an archive (the largest body Charming takes) is sent
+                request_timeout: 120s
+                # How many requests one HTTP/2 connection runs at once
+                http2_protocol_options:
+                  max_concurrent_streams: 100
+                # observed:begin
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                # observed:end
+                route_config:
+                  name: charming
+                  virtual_hosts:
+                    - name: charming
+                      domains: ["*"]
+                      routes:
+                        # Dex's password form is for the local network:
+                        # players on the internet sign in with Google or Discord.
+                        - name: dex_password
+                          match: { prefix: /charming/dex/auth/local }
+                          route: { cluster: dex, timeout: 30s }
+                          typed_per_filter_config:
+                            envoy.filters.http.rbac:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                              rbac:
+                                rules:
+                                  action: ALLOW
+                                  policies:
+                                    local-network:
+                                      permissions: [{ any: true }]
+                                      principals:
+                                        - remote_ip: { address_prefix: 10.0.0.0, prefix_len: 8 }
+                                        - remote_ip: { address_prefix: 172.16.0.0, prefix_len: 12 }
+                                        - remote_ip: { address_prefix: 192.168.0.0, prefix_len: 16 }
+                                        - remote_ip: { address_prefix: 127.0.0.0, prefix_len: 8 }
+                                        - remote_ip: { address_prefix: "fc00::", prefix_len: 7 }
+                                        - remote_ip: { address_prefix: "::1", prefix_len: 128 }
+                        - name: dex
+                          match: { prefix: /charming/dex/ }
+                          route: { cluster: dex, timeout: 30s }
+                        # Everything else of Charming's: the page, the API and
+                        # its streams, which have no time limit. Each is a
+                        # route of its own, as the log and the statistics tell
+                        # them apart, as a stream's time is not an answer's.
+                        - name: events
+                          match: { safe_regex: { regex: "^/charming/api/v1/(worlds/[^/]+|me)/events$" } }
+                          route: { cluster: charming, timeout: 0s, idle_timeout: 120s }
+                        - name: api
+                          match: { prefix: /charming/api/ }
+                          route: { cluster: charming, timeout: 0s, idle_timeout: 120s }
+                        - name: files
+                          match: { prefix: /charming/files/ }
+                          route: { cluster: charming, timeout: 0s, idle_timeout: 120s }
+                        - name: page
+                          match: { prefix: /charming/ }
+                          route: { cluster: charming, timeout: 0s, idle_timeout: 120s }
+                        - name: charming_slash
+                          match: { path: /charming }
+                          redirect: { path_redirect: /charming/ }
+                        - name: root
+                          match: { path: / }
+                          redirect: { path_redirect: /charming/ }
+                        - name: not_found
+                          match: { prefix: / }
+                          direct_response: { status: 404 }
+                http_filters:
+                  # Allows everything but where a route says otherwise
+                  - name: envoy.filters.http.rbac
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: charming
+      type: STRICT_DNS
+      connect_timeout: 5s
+      # Under Charming's own limit on connections (1024), so Envoy refuses
+      # with 503 what Charming would close unread
+      circuit_breakers:
+        thresholds:
+          - priority: DEFAULT
+            max_connections: 900
+            max_pending_requests: 128
+      load_assignment:
+        cluster_name: charming
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: charming, port_value: 7878 } } }
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: charming
+          common_tls_context:
+            validation_context:
+              trusted_ca: { filename: /etc/envoy/secrets/stack-ca.crt }
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher: { exact: charming }
+    - name: dex
+      type: STRICT_DNS
+      connect_timeout: 5s
+      load_assignment:
+        cluster_name: dex
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: dex, port_value: 5556 } } }
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: dex
+          common_tls_context:
+            validation_context:
+              trusted_ca: { filename: /etc/envoy/secrets/stack-ca.crt }
+              match_typed_subject_alt_names:
+                - san_type: DNS
+                  matcher: { exact: dex }

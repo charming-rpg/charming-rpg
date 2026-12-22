@@ -1,0 +1,57 @@
+# Callings and kits, and the table of moves a crew chooses from
+
+definition "smuggler" {
+  type        = calling
+  name        = "Smuggler"
+  description = "You know every unlit stair in the harbour."
+}
+
+definition "medic" {
+  type        = calling
+  name        = "Medic"
+  description = "People come to you at night, bleeding."
+}
+
+definition "lamplighter" {
+  type        = calling
+  name        = "Lamplighter"
+  description = "You keep the lights, and you see who walks by them."
+}
+
+definition "diver" {
+  type        = calling
+  name        = "Diver"
+  description = "You go down for what the tide took."
+  EXTRA_HARM  = 1
+}
+
+definition "needle" {
+  type        = kit
+  name        = "Needle and gut"
+  description = "Close a wound anywhere."
+}
+
+definition "laudanum" {
+  type        = kit
+  name        = "Laudanum"
+  description = "Stop the pain, for a price."
+}
+
+definition "lancet" {
+  type        = kit
+  name        = "Lancet"
+  description = "Small, and very sharp."
+}
+
+# Moves are rows of moves.csv, one definition each, named by its `id`
+table "moves" {
+  source = "moves.csv"
+  key    = "id"
+  type   = move
+}
+
+definition "move" {
+  for_each   = table.moves
+  type       = move
+  attributes = row
+}

@@ -1,0 +1,25 @@
+# The page's tests with the server's files in an S3-compatible object store,
+# MinIO, and served from an origin of their own: the page is on
+# https://localhost, its files on https://127.0.0.1, which the certificate
+# names too. scripts/test-web.sh adds it with CHARMING_WEB_TEST_FILES=s3 (see
+# The file store in docs/server/api-server.md).
+services:
+  minio:
+    image: ${CHARMING_WEB_TEST_MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
+    environment:
+      MINIO_ROOT_USER: charming
+      MINIO_ROOT_PASSWORD: charming-web-test-secret
+    # A folder made before MinIO starts is a bucket, so no client is needed
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/charming && exec minio server /data"]
+    tmpfs:
+      - /data:mode=1777
+  charming:
+    environment:
+      CHARMING_FILES: s3://charming/files
+      CHARMING_S3_ENDPOINT: http://minio:9000
+      CHARMING_S3_ACCESS_KEY_ID: charming
+      CHARMING_S3_SECRET_ACCESS_KEY: charming-web-test-secret
+      CHARMING_FILES_ORIGIN: https://127.0.0.1:${CHARMING_PORT:-7878}
+    depends_on:
+      minio:
+        condition: service_started

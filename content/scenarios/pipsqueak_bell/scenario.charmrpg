@@ -1,0 +1,300 @@
+# The Dinner Bell: Pipsqueak's table, played from a mouse hamlet, over a meadow and into a
+# toolshed's cellar for a stolen brass bell (see content/systems/pipsqueak/PLAN.md, stage 5)
+#
+# The story: the harvest-supper bell of Thimble Green hung on the granary's peg, and a spider took
+# it in the night. Old Weft has strung it in her web, in the cellar under a human's toolshed across
+# the Long Meadow, where the Gnawgang's rats have their sacks. Reeve Marigold will pay what the
+# bell is worth in brass, and 20p now, to whoever brings it home before the supper. Three mice take
+# the job: Nettle, who has a Magic Missile tablet she is not sure of; Bramble, a tin miner with a
+# pickaxe and a lantern; and Tuck, who is as timid as he is clever, with every score 7 or less.
+#
+# What the table tries (the SRD, as Pipsqueak plays it): a settlement (hiring, the bank, buying,
+# repairs); a short hex journey (weather, a poor-weather save, foraging, the morning check); an
+# adventure site of six rooms (Turns, a torch burning out, an encounter check every third Turn, a
+# trap, an obstacle); rats and a spider; a Magic Missile cast at power 3, with a miscast possible; a
+# hoard with a magic sword; home for XP, a level, and Grit; and rests
+#
+# Mice start with the 700 XP of earlier jobs, so the bell's 1,500p of XP (shared by three, 500
+# each) takes each over the 1,000 for Level 2. `gm = "manual"`: the maps' notes are the GM's to read
+scenario "pipsqueak_bell" {
+  name               = "The Dinner Bell"
+  version            = "0.1.0"
+  description        = "Three mice leave a hamlet for a stolen brass bell: a journey over a meadow, a toolshed's cellar of six rooms with rats, a spider and a trap, a magic sword, and home for XP and a level. The three mice begin with 700 XP from earlier jobs, so the bell takes each to Level 2."
+  system             = pipsqueak
+  min_system_version = "0.1.0"
+  players            = [nettle, bramble, tuck]
+  gm                 = "manual"
+  free_move          = true
+  content_notes      = ["spiders", "rats", "being wrapped in a web", "dark rooms"]
+}
+
+# The party, which keeps the Watch and the day, and the Turns of the site
+entity "party" {
+  type = party
+  name = "The party"
+}
+
+entity "nettle" {
+  type       = mouse
+  name       = "Nettle Whitlow"
+  location   = thimble_green
+  at         = point(3, 8)
+  STR        = 6
+  MAX_STR    = 6
+  DEX        = 9
+  MAX_DEX    = 9
+  WIL        = 8
+  MAX_WIL    = 8
+  HP         = 2
+  MAX_HP     = 2
+  PIPS       = 14
+  XP         = 700
+  BACKGROUND = "Test subject"
+}
+
+entity "bramble" {
+  type       = mouse
+  name       = "Bramble Hale"
+  location   = thimble_green
+  at         = point(4, 10)
+  STR        = 11
+  MAX_STR    = 11
+  DEX        = 8
+  MAX_DEX    = 8
+  WIL        = 7
+  MAX_WIL    = 7
+  HP         = 4
+  MAX_HP     = 4
+  PIPS       = 32
+  XP         = 700
+  BACKGROUND = "Tin miner"
+}
+
+entity "tuck" {
+  type       = mouse
+  name       = "Tuck Pennywhistle"
+  location   = thimble_green
+  at         = point(5, 7)
+  STR        = 5
+  MAX_STR    = 5
+  DEX        = 7
+  MAX_DEX    = 7
+  WIL        = 6
+  MAX_WIL    = 6
+  HP         = 1
+  MAX_HP     = 1
+  PIPS       = 3
+  XP         = 700
+  BACKGROUND = "Cage dweller"
+}
+
+# Nettle: a Test subject. Magic Missile in her main paw, a needle in the other, and the milk of a Cage dweller (her highest score is 9, so she took one item of a second background)
+entity "nettle_missile" {
+  definition = magic_missile
+  location   = nettle
+  holder     = "main_paw"
+}
+
+entity "nettle_needle" {
+  definition = needle_weapon
+  location   = nettle
+  holder     = "off_paw"
+}
+
+entity "nettle_torches" {
+  definition = torches
+  location   = nettle
+  holder     = "pack"
+}
+
+entity "nettle_ration" {
+  definition = travel_rations
+  location   = nettle
+  holder     = "pack"
+}
+
+entity "nettle_milk" {
+  definition = bottle_of_milk
+  location   = nettle
+  holder     = "pack"
+}
+
+# Bramble: a Tin miner, with a pickaxe, a lantern in his pack, and light armour (which fills his off paw too)
+entity "bramble_pickaxe" {
+  definition = pickaxe
+  location   = bramble
+  holder     = "main_paw"
+}
+
+entity "bramble_lantern" {
+  definition = lantern
+  location   = bramble
+  holder     = "pack"
+}
+
+entity "bramble_oil" {
+  definition = oil
+  location   = bramble
+  holder     = "pack"
+}
+
+entity "bramble_ration" {
+  definition = travel_rations
+  location   = bramble
+  holder     = "pack"
+}
+
+entity "bramble_armour" {
+  definition = light_armour
+  location   = bramble
+  holder     = "body_1"
+}
+
+# Tuck: a Cage dweller. His highest score is 7, so he took both items of a second background, a Street tough's dagger and flask of coffee
+entity "tuck_dagger" {
+  definition = dagger
+  location   = tuck
+  holder     = "main_paw"
+}
+
+entity "tuck_tablet" {
+  definition = be_understood
+  location   = tuck
+  holder     = "off_paw"
+}
+
+entity "tuck_torches" {
+  definition = torches
+  location   = tuck
+  holder     = "pack"
+}
+
+entity "tuck_ration" {
+  definition = travel_rations
+  location   = tuck
+  holder     = "pack"
+}
+
+entity "tuck_milk" {
+  definition = bottle_of_milk
+  location   = tuck
+  holder     = "pack"
+}
+
+entity "tuck_coffee" {
+  definition = flask_of_coffee
+  location   = tuck
+  holder     = "pack"
+}
+
+# The Gnawgang's rats, in the sack store (SRD l.1034): 3 HP, STR 12, DEX 8, WIL 8, a cleaver each
+entity "rat_1" {
+  definition = rat
+  name       = "Gnawgang rat"
+  location   = toolshed
+  at         = point(16, 19)
+}
+
+entity "rat_2" {
+  definition = rat
+  name       = "Gnawgang rat"
+  location   = toolshed
+  at         = point(18, 21)
+}
+
+entity "rat_3" {
+  definition = rat
+  name       = "Gnawgang rat"
+  location   = toolshed
+  at         = point(14, 22)
+}
+
+# Old Weft, in the web hall (l.1066): 6 HP, STR 8, DEX 15, WIL 10, a bite with venom which carries
+# its victim away in the web at its first critical damage
+entity "old_weft" {
+  definition = spider
+  name       = "Old Weft"
+  location   = toolshed
+  at         = point(31, 13)
+}
+
+# The bell, a treasure of 1,500p, which fills three pack slots, hung in the web (l.1965-1972)
+entity "bell" {
+  definition = found_treasure
+  name       = "The Thimble Green bell"
+  location   = toolshed
+  at         = point(32, 9)
+  WHAT       = "The harvest-supper bell of Thimble Green, brass, and very loud"
+  PRICE      = 1500
+  SLOTS      = 3
+}
+
+# The tool chest's hoard: pips in a heap, two small treasures, and a sword
+entity "tool_chest_hoard" {
+  type     = hoard
+  name     = "The tool chest's hoard"
+  location = toolshed
+  at       = point(30, 2)
+  PIPS     = 240
+}
+
+entity "hoard_thimble" {
+  definition = found_treasure
+  name       = "A silver thimble"
+  location   = tool_chest_hoard
+  holder     = "loot"
+  WHAT       = "A silver thimble, a human's, polished"
+  PRICE      = 300
+}
+
+entity "hoard_ring" {
+  definition = found_treasure
+  name       = "A curtain ring"
+  location   = tool_chest_hoard
+  holder     = "loot"
+  WHAT       = "A curtain ring of bright brass, a mouse's crown"
+  PRICE      = 150
+}
+
+# Wrought iron: "While wielded: you roll critical damage Saves with Advantage" (l.2004)
+entity "hoard_sword" {
+  definition = magic_medium_weapon
+  name       = "A little sword of dark wrought iron"
+  location   = tool_chest_hoard
+  holder     = "loot"
+  SWORD      = "Wrought iron"
+  POWER      = "wrought_iron"
+}
+
+# Scatter on the old workbench: 40 pips in loose coin, which a mouse picks up as a share
+entity "bench_scatter" {
+  type     = hoard
+  name     = "Pips on the workbench"
+  location = toolshed
+  at       = point(5, 5)
+  PIPS     = 40
+}
+
+# How The Dinner Bell can end (see Endings in docs/dsl/scenarios.md). The bell's XP is earned as it is
+# brought home (the action Bring treasure home); these are for the story, and the reeve's pay
+ending "bell_home" {
+  label      = "The bell rings at the supper"
+  read_aloud = "The whole of Thimble Green is at the granary when the bell goes back on its peg. Marigold rings it once, and nobody has ever been so glad of a noise. The supper is late, and the best there has ever been."
+  notes      = "Old Weft, if she lives, is a neighbour now: the Gnawgang will come back for the sacks, and the sword's blade is the party's. The reeve pays at once."
+  rewards    = "The reeve's 100p to each of the three, and a place at the head of the supper"
+  likely     = entity.bell.HOMED
+
+  effect "change" {
+    for_each  = seated()
+    attribute = each.PIPS
+    by        = 100
+  }
+}
+
+ending "bell_lost" {
+  label      = "The meadow keeps the bell"
+  read_aloud = "The supper is eaten in silence, and in the dark of the night a spider goes on humming to a bell nobody will ring."
+  notes      = "If the party fell in the cellar, Thimble Green may send others: the next scenario starts here."
+  rewards    = "Nothing"
+  likely     = all(seated(), each.HP <= 0)
+}

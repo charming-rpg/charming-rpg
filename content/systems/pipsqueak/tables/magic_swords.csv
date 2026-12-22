@@ -1,0 +1,11 @@
+ROLL,SWORD,POWER,WHEN,EFFECT,KEY,NEXT
+1,Wrought iron,While wielded: You roll critical damage Saves with Advantage,while wielded,You roll critical damage Saves with Advantage,wrought_iron,sword_classes
+2,Intricate Fae design,While wielded: You may disguise yourself as any mouse-sized creature,while wielded,You may disguise yourself as any mouse-sized creature,intricate_fae,sword_classes
+3,Rusty nail,Critical damage: Give a Frightened Condition,critical damage,Give a Frightened Condition,rusty_nail,sword_classes
+4,Snake fang,Critical damage: Deal d6 additional damage to DEX,critical damage,Deal d6 additional damage to DEX,snake_fang,sword_classes
+5,Toy soldier’s sabre,"While wielded: If you lead a warband, they have +1 Armour",while wielded,"If you lead a warband, they have +1 Armour",toy_soldier,sword_classes
+6,Water-worn glass,While wielded: You can hold breath underwater for 1 Turn,while wielded,You can hold breath underwater for 1 Turn,water_worn_glass,sword_classes
+7,Wolf tooth,Critical damage: Your next attack is Enhanced,critical damage,Your next attack is Enhanced,wolf_tooth,sword_classes
+8,Silver sewing needle,Critical damage: Clear all usage dots from a non-spell item in your inventory,critical damage,Clear all usage dots from a non-spell item in your inventory,silver_needle,sword_classes
+9,Thorny rose stem,Critical damage: Remove a Condition,critical damage,Remove a Condition,thorny_rose,sword_classes
+10,Congealed shadow,While wielded: You are invisible when standing perfectly still,while wielded,You are invisible when standing perfectly still,congealed_shadow,sword_classes

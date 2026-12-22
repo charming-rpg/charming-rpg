@@ -1,0 +1,75 @@
+[package]
+name = "charming-rpg-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["discord"]
+# Posting a world's Event Log to Discord (see Discord in docs/server/api-server.md). Without
+# it, the server keeps a world's links but never reaches Discord.
+discord = ["dep:twilight-http", "dep:twilight-model"]
+
+[dependencies]
+async-trait = "0.1"
+axum = "0.8"
+axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
+# A table's agreements, signed in the browser with WebCrypto's ECDSA on
+# P-256, and checked here (see Agreements recorded and signed in MVP62.md).
+# Both are in the lock already, by jsonwebtoken.
+base64 = "0.22"
+charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
+charming-rpg-engine = { version = "0.2.0", path = "../charming-rpg-engine", features = ["trace"] }
+charming-rpg-storage = { version = "0.2.0", path = "../charming-rpg-storage" }
+flate2 = "1"
+form_urlencoded = "1"
+futures-util = { version = "0.3", default-features = false }
+getrandom = "0.3"
+hmac = "0.12"
+hyper-util = { version = "0.1", features = ["server-auto", "tokio"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto"] }
+# Traces and metrics sent by OTLP over HTTP, by `ureq`, to a collector such
+# as Grafana Alloy (see Traces, logs and metrics in docs/server/api-server.md).
+opentelemetry = { version = "0.33", default-features = false, features = ["metrics", "trace"] }
+opentelemetry-http = { version = "0.33", default-features = false }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["http-proto", "metrics", "trace"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["metrics", "trace"] }
+p256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_path_to_error = "0.1"
+rusqlite = { version = "0.41", features = ["bundled"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "signal"] }
+tracing = "0.1"
+tracing-opentelemetry = { version = "0.34", default-features = false }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+twilight-http = { version = "0.18", default-features = false, features = ["rustls-webpki-roots"], optional = true }
+twilight-model = { version = "0.18", default-features = false, optional = true }
+ureq = { version = "2", features = ["json"] }
+url = "2"
+
+[build-dependencies]
+brotli = "8"
+flate2 = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+brotli = "8"
+charming-rpg-wasm = { path = "../charming-rpg-wasm" }
+charming-rpg-storage = { path = "../charming-rpg-storage", features = ["memory"] }
+flate2 = "1"
+http-body-util = "0.1"
+jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto", "use_pem"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["metrics", "trace", "testing"] }
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }

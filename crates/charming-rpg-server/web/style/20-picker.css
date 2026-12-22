@@ -1,0 +1,287 @@
+/* A picker (see Pickers in docs/page/module.md): its search, sort and Clear on one
+   line, its filters, how many it finds, and its list, which scrolls */
+.picker {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+/* Its body keeps to the picker's width, as a grid's item otherwise grows
+   to its longest unbroken word: a key such as
+   `amulet_of_proof_against_detection_and_location` spilled over the
+   Editor's form beside its list */
+.picker-body {
+  min-width: 0;
+}
+
+.picker [hidden] {
+  display: none;
+}
+
+.picker-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.picker-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.picker-facets {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.picker-facet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.picker-facet > span {
+  font-size: 0.85rem;
+  color: var(--quiet);
+  margin-right: 0.2rem;
+}
+
+.picker-chip {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.picker-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* How many a value finds, quieter than the value, so "Evocation 14" is
+   not read as one */
+.picker-chip-count {
+  font-size: 0.75rem;
+  color: var(--quiet);
+  margin-left: 0.15rem;
+}
+
+.picker-chip[aria-pressed="true"] .picker-chip-count {
+  color: inherit;
+}
+
+.picker-filters > summary {
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.picker-count {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--quiet);
+}
+
+.picker-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.picker-picked {
+  font-weight: 600;
+  margin-right: 0.3rem;
+}
+
+.picker-pick {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.picker-list {
+  max-height: min(60vh, 32rem);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.picker-list > .hint {
+  margin: 0.5rem;
+}
+
+.picker-group > h4,
+.picker-group > summary {
+  margin: 0;
+  padding: 0.3rem 0.5rem 0.15rem;
+  font-size: 0.85rem;
+  color: var(--quiet);
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+
+.picker-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-top: 1px solid var(--line);
+  padding-right: 0.3rem;
+}
+
+.picker-rows > .picker-row:first-child {
+  border-top: none;
+}
+
+.picker-option {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4rem;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0.3rem 0.5rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.picker-label {
+  /* A long key breaks in its row rather than running out of it */
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.picker-option:hover,
+.picker-option:focus-visible {
+  background: var(--paper);
+}
+
+.picker-option[aria-pressed="true"],
+.picker-row.chosen .picker-several {
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.picker-option[aria-disabled="true"],
+.picker-several:has(input:disabled) {
+  color: var(--quiet);
+  cursor: not-allowed;
+}
+
+.picker-several input {
+  margin: 0 0.3rem 0 0;
+  align-self: center;
+}
+
+.picker-several input[type="number"] {
+  width: 3.5rem;
+}
+
+.picker-end {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+.picker-hint,
+.picker-why-not {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  font-weight: normal;
+  color: var(--quiet);
+}
+
+.picker-why-not {
+  font-style: italic;
+}
+
+.picker-badge {
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.picker-more {
+  margin: 0.4rem 0.5rem;
+}
+
+.ws-party-give > .picker {
+  flex-basis: 100%;
+}
+
+/* A compact picker, a form's field: what is chosen and Change, the list
+   under them while it is open */
+.picker-current {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.picker-current-label {
+  font-weight: 600;
+}
+
+/* What a picker shows of the one pointed at or chosen, below its list: a
+   definition's card, as the character maker draws an option's */
+.picker-peek {
+  margin-top: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.picker-peek .wz-card {
+  grid-column: auto;
+}
+
+/* A picker of a command's long choice (Give an item…) in a dialog: the dialog is
+   wider, the list and the card side by side, and only the list scrolls, in
+   what height the window has, so the dialog does not scroll as well (see The
+   GM at the table in docs/page/gm-screen.md) */
+dialog:has(.picker-beside) {
+  width: min(64rem, calc(100vw - 2rem));
+}
+
+dialog .picker-beside {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.75rem;
+}
+
+dialog .picker-beside > .picker-current {
+  grid-column: 1 / -1;
+}
+
+dialog .picker-beside .picker-list {
+  max-height: max(10rem, min(40rem, calc(100dvh - 25rem)));
+}
+
+dialog .picker-beside > .picker-peek {
+  margin-top: 0;
+  max-height: max(10rem, min(40rem, calc(100dvh - 25rem)));
+  overflow: auto;
+}
+
+/* The Editor's entries: the design's own in its colour */
+.ed-entry-picker .own .picker-label {
+  color: var(--accent);
+}
+
+/* Under its name, not its box */
+.picker-several .picker-hint,
+.picker-several .picker-why-not {
+  padding-left: 1.6rem;
+}

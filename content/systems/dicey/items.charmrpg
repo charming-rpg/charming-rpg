@@ -1,0 +1,86 @@
+# Items: the weapons, armour and trinkets a hero can start with
+
+definition "paring_knife" {
+  type        = weapon
+  name        = "Paring knife"
+  description = "Small, sharp and easy to place."
+  help        = "Swings on Finesse. 1 pool die, +1 Accuracy. Weight 1."
+  PRICE       = 3
+  WEIGHT      = 1
+  USES        = "finesse"
+  DICE        = 1
+  ACCURACY    = 1
+}
+
+definition "cudgel" {
+  type        = weapon
+  name        = "Cudgel"
+  description = "A plain length of oak."
+  help        = "Swings on Brawn. 2 pool dice. Weight 3."
+  PRICE       = 5
+  WEIGHT      = 3
+  DICE        = 2
+}
+
+definition "maul" {
+  type        = weapon
+  name        = "Maul"
+  description = "Slow to swing and hard to stop."
+  help        = "Needs Brawn 3. Swings on Brawn. 4 pool dice, -1 Accuracy. Weight 8."
+  PRICE       = 12
+  WEIGHT      = 8
+  NEEDS_BRAWN = 3
+  DICE        = 4
+  ACCURACY    = -1
+}
+
+definition "padded_coat" {
+  type        = armour
+  name        = "Padded coat"
+  description = "Warm, quiet and better than a shirt."
+  help        = "+1 Guard. Weight 2."
+  PRICE       = 4
+  WEIGHT      = 2
+  GUARD       = 1
+}
+
+definition "scale_shirt" {
+  type        = armour
+  name        = "Scale shirt"
+  description = "Good protection, and it clinks."
+  help        = "Needs Brawn 2. +3 Guard, +2 Stamina, -3 on Prowling. Weight 6."
+  PRICE       = 11
+  WEIGHT      = 6
+  NEEDS_BRAWN = 2
+  GUARD       = 3
+  STAMINA     = 2
+  NOISE       = 3
+}
+
+definition "bent_penny" {
+  type        = trinket
+  name        = "Bent penny"
+  description = "It has never yet let its owner down."
+  help        = "Advantage on every Test. Roll twice, and keep the better."
+  PRICE       = 6
+  LUCKY       = true
+}
+
+definition "reading_glass" {
+  type        = trinket
+  name        = "Reading glass"
+  description = "Small print, made large."
+  help        = "Adds 1d6 to Lore Tests."
+  PRICE       = 5
+  STUDIOUS    = true
+}
+
+definition "iron_charm" {
+  type        = trinket
+  name        = "Iron charm"
+  description = "Heavy on its cord, and strangely steadying."
+  help        = "+3 Stamina. Weight 1."
+  PRICE       = 7
+  WEIGHT      = 1
+  STAMINA     = 3
+}

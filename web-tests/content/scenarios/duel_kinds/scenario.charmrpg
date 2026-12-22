@@ -1,0 +1,58 @@
+# Duel Kinds: the duel in a pit with a `character` kind and a kind with a
+# label of its own standing on it, for the page's test of Add a trigger's Who
+
+scenario "duel_kinds" {
+  name               = "Duel Kinds"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+# Not those in seats, which Add a trigger's Any character is
+entity_type "character" {
+  extends = fighter
+}
+
+entity_type "sentry" {
+  label   = "Watchman"
+  extends = fighter
+}
+
+map "pit" {
+  type        = place
+  name        = "Kinds Pit"
+  description = "Sand, and a low wall."
+  grid        = "square"
+  columns     = 12
+  rows        = 8
+  scale       = 5
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = pit
+  at       = point(1, 1)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = pit
+}
+
+entity "squire" {
+  type     = character
+  name     = "Squire"
+  location = pit
+  at       = point(9, 6)
+}
+
+entity "guard" {
+  type     = sentry
+  name     = "Guard"
+  location = pit
+  at       = point(10, 6)
+}

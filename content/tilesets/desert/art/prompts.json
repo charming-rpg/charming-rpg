@@ -1,0 +1,60 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "dunes": {
+      "subject": "Pale golden desert sand with soft, small wind ripples",
+      "seeds": [
+        501,
+        502
+      ],
+      "keep": [
+        502
+      ]
+    },
+    "hardpan": {
+      "subject": "Cracked dry pale clay desert ground, polygon cracks, each polygon about the size of a hand span, about forty across the picture",
+      "seeds": [
+        503,
+        504
+      ],
+      "keep": [
+        503,
+        504
+      ]
+    },
+    "reg": {
+      "subject": "Desert pavement: many small rounded pebbles in dark brown, black and rust red, each about an inch across, packed side by side on pale tan sand, every pebble clearly visible",
+      "seeds": [
+        521,
+        522,
+        523,
+        524
+      ],
+      "keep": [
+        521
+      ]
+    },
+    "sandstone": {
+      "subject": "Flat red-orange sandstone bedrock with fine cracks and thin layers",
+      "seeds": [
+        507,
+        508
+      ],
+      "keep": [
+        508
+      ]
+    },
+    "desert_scrub": {
+      "subject": "Dry tan sand with small scattered dry grey-green desert shrubs and tufts, about fifteen across the picture",
+      "seeds": [
+        509,
+        510
+      ],
+      "keep": [
+        509,
+        510
+      ]
+    }
+  }
+}

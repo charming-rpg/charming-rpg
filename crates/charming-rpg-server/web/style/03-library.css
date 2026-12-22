@@ -1,0 +1,409 @@
+/* Before signing in: one card, over the picture. */
+.landing {
+  width: min(28rem, calc(100% - 2rem));
+  margin: clamp(2rem, 14vh, 8rem) auto 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+}
+
+.landing > h1 {
+  color: var(--accent);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.ways-in {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ways-in p {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.start form, .panel {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  clip-path: var(--cut);
+}
+
+/* Too short for the cut corners, which leave little of its sides. */
+.start details.panel {
+  border-radius: 6px;
+  clip-path: none;
+}
+
+/* The whole line is the control, with a few words on what is inside, and a
+ * finger's height on a phone */
+.start details.panel > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  cursor: pointer;
+}
+
+.start details.panel > summary > .hint {
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: normal;
+}
+
+@media (max-width: 40rem) {
+  .start details.panel > summary {
+    align-items: center;
+    min-height: 44px;
+    padding-block: 0.25rem;
+  }
+}
+
+.start details.panel > form {
+  padding: 0.75rem 0 0;
+  border: none;
+  clip-path: none;
+}
+
+.start form, .start section.panel {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.start section.panel > *, .start section.panel > .buttons > p {
+  margin: 0;
+}
+
+/* The characters of one game system, or the drafts, as cards. */
+/* What Carry on does, under Unfinished. */
+.shelf-note {
+  margin: 0 0 0.5rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+/* The games to make a character in: each a card, its name, what it is, and
+ * a button saying what it does, side by side where there is room. */
+.games {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.games .game-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.games .game-choice h3 {
+  margin: 0;
+}
+
+.games .game-kind {
+  margin-left: 0.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--quiet);
+  font-size: 0.75rem;
+  font-weight: normal;
+  vertical-align: middle;
+}
+
+.games-examples {
+  margin: 0.5rem 0 0.4rem;
+}
+
+.games .game-about {
+  margin: 0;
+  flex: 1;
+  color: var(--quiet);
+}
+
+.games .game-choice button {
+  align-self: stretch;
+}
+
+/* Ready-made characters: a card each, side by side */
+.ready-made {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ready-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.ready-card h3,
+.ready-card p {
+  margin: 0;
+}
+
+.ready-card button {
+  align-self: stretch;
+  /* Last in a card as tall as the row, so Take buttons line up whatever
+     the lines of the summary above */
+  margin-top: auto;
+}
+
+/* Cards wide enough for their buttons on one line: three to a row on a
+   GM's large screen, two on a laptop's or a player's, as wide as the column
+   on a phone */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+  gap: 0.6rem;
+}
+
+/* A game system's characters past the first six, until Show all */
+.shelf > .who[hidden], .characters [hidden] {
+  display: none;
+}
+
+.shelf-all {
+  margin-top: 0.5rem;
+}
+
+.start h3 .shelf-count {
+  color: var(--quiet);
+  font-weight: normal;
+}
+
+div:has(> .shelf) + div:has(> .shelf) {
+  margin-top: 0.75rem;
+}
+
+.start section.panel > div:empty {
+  display: none;
+}
+
+/* A card's words, buttons and levels from its top, however tall the card
+   beside it makes the row: spread over the row's height, a short card's
+   Open floated half way down it */
+.shelf > .who {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--gold);
+  background: var(--paper);
+}
+
+.shelf .who-what {
+  /* Not grown to the height of a taller card beside it, which left a gap
+   * between a card's words and its buttons */
+  flex: 0 1 auto;
+  font-family: var(--book);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.shelf .who-what .checked, .shelf .who-what .summary, .shelf .who-what .in-world-note, .shelf .sent-back,
+.shelf .who-what .in-world, .shelf .who-what .house-rules {
+  font-family: system-ui, sans-serif;
+  font-weight: normal;
+}
+
+/* Where it is, then what is said of it, quieter than its name */
+.shelf .who-what .in-world, .shelf .who-what .house-rules {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.shelf .who-what .house-rules, .shelf .who-what .in-world-note {
+  color: var(--quiet);
+  font-size: 0.8rem;
+}
+
+.shelf .who-what .checked {
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+}
+
+/* The character just made. */
+.shelf .who.fresh {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.shelf .who-what .new-mark {
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--paper);
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.shelf .who-what .summary {
+  margin-top: 0.15rem;
+  font-size: 0.9rem;
+}
+
+.start label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* A character or draft in the library: its name, its sheet's summary and
+ * what it was checked against under it, and its buttons beside them, or
+ * under them where the column is narrow. */
+.who:has(> .who-what) {
+  flex-wrap: wrap;
+}
+
+.who-what {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.who-what .checked, .who-what .summary, .who-what .in-world-note {
+  display: block;
+}
+
+.who-acts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* On a character's card, its buttons wrap within it, however many there
+ * are and however narrow the card, rather than running under the next;
+ * Remove at the row's end, apart from Open */
+.shelf > .who .who-acts {
+  flex-wrap: wrap;
+}
+
+.shelf > .who .who-acts > .remove {
+  margin-left: auto;
+}
+
+/* Show to my GMs, Gain a level and Details, on a line under the buttons */
+.shelf .card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shelf .card-foot > button:last-child {
+  margin-left: auto;
+}
+
+/* A character's levels, folded to how many and the last */
+.shelf .levels-fold {
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+}
+
+.start .shelf .levels-fold > summary {
+  color: var(--quiet);
+  font-family: system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.shelf .levels-fold[open] > summary {
+  margin-bottom: 0.35rem;
+}
+
+/* The unfinished, a row each: the name, then the game and the step in
+   quieter words under it, and Carry on and Throw away beside them */
+.drafts > .who {
+  margin: 0;
+  padding: 0.4rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.drafts .draft-name {
+  font-family: var(--book);
+  font-weight: 600;
+}
+
+.drafts .draft-where {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+.token {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.import-what {
+  font-weight: 600;
+}
+
+/* A character the game's rules did not make as it is: said in words the
+ * eye is drawn to, not in the faint grey of what is checked */
+.who-what .checked.unchecked {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.who-what .made {
+  display: block;
+  color: var(--quiet);
+  font-family: system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+/* The unfinished apart from the first game system's heading under them */
+.character-shelves > div:first-child:not(:empty) {
+  margin-bottom: 0.75rem;
+}
+
+/* A library character's portrait, by its name on its card */
+.character-portrait {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+}

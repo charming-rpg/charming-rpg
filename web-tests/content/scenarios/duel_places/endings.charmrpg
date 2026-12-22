@@ -1,0 +1,7 @@
+# How Duel Places can end, for the page's tests of conditions: one to open
+# between the ones a test makes
+
+ending "grudge" {
+  label  = "A grudge"
+  likely = entity.blue.LIF <= 0
+}

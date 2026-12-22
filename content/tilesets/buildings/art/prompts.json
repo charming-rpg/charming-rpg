@@ -1,0 +1,146 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, furniture, rugs, barrels, chimneys, windows, doors, roof ridge, eaves, isometric, 3d render, one large central object",
+  "grounds": {
+    "cobbles": {
+      "subject": "Town street of rounded grey cobblestones set close together, about twenty-five cobbles across the picture, of slightly different sizes and grey and buff shades, worn smooth, thin dark joints with a little moss, every cobble clearly visible, no kerbs, no gutters, no lines, no puddles",
+      "seeds": [
+        1201,
+        1202,
+        1203,
+        1204
+      ],
+      "keep": [
+        1202,
+        1204
+      ]
+    },
+    "planks": {
+      "subject": "Interior floor of long warm brown oak floorboards running left to right, about twenty boards from the top of the picture to the bottom, each board of a slightly different shade, short joints staggered at random, small nail heads, worn and a little dusty",
+      "seeds": [
+        1205,
+        1206,
+        1207,
+        1208
+      ],
+      "keep": [
+        1205,
+        1207
+      ]
+    },
+    "rushes": {
+      "subject": "Packed brown earth floor of a cottage strewn evenly with loose dry pale yellow rushes and straw, thin stems lying in every direction, the same everywhere, no piles, no heaps",
+      "seeds": [
+        1209,
+        1210,
+        1211,
+        1212
+      ],
+      "keep": [
+        1209,
+        1210
+      ]
+    },
+    "brick": {
+      "subject": "Floor of small red-brown bricks laid in a herringbone pattern, about fifteen bricks across the picture, thin pale mortar joints, worn, bricks of slightly different shades, the pattern even across the whole picture",
+      "seeds": [
+        1213,
+        1214,
+        1215,
+        1216
+      ],
+      "keep": [
+        1215
+      ]
+    },
+    "marble": {
+      "subject": "Temple floor of large polished white and pale grey marble slabs with dark grey veins, in rows in a running bond, each slab about three feet long and eighteen inches wide, about six slabs across the picture, clearly visible dark grey joints between the slabs, no inlay, no squares, no chequer",
+      "seeds": [
+        1245,
+        1246,
+        1247,
+        1248
+      ],
+      "keep": [
+        1247
+      ]
+    },
+    "thatch": {
+      "subject": "The surface of a thatched roof, golden-brown straw laid in even overlapping courses running left to right, the stems pointing down the picture, about eight courses from the top of the picture to the bottom, weathered, a little green moss",
+      "seeds": [
+        1221,
+        1222,
+        1223,
+        1224
+      ],
+      "keep": [
+        1223,
+        1222
+      ]
+    },
+    "slate": {
+      "subject": "The surface of a slate roof, small dark blue-grey rectangular slates overlapping in straight rows running left to right, each row offset by half a slate, about twenty rows from the top of the picture to the bottom, slightly different shades, a few pale lichen spots",
+      "seeds": [
+        1225,
+        1226,
+        1227,
+        1228
+      ],
+      "keep": [
+        1226
+      ]
+    },
+    "clay_tiles": {
+      "subject": "The surface of a roof of curved orange-red terracotta barrel tiles in long straight columns running from the top of the picture to the bottom, about fourteen columns across, weathered, darker and paler tiles mixed",
+      "seeds": [
+        1229,
+        1230,
+        1231,
+        1232
+      ],
+      "keep": [
+        1230,
+        1229
+      ]
+    },
+    "shingles": {
+      "subject": "The surface of a roof of weathered grey-brown split wooden shingles overlapping in straight rows running left to right, each row offset, about sixteen rows from the top of the picture to the bottom, slightly different shades",
+      "seeds": [
+        1233,
+        1234,
+        1235,
+        1236
+      ],
+      "keep": [
+        1234,
+        1233
+      ]
+    }
+  },
+  "walls": {
+    "stone_wall": {
+      "subject": "The top of a thick rubble stone wall, irregular grey and buff stones of many sizes packed tightly with pale lime mortar, about ten stones across the picture, no rows, no courses, the same everywhere",
+      "seeds": [
+        1237,
+        1238,
+        1239,
+        1240
+      ],
+      "keep": [
+        1238
+      ]
+    },
+    "timber_wall": {
+      "subject": "Dark brown weathered oak timber with fine straight grain running left to right, small cracks and a few dark knots, no planks, no joints, the same everywhere",
+      "seeds": [
+        1241,
+        1242,
+        1243,
+        1244
+      ],
+      "keep": [
+        1241
+      ]
+    }
+  }
+}

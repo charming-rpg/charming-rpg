@@ -1,0 +1,73 @@
+# Duel Measured: the duel in a pit on a measured map, for the page's tests
+
+scenario "duel_measured" {
+  name               = "Duel Measured"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "pit" {
+  type        = place
+  name        = "Measured Pit"
+  description = "Sand, and a low wall."
+  grid        = "measured"
+  width       = 60
+  height      = 40
+  step        = 5
+
+  wall {
+    points = [point(30, 0), point(30, 15)]
+  }
+}
+
+entity "gate" {
+  type     = gate
+  name     = "Gate"
+  location = pit
+  at       = [point(30, 15), point(30, 25)]
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  BULK     = 5
+  location = pit
+  at       = point(7.5, 7.5)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  BULK     = 5
+  location = pit
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  BULK     = 8
+  location = pit
+}
+
+entity "barrel" {
+  type     = prop
+  name     = "Barrel"
+  BULK     = 4
+  location = pit
+}
+
+entity "crate" {
+  type = prop
+  name = "Spare Crate"
+  BULK = 4
+}
+
+entity "hole" {
+  type     = trap
+  name     = "Hidden Pit"
+  location = pit
+  at       = point(20, 20)
+}

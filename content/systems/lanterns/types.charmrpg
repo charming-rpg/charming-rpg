@@ -1,0 +1,81 @@
+# Entity types: the crew, their calling, kit and moves, and the places they go
+
+entity_type "crew" {
+  attribute "SALT" {
+    type  = number
+    label = "Salt"
+    short = "Staying afloat."
+    help  = "Rolled for anything to do with the sea, and for enduring."
+  }
+  attribute "SHADOW" {
+    type  = number
+    label = "Shadow"
+    short = "Going unseen."
+    help  = "Rolled for sneaking, and for getting away."
+  }
+  attribute "HEART" {
+    type  = number
+    label = "Heart"
+    short = "Holding people together."
+    help  = "Rolled for trade, and for mending people."
+  }
+  attribute "SENSE" {
+    type  = number
+    label = "Sense"
+    short = "Noticing what is wrong."
+    help  = "Rolled for reading a room, or the weather."
+  }
+  attribute "HURT" {
+    type    = number
+    default = 0
+    label   = "Hurt"
+    help    = "Harm taken. At your Harm, you are out."
+  }
+  attribute "PROMISE" {
+    type    = string
+    default = ""
+    label   = "A promise"
+    help    = "Something you swore to someone."
+  }
+
+  slot "calling" {
+    holds = calling
+  }
+  slot "kit" {
+    holds = kit
+  }
+  container "moves" {
+    holds = move
+  }
+
+  derived "HARM" {
+    label = "Harm you can take"
+    help  = "4, and 5 for a Diver."
+    value = 4 + default(self.calling.EXTRA_HARM, 0)
+  }
+}
+
+entity_type "calling" {
+  attribute "EXTRA_HARM" {
+    type    = number
+    default = 0
+  }
+}
+
+entity_type "kit" {}
+
+entity_type "move" {
+  attribute "GROUP" {
+    type  = string
+    label = "Kind"
+  }
+  # The calling it is only for, if any
+  attribute "ONLY" {
+    type    = definition(calling)
+    default = null
+  }
+}
+
+entity_type "place" {
+  is_map = true
+}

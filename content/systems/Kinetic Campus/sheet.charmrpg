@@ -1,0 +1,129 @@
+# A runner's sheet (see Sheets in docs/dsl/sheets.md): the hand as cards, with a button to play
+# each, Cool as a track, and a theme of its own, a campus noticeboard
+
+sheet "runner" {
+  subject_type = runner
+  theme        = "campus"
+  # In a library: "Jock · Track and Field"
+  summary = join(compact([subject.group.name, length(subject.SKILLS) > 0 ? join(subject.SKILLS, ", ") : null]), " · ")
+
+  page "runner" {
+    label = "Runner"
+
+    column {
+      width = "narrow"
+
+      group "standing" {
+        label  = "Standing"
+        layout = "badges"
+
+        stat "moxie" {
+          value = subject.MOXIE
+        }
+        stat "credit" {
+          value = subject.CREDIT
+        }
+        stat "probation" {
+          value = subject.PROBATION
+        }
+      }
+
+      group "cool" {
+        label = "Cool"
+
+        # Its most is Cool's `max`
+        track "cool" {
+          value = subject.COOL
+          help  = "Spent on tricks, and on standing out."
+        }
+        row "group" {
+          value = subject.IN_GROUP
+        }
+        chips "skills" {
+          items = subject.SKILLS
+          empty = "None yet."
+        }
+      }
+
+      group "outfit" {
+        label = "Wearing"
+
+        chips "outfit" {
+          label = "Outfit"
+          items = subject.outfit
+          empty = "Nothing special."
+        }
+      }
+    }
+
+    column {
+      width = "wide"
+
+      group "hand" {
+        label   = "Hand"
+        compact = true
+
+        list "stunts" {
+          label  = "Stunts"
+          items  = filter(subject.hand, is_a(each, entity_type.stunt))
+          action = lead_stunt
+          detail = card
+          mark   = each.RARITY == "common" ? null : each.RARITY
+          column "tag" {
+            label = "Tag"
+            value = each.TAG
+          }
+        }
+        list "tricks" {
+          label  = "Tricks"
+          items  = filter(subject.hand, is_a(each, entity_type.trick))
+          action = add_trick
+          detail = card
+          mark   = each.RARITY == "common" ? null : each.RARITY
+          column "tag" {
+            label = "Tag"
+            value = each.TAG
+          }
+        }
+      }
+
+      group "piles" {
+        label = "Piles"
+
+        row "deck" {
+          label = "In the deck"
+          value = length(subject.deck)
+        }
+        row "discard" {
+          label = "Discarded"
+          value = length(subject.discard)
+        }
+      }
+    }
+  }
+}
+
+# A card, shown beside the hand when one is chosen
+sheet "card" {
+  subject_type = card
+  theme        = "campus"
+
+  page "face" {
+    label = "Card"
+
+    group "card" {
+      label = "Card"
+
+      text "about" {
+        label = "What it does"
+        value = subject.description
+      }
+      row "tag" {
+        value = subject.TAG
+      }
+      row "rarity" {
+        value = subject.RARITY
+      }
+    }
+  }
+}

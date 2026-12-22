@@ -1,0 +1,65 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "basalt": {
+      "subject": "Dark grey basalt columns seen from above: the flat hexagonal tops of the columns, each about 2 feet across, separated by thin pale grey joints, clearly lit so every column top shows",
+      "seeds": [
+        621,
+        622,
+        623,
+        624
+      ],
+      "keep": [
+        621,
+        622
+      ]
+    },
+    "ash": {
+      "subject": "Fine grey volcanic ash covering the ground, faint wind marks and a few small black cinders",
+      "seeds": [
+        603,
+        604
+      ],
+      "keep": [
+        604
+      ]
+    },
+    "cooled_lava": {
+      "subject": "Cooled ropy pahoehoe lava, black with a glassy silvery-blue sheen on its coiled folds, brightly lit so the ropes and folds stand out",
+      "seeds": [
+        625,
+        626,
+        627,
+        628
+      ],
+      "keep": [
+        627
+      ]
+    },
+    "lava": {
+      "subject": "Glowing molten orange and yellow lava under a dark cooling crust broken into many small plates",
+      "seeds": [
+        607,
+        608,
+        609
+      ],
+      "keep": [
+        607,
+        609
+      ]
+    },
+    "scorched": {
+      "subject": "Scorched brown earth with burnt grass stubble, patches of pale grey ash and black charcoal, and a few small orange glowing embers",
+      "seeds": [
+        629,
+        630,
+        631,
+        632
+      ],
+      "keep": [
+        629
+      ]
+    }
+  }
+}

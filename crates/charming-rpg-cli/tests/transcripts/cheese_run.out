@@ -1,0 +1,120 @@
+== Mousehole ==
+Warm, dark and safe.
+Here: none
+Exits: Kitchen floor
+
+== Pip ==
+Minute 0. Sneak 2. In mouth: nothing.
+
+Actions:
+  1. Scurry to Kitchen floor (5+)
+  2. Keep still
+
+Log:
+
+> == Kitchen floor ==
+Cold tiles. A cat snores by the stove.
+Here: Biscuit, Crumb
+Exits: Mousehole, Table top
+
+== Pip ==
+Minute 1. Sneak 2. In mouth: nothing.
+
+Actions:
+  1. Scurry to Mousehole (2+)
+  2. Scurry to Table top (7+)
+  3. Pick up Crumb
+  4. Keep still
+
+Log:
+  Pip scurries to Kitchen floor: rolled 8. Not a sound.
+
+> == Table top ==
+High up, and smelling wonderful.
+Here: Cheese
+Exits: Kitchen floor
+
+== Pip ==
+Minute 2. Sneak 2. In mouth: nothing.
+
+Actions:
+  1. Scurry to Kitchen floor (5+)
+  2. Pick up Cheese
+  3. Keep still
+
+Log:
+  Pip scurries to Kitchen floor: rolled 8. Not a sound.
+  Pip scurries to Table top: rolled 5. Squeak!
+  Biscuit's sleep went from 3 to 2.
+
+> == Pip ==
+Quiet: 2
+Sneak (with what is in its mouth): 2 (derived)
+
+> == Table top ==
+High up, and smelling wonderful.
+Here: none
+Exits: Kitchen floor
+
+== Pip ==
+Minute 2. Sneak 0. In mouth: Cheese.
+
+Actions:
+  1. Scurry to Kitchen floor (7+)
+  2. Drop Cheese
+  3. Keep still
+
+Log:
+  Pip scurries to Kitchen floor: rolled 8. Not a sound.
+  Pip scurries to Table top: rolled 5. Squeak!
+  Biscuit's sleep went from 3 to 2.
+  Pip picks up Cheese.
+
+> Sneak (with what is in its mouth) 0
+  0, adding up
+    2 Pip's Quiet
+    - 2 Cheese's Bulk
+
+> == Kitchen floor ==
+Cold tiles. A cat snores by the stove.
+Here: Biscuit, Crumb
+Exits: Mousehole, Table top
+
+== Pip ==
+Minute 3. Sneak 0. In mouth: Cheese.
+
+Actions:
+  1. Scurry to Mousehole (2+)
+  2. Scurry to Table top (9+)
+  3. Pick up Crumb (unavailable: Pip's mouth is full)
+  4. Drop Cheese
+  5. Keep still
+
+Log:
+  Pip scurries to Table top: rolled 5. Squeak!
+  Biscuit's sleep went from 3 to 2.
+  Pip picks up Cheese.
+  Pip scurries to Kitchen floor: rolled 6. Squeak!
+  Biscuit's sleep went from 2 to 1.
+
+> == Mousehole ==
+Warm, dark and safe.
+Here: none
+Exits: Kitchen floor
+
+== Pip ==
+Minute 3. Sneak 0. In mouth: Cheese.
+
+Actions:
+  none
+
+Log:
+  Pip picks up Cheese.
+  Pip scurries to Kitchen floor: rolled 6. Squeak!
+  Biscuit's sleep went from 2 to 1.
+  Pip scurries to Mousehole: rolled 9. Not a sound.
+  Pip is home with the cheese!
+
+The scenario has ended. Type restart to play again, or quit.
+
+> Goodbye. The game is saved; carry on with: charming-rpg play <world file>

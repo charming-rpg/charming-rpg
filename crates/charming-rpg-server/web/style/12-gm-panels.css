@@ -1,0 +1,680 @@
+/* Make a character, apart from the heading above it and the lists below. */
+.making {
+  margin: 0.5rem 0 1rem;
+}
+
+/* Make a character and Import a character apart, while they are all it holds */
+.making:not(:has(> :not(button))) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* One width for both, so they sit as a tidy row and neither wraps */
+.making > button {
+  min-width: 13rem;
+  white-space: nowrap;
+}
+
+/* The turn order as a tracker, pinned at the top of the GM's column (see
+   The GM's table on the page in docs/page/gm-screen.md): each slot its Initiative, its name, whether it is up or on
+   deck, and its entity's line. */
+.turns-panel {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
+/* In a window of its own, with no other panel in its column, it has the
+   whole window, not half of it with the rest empty */
+.table-column > .table-panel:only-child > .turns-panel {
+  position: static;
+  max-height: none;
+}
+
+.turns-panel .order {
+  padding-left: 0;
+  list-style: none;
+}
+
+.turns-panel .order li {
+  display: block;
+  padding: 0.3rem 0.4rem;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--line);
+}
+
+.turns-panel .order li.now {
+  border-left-color: var(--accent);
+  background: var(--paper);
+}
+
+.turns-panel .order li.on-deck {
+  border-left-color: var(--line);
+}
+
+/* A creature's row is one line where it fits: its name and controls, and its
+   line (hit points, AC, marks, commands) beside them, wrapping under on a
+   narrow screen (see The GM's table on the page in docs/page/gm-screen.md). */
+.turns-panel .order li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+}
+
+.turns-panel .order li .slot-head {
+  flex: none;
+}
+
+.turns-panel .order li .sheet-form.form-line {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0.1rem 0.5rem;
+}
+
+.turns-panel .order li .sheet-form.form-line .sheet-track {
+  flex-wrap: nowrap;
+}
+
+.turns-panel .order li .sheet-form.form-line .sheet-meter {
+  flex: none;
+  min-width: 0;
+}
+
+.turns-panel .order li .held {
+  flex-basis: 100%;
+}
+
+/* Where there is room, the rows share two columns, the name and its buttons
+   (as wide as the widest row's) and the line, so the hit points bars start
+   at one place row to row, whichever buttons a row has (Earlier is not on the
+   first, Now not on the one up) */
+.turns-panel {
+  container-type: inline-size;
+}
+
+@container (min-width: 40rem) {
+  .turns-panel .order {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .turns-panel .order li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    flex-wrap: nowrap;
+  }
+
+  .turns-panel .order li .slot-head {
+    flex-wrap: nowrap;
+  }
+
+  .turns-panel .order li .held {
+    grid-column: 1 / -1;
+  }
+}
+
+.slot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.slot-initiative {
+  min-width: 1.6rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+}
+
+button.slot-name {
+  width: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+}
+
+button.slot-name[aria-current] {
+  text-decoration: underline;
+}
+
+.slot-mark {
+  padding: 0 0.35rem;
+  border-radius: 0.6rem;
+  font-size: 0.8em;
+  font-weight: normal;
+}
+
+.slot-mark.up {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.slot-mark.deck {
+  border: 1px solid var(--line);
+  color: var(--quiet);
+}
+
+/* Down, as the dead: marked in words, in the error's colour and bold, not told
+   by colour alone, and the name struck through below */
+.slot-mark.down {
+  border: 1px solid var(--error);
+  color: var(--error);
+  font-weight: 700;
+}
+
+.order li.is-down > .slot-head .slot-name,
+.order li.is-down .slot-initiative {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+/* A name in a list of who is asked, which chooses that one alone */
+button.link-like {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+/* A form: a line is one row, smaller than a page's parts. */
+.sheet-form.form-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  margin: 0.2rem 0 0 1.9rem;
+  font-size: 0.9em;
+  font-weight: normal;
+}
+
+.sheet-form.form-line .sheet-stat,
+.sheet-form.form-line .sheet-row,
+.sheet-form.form-line .sheet-track,
+.sheet-form.form-line .sheet-chips-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.sheet-form.form-line .sheet-big {
+  font-size: 1em;
+}
+
+.sheet-form.form-line .sheet-mark.none,
+.sheet-form.form-line .sheet-chips-part > .sheet-label,
+.sheet-form.form-line .sheet-track > .sheet-label {
+  display: none;
+}
+
+.sheet-form.form-line .sheet-meter {
+  width: 4rem;
+}
+
+.sheet-form.form-line .sheet-chips {
+  margin: 0;
+}
+
+.sheet-form.form-line > .why-box:empty {
+  display: none;
+}
+
+.sheet-form.form-line .sheet-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.sheet-form.form-line .sheet-actions > .sheet-label {
+  display: none;
+}
+
+.sheet-form.form-line .sheet-act {
+  width: auto;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.85em;
+}
+
+/* The GM's chosen entity: its line under its name, then its sheet, whose
+   own title the panel's heading already gives (see The GM's table on the page in docs/page/gm-screen.md). */
+.detail > .sheet-form.form-line {
+  margin: 0 0 0.4rem;
+}
+
+.detail > .sheet > .sheet-head {
+  display: none;
+}
+
+.detail .edit-values {
+  margin: 0.5rem 0;
+}
+
+.detail .edit-values > summary,
+.detail .other-values > summary {
+  cursor: pointer;
+  color: var(--quiet);
+}
+
+.detail .other-values {
+  margin: 0.5rem 0;
+}
+
+/* A list or set edited as its items */
+.list-edit {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.list-edit li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.list-edit li > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Another sheet inside one: a stat block in a monster's sheet. */
+.sheet-embedded {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sheet-embedded-title {
+  margin: 0;
+}
+
+/* The world list as the scene (see The GM's table on the page in docs/page/gm-screen.md): each thing on a line, what
+   it holds folded under it by its holder, and a search box beside Lines. */
+.world-search {
+  width: 100%;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.world-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.world-tools .world-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.world-tools button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* A place folded in the world list: its name and how much is in it */
+.table-list details.world-place > summary {
+  cursor: pointer;
+}
+
+.table-list details.world-place > button {
+  margin: 0.2rem 0;
+}
+
+.table-list .holds-label {
+  margin: 0.35rem 0 0.1rem;
+  color: var(--quiet);
+  font-size: 0.85em;
+  font-variant: small-caps;
+}
+
+.table-list details.holds ul {
+  margin: 0;
+}
+
+/* What a thing holds is smaller than the things in a place */
+.table-list details.holds .pick-head button {
+  min-height: 0;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.9em;
+}
+
+.table-list details.holds li.pick {
+  margin: 0.1rem 0;
+}
+
+.table-list li.pick {
+  display: block;
+}
+
+.table-list .pick-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.table-list .sheet-form.form-line {
+  margin: 0.1rem 0 0.3rem 1.6rem;
+}
+
+.table-list details.holds {
+  margin: 0 0 0.3rem 1.6rem;
+}
+
+.table-list details.holds > summary {
+  cursor: pointer;
+  color: var(--quiet);
+  font-size: 0.9em;
+}
+
+/* The party: each seated character by its card. */
+.party-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.party-card {
+  border-radius: 0.4rem;
+  background: var(--panel);
+}
+
+.party-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.party-card-head .slot-name {
+  font-weight: 600;
+}
+
+/* The name beside a face, or first without one, and Open sheet at the end,
+   not the name centred between them */
+.party-card-head > :last-child {
+  margin-left: auto;
+}
+
+.party-card-kind {
+  margin: -0.2rem 0 0.35rem;
+  color: var(--quiet);
+  font-size: 0.85em;
+}
+
+.party-card-player {
+  margin: -0.2rem 0 0.35rem;
+  color: var(--quiet);
+  font-size: 0.85em;
+}
+
+.party-card-commands {
+  margin-bottom: 0.35rem;
+}
+
+.party-panel li {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.party-panel li.party-card {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+}
+
+.party-panel .sheet-form.form-card {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.2rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.9em;
+}
+
+/* A creature's line in its card lines up with a character's card, not
+   under a name to its left as in a list */
+.party-card .sheet-form.form-line {
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.party-panel .sheet-form.form-card.drawn-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+}
+
+.party-panel .sheet-form .sheet-chips-part > .sheet-label,
+.party-panel .sheet-form .sheet-track > .sheet-label,
+.party-panel .sheet-form .sheet-actions > .sheet-label {
+  display: none;
+}
+
+.party-panel .sheet-form .sheet-meter {
+  width: 4rem;
+}
+
+/* A game's conditions, first among the statuses to start. */
+.status-picker .condition .picker-option {
+  font-weight: bold;
+}
+
+/* What a search hides stays hidden, whatever its display. */
+[hidden] {
+  display: none !important;
+}
+
+/* A token's card, while the pointer is over it (see The GM's table on the page in docs/page/gm-screen.md). */
+.map-card {
+  position: fixed;
+  z-index: 20;
+  max-width: 18rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  font-size: 0.9em;
+}
+
+.map-card .sheet-form {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.map-card .form-title {
+  font-weight: bold;
+}
+
+.map-card .sheet-meter {
+  width: 5rem;
+}
+
+/* What the rules did in the turns they took, under the tracker (see
+   The GM's table on the page in docs/page/gm-screen.md): each turn's Event Log lines, with Undo beside it. */
+.rules-did {
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+
+.rules-turn {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rules-turn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rules-turn-head button {
+  width: auto;
+}
+
+.rules-turn .lines p {
+  margin: 0.15rem 0;
+}
+
+/* The GM's screen in columns of panels (see Windows in docs/page/gm-screen.md). A panel
+   lays out as its parts do, in its column. */
+.table-column {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.table-panel {
+  display: contents;
+}
+
+.table.columns-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.table.columns-2 {
+  grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
+}
+
+/* Opening a panel in a window of its own (see Windows in docs/page/gm-screen.md). */
+button.panel-out {
+  justify-self: end;
+  width: auto;
+}
+
+/* A player's panels (see A player's windows in docs/page/playing.md): each a box of its
+   parts, under its Open in a window. */
+.play-panel {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.play.alone {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+}
+
+.map-out:empty {
+  display: none;
+}
+
+/* A phone cannot put a window beside another. */
+@media (max-width: 54rem) {
+  .play button.panel-out,
+  #dialog-body button.panel-out,
+  .map-out {
+    display: none;
+  }
+}
+
+/* A table display: the map for a screen the players see, as one of them
+   sees it, with none of the GM's tools (see Windows in docs/page/gm-screen.md). */
+.table.display .map-toolbar,
+.table.display .map-head > :not(h2),
+.table.display .map-bands,
+.table.display .map-bar,
+.table.display .map-tray,
+.table.display .map-options {
+  display: none;
+}
+
+.table.display .map-stage {
+  pointer-events: none;
+}
+
+/* Action modifiers: a row of switches for each group (see Action modifiers
+   on the page in docs/page/playing.md) */
+.modifiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+.modifiers button.modifier.on {
+  outline: 2px solid var(--accent, currentColor);
+  font-weight: bold;
+}
+
+/* The chosen one's whereabouts and buttons: the small map beside them, not
+ * above, so its sheet starts higher (see Where it is on the map in PAGE.md) */
+.chosen-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.6rem;
+  align-items: start;
+}
+
+.chosen-head .where {
+  display: contents;
+}
+
+.chosen-head .where-words,
+.chosen-head > .buttons {
+  grid-column: 2;
+}
+
+.chosen-head .where-map {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 6.5rem;
+  height: 6.5rem;
+}
+
+.where-self {
+  fill: var(--accent);
+  fill-opacity: 0.9;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* What a chosen one without a sheet holds, each a button which chooses it */
+.held-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table-list .holds-label.over {
+  color: var(--error);
+}
+
+.table-list .held-size,
+.table-list .held-also {
+  font-size: 0.85em;
+}

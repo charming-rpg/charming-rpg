@@ -1,0 +1,5 @@
+id,name,COST
+tunnel,"Tunnel, per 6""",10
+poor_room,"Poor room, per 6"" cube",100
+standard_room,"Standard room, per 6"" cube",500
+grand_room,"Grand room, per 6"" cube",2000

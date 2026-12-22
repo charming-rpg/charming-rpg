@@ -1,0 +1,52 @@
+# Shoreline: grounds for maps, made by scripts/tile-art.py from
+# art/prompts.json (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "shoreline" {
+  label   = "Shoreline"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "sea" {
+    label = "Sea"
+    image = ["sea.webp"]
+    span  = 8
+    turn  = false
+    color = "#0747a5"
+  }
+  ground "shallows" {
+    label = "Shallows"
+    image = ["shallows.webp", "shallows_2.webp"]
+    span  = 6
+    turn  = false
+    color = "#74d9dd"
+  }
+  ground "wet_sand" {
+    label = "Wet sand"
+    image = ["wet_sand.webp", "wet_sand_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#a39481"
+  }
+  ground "rock_pools" {
+    label = "Rock pools"
+    image = ["rock_pools.webp"]
+    span  = 6
+    turn  = false
+    color = "#30393d"
+  }
+  ground "shingle" {
+    label = "Shingle"
+    image = ["shingle.webp", "shingle_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#8c8e8f"
+  }
+  ground "beach" {
+    label = "Beach"
+    image = ["beach.webp"]
+    span  = 4
+    turn  = false
+    color = "#efdec5"
+  }
+
+  order = ["sea", "shallows", "wet_sand", "rock_pools", "shingle", "beach"]
+}

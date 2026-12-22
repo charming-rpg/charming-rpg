@@ -1,0 +1,113 @@
+# The server with sign-in, for one computer: see Running the stack in docs/server/stack.md.
+# scripts/setup.sh prepares what this needs, and starts it. Ports are published
+# on this computer only.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: dex
+      POSTGRES_PASSWORD: ${DEX_DB_PASSWORD?Run scripts/setup.sh first}
+      POSTGRES_DB: dex
+      CHARMING_DB_PASSWORD: ${CHARMING_DB_PASSWORD?Run scripts/setup.sh first}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sh:/docker-entrypoint-initdb.d/charming.sh:ro
+    healthcheck:
+      # Over TCP, as first start's init.sh runs on a server with only a socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U dex"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Files made on this computer belong to the user who ran setup.sh, so each
+  # service gets its own copy, which only that service can read.
+  secrets:
+    image: postgres:16
+    volumes:
+      - ./deploy/certs:/src/certs:ro
+      - ./deploy/dex/config.generated.yaml:/src/config.generated.yaml:ro
+      - secrets:/secrets
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        cp /src/certs/ca.crt /secrets/ca.crt &&
+        cp /src/certs/tls.crt /secrets/charming.crt &&
+        cp /src/certs/tls.key /secrets/charming.key &&
+        cp /src/certs/tls.crt /secrets/dex.crt &&
+        cp /src/certs/tls.key /secrets/dex.key &&
+        cp /src/config.generated.yaml /secrets/dex.yaml &&
+        chown 65532:65532 /secrets/charming.key &&
+        chown 1001:1001 /secrets/dex.key /secrets/dex.yaml &&
+        chmod 0444 /secrets/*.crt &&
+        chmod 0400 /secrets/*.key /secrets/dex.yaml
+
+  dex:
+    image: dexidp/dex:v2.41.1
+    environment:
+      DEX_DB_PASSWORD: ${DEX_DB_PASSWORD?Run scripts/setup.sh first}
+      CHARMING_OIDC_CLIENT_SECRET: ${CHARMING_OIDC_CLIENT_SECRET?Run scripts/setup.sh first}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+    volumes:
+      - secrets:/etc/dex/secrets:ro
+      # The sign-in pages in Charming's look and words (see deploy/dex)
+      - ./deploy/dex/theme:/srv/dex/web/themes/charming:ro
+      - ./deploy/dex/password.html:/srv/dex/web/templates/password.html:ro
+      - ./deploy/dex/header.html:/srv/dex/web/templates/header.html:ro
+      - ./deploy/dex/footer.html:/srv/dex/web/templates/footer.html:ro
+      - ./deploy/dex/login.html:/srv/dex/web/templates/login.html:ro
+      - ./deploy/dex/error.html:/srv/dex/web/templates/error.html:ro
+    ports:
+      - "127.0.0.1:${DEX_PORT:-5556}:${DEX_PORT:-5556}"
+    command: ["dex", "serve", "/etc/dex/secrets/dex.yaml"]
+    networks:
+      default:
+        # The issuer's name. Browsers take any *.localhost to be this
+        # computer, where the port is published, and services find it here.
+        aliases:
+          - dex.localhost
+    depends_on:
+      postgres:
+        condition: service_healthy
+      secrets:
+        condition: service_completed_successfully
+
+  charming:
+    build:
+      context: .
+      args:
+        CHARMING_COMMIT: ${CHARMING_COMMIT:-}
+        CHARMING_CACHE: ${CHARMING_CACHE:-main}
+    environment:
+      CHARMING_OIDC_ISSUER: https://dex.localhost:${DEX_PORT:-5556}/dex
+      CHARMING_OIDC_CLIENT_ID: charming
+      CHARMING_OIDC_CLIENT_SECRET: ${CHARMING_OIDC_CLIENT_SECRET?Run scripts/setup.sh first}
+      CHARMING_OIDC_CA: /etc/charming/secrets/ca.crt
+      CHARMING_OIDC_ADMINS: ${CHARMING_OIDC_ADMINS:-admin@example.org}
+      CHARMING_OIDC_GMS: ${CHARMING_OIDC_GMS:-gm@example.org}
+      CHARMING_OIDC_ALLOWED: ${CHARMING_OIDC_ALLOWED:-}
+      CHARMING_OIDC_SIGN_IN_WITH: ${CHARMING_OIDC_SIGN_IN_WITH:-}
+      CHARMING_SESSION_SECRET: ${CHARMING_SESSION_SECRET?Run scripts/setup.sh first}
+      CHARMING_DATABASE_URL: postgres://charming:${CHARMING_DB_PASSWORD?Run scripts/setup.sh first}@postgres:5432/charming
+      CHARMING_TLS_CERT: /etc/charming/secrets/charming.crt
+      CHARMING_TLS_KEY: /etc/charming/secrets/charming.key
+    volumes:
+      - secrets:/etc/charming/secrets:ro
+      - worlds:/data/worlds
+    ports:
+      - "127.0.0.1:${CHARMING_PORT:-7878}:7878"
+    # Time to finish the requests under way when stopped, which the server
+    # gives 20 seconds (see `charming-rpg serve` in docs/server/command-line.md).
+    stop_grace_period: 30s
+    depends_on:
+      dex:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  secrets:
+  worlds:

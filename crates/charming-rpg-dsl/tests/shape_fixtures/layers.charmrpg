@@ -1,0 +1,56 @@
+# layer: a layer's own block, with all it may say
+layer "fixture" {
+  name               = "Fixture"
+  version            = "0.1.0"
+  description        = "Every part of a layer and a patch."
+  system             = s
+  min_system_version = "0.1.0"
+  scenario           = sc
+  after              = ["basics"]
+  not_with           = ["gentle"]
+}
+
+# patch, with patch.set, patch.add and patch.take
+patch "values" {
+  target   = definition.stone
+  optional = true
+
+  set {
+    BONK = 2
+  }
+  add {
+    TAGS = ["wet"]
+  }
+  take {
+    TAGS = ["dry"]
+  }
+}
+
+# patch, with patch.add_block and patch.replace_block, and remove_block
+patch "blocks" {
+  target       = action.throw
+  remove_block = ["require.too_far"]
+
+  add_block "require" {
+    condition = true
+    reason    = "Never"
+  }
+  replace_block "effect" "bonk" {
+    target = self
+  }
+}
+
+# patch, with patch.replace
+patch "whole" {
+  target = definition.club
+
+  replace {
+    name = "Club"
+  }
+}
+
+# patch, removing its target
+patch "gone" {
+  target = entity.rabbit
+  remove = true
+}

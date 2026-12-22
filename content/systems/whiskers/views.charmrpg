@@ -1,0 +1,47 @@
+# Panels and views: the place, the mouse, attributes, actions and the log
+
+panel "place" {
+  kind  = "summary"
+  title = subject.location.name
+  text  = subject.location.description
+
+  list "Here" {
+    select {
+      in      = subject.location
+      exclude = [subject]
+    }
+  }
+  list "Exits" {
+    items = subject.location.EXITS
+  }
+}
+
+panel "mouse" {
+  kind  = "summary"
+  title = subject.name
+  text  = "Minute ${time.now}. Sneak ${subject.SNEAK}. In mouth: ${default(subject.mouth.name, "nothing")}."
+}
+
+panel "attributes" {
+  kind = "attributes"
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "log" {
+  kind  = "log"
+  limit = 5
+}
+
+view "play" {
+  subject = viewer
+  panels  = [place, mouse, actions, log]
+}
+
+view "character_sheet" {
+  subject = viewer
+  panels  = [attributes]
+}

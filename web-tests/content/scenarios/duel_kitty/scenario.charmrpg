@@ -1,0 +1,34 @@
+# Duel Kitty: the duel in the arena, with a purse the party holds together,
+# for the page's tests of giving to it from the Party tab
+
+scenario "duel_kitty" {
+  name               = "Duel Kitty"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+entity "kitty" {
+  type = kitty
+  name = "The party's kitty"
+}

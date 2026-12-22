@@ -1,0 +1,45 @@
+# Forest: grounds for maps, made by scripts/tile-art.py from art/prompts.json
+# (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "forest" {
+  label   = "Forest"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "leaf_litter" {
+    label = "Leaf litter"
+    image = ["leaf_litter.webp"]
+    span  = 3
+    turn  = true
+    color = "#5e3f20"
+  }
+  ground "pine_needles" {
+    label = "Pine needles"
+    image = ["pine_needles.webp"]
+    span  = 3
+    turn  = true
+    color = "#723f27"
+  }
+  ground "moss" {
+    label = "Moss"
+    image = ["moss.webp"]
+    span  = 3
+    turn  = true
+    color = "#65652a"
+  }
+  ground "ferns" {
+    label = "Ferns"
+    image = ["ferns.webp"]
+    span  = 4
+    turn  = true
+    color = "#3b5817"
+  }
+  ground "canopy" {
+    label = "Canopy"
+    image = ["canopy.webp", "canopy_2.webp"]
+    span  = 12
+    turn  = false
+    color = "#142d0c"
+  }
+
+  order = ["leaf_litter", "pine_needles", "moss", "ferns", "canopy"]
+}

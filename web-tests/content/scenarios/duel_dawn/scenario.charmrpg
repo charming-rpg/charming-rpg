@@ -1,0 +1,46 @@
+# Duel Dawn: the duel in the arena, with a rule at dawn, for the page's tests
+
+scenario "duel_dawn" {
+  name               = "Duel Dawn"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = arena
+}
+
+entity "pit" {
+  type     = trap
+  name     = "Hidden Pit"
+  location = arena
+}
+
+# Everyone's breath back, once the GM says the dawn has come
+rule "dawn_breaks" {
+  on = engine.chapter_started
+
+  message = "Dawn breaks."
+
+  effect "request_time" {
+    amount = 2
+    reason = "The dawn"
+  }
+}

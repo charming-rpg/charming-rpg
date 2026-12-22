@@ -1,0 +1,19 @@
+id,CREATURE,ATTACK,SIDES,DAMAGES,CHOICE,NOTE
+cat_swipe,cat,swipe,6,STR,both,
+cat_bite,cat,bite,8,STR,both,
+centipede_venomous_bite,centipede,venomous bite,6,DEX,one,damages DEX instead of STR
+crow_peck,crow,peck,8,STR,one,
+faerie_silver_rapier,faerie,silver rapier,8,STR,one,
+frog_spear,frog,spear,10,STR,either,
+frog_tongue,frog,tongue,6,STR,either,
+ghost_ghostly_power,ghost,ghostly power,0,STR,both,"A ghostly power, rolled on the Ghostly powers table"
+ghost_chilling_touch,ghost,chilling touch,8,WIL,both,damages WIL
+mouse_sword,mouse,sword,6,STR,either,
+mouse_bow,mouse,bow,6,STR,either,
+owl_bite,owl,bite,10,STR,one,
+rat_cleaver,rat,cleaver,6,STR,one,
+snake_bite,snake,bite,8,STR,one,
+spider_poison_bite,spider,poison bite,6,DEX,one,damages DEX instead of STR
+tiger_centipede_venomous_bite,tiger_centipede,venomous bite,8,DEX,one,damages DEX instead of STR
+widow_spider_poison_bite,widow_spider,poison bite,10,DEX,one,damages DEX instead of STR
+warband_clubs,warband,clubs and axes,6,STR,one,warband scale

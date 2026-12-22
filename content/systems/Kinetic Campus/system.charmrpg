@@ -1,0 +1,37 @@
+# Kinetic Campus: building card decks and pulling off parkour runs (see
+# GAME.md). So far: one run, for one runner or for rivals, with chains, Traps,
+# patrols and card battles.
+system "kinetic_campus" {
+  name        = "Kinetic Campus"
+  version     = "0.1.0"
+  kind        = "example"
+  description = "A small example game: runners build decks of cards and pull off parkour runs across a campus, dodging patrols and traps."
+
+  time {
+    unit  = "turn"
+    event = turn_passes
+  }
+
+  # All players run together, taking turns within the round
+  turns {
+    mode    = "always"
+    from    = runner
+    acts    = !self.OUT
+    actions = 0
+    roll "order" {
+      dice = "1d20"
+    }
+  }
+
+  space {
+    unit = "cell"
+  }
+}
+
+# The kinds of roll (see Roll tags and flags in docs/dsl/rolls.md).
+roll_tag "stunt" {
+  label = "Stunt"
+}
+roll_tag "risk" {
+  label = "Risk"
+}

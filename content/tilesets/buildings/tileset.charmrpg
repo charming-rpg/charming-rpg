@@ -1,0 +1,87 @@
+# Buildings: floors, roofs, a street and walls for towns and villages, made by
+# scripts/tile-art.py from art/prompts.json (see content/tilesets/README.md).
+# See Tile sets in docs/dsl/maps.md.
+tileset "buildings" {
+  label   = "Buildings"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "cobbles" {
+    label = "Cobbles"
+    image = ["cobbles.webp", "cobbles_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#817d73"
+  }
+  ground "rushes" {
+    label = "Earth and rushes"
+    image = ["rushes.webp", "rushes_2.webp"]
+    span  = 4
+    turn  = true
+    color = "#805c3a"
+  }
+  ground "planks" {
+    label = "Floorboards"
+    image = ["planks.webp", "planks_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#935a2f"
+  }
+  ground "brick" {
+    label = "Brick floor"
+    image = ["brick.webp"]
+    span  = 3
+    turn  = false
+    color = "#956a57"
+  }
+  ground "marble" {
+    label = "Marble"
+    image = ["marble.webp"]
+    span  = 3
+    turn  = false
+    color = "#dbdbdd"
+  }
+  ground "thatch" {
+    label = "Thatched roof"
+    image = ["thatch.webp", "thatch_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#a17747"
+  }
+  ground "shingles" {
+    label = "Shingled roof"
+    image = ["shingles.webp", "shingles_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#6d625b"
+  }
+  ground "clay_tiles" {
+    label = "Tiled roof"
+    image = ["clay_tiles.webp", "clay_tiles_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#ac5d36"
+  }
+  ground "slate" {
+    label = "Slate roof"
+    image = ["slate.webp"]
+    span  = 4
+    turn  = false
+    color = "#3c4a5e"
+  }
+
+  order = ["cobbles", "rushes", "planks", "brick", "marble", "thatch", "shingles", "clay_tiles", "slate"]
+
+  wall "stone" {
+    label = "Stone"
+    image = "stone_wall.webp"
+    width = 0.25
+    span  = 2
+  }
+  wall "timber" {
+    label = "Timber"
+    image = "timber_wall.webp"
+    width = 0.2
+    span  = 2
+  }
+}

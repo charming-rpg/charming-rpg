@@ -1,0 +1,3 @@
+id,name,PRICE,NOTE
+silvered_weapons,Silvered weapons (always mark usage after fight),x10p,A silvered weapon costs ten times a weapon of its class
+repairs,"Repairs, per dot",10%,"Of the original cost, for each usage dot cleared from a weapon or armour"

@@ -1,0 +1,15 @@
+# What a fighter can hold an action for, on their turn (see Readied actions
+# in docs/engine/turns.md)
+ready "ally_hurt" {
+  label = "When one of the watch is hurt"
+  actor = fighter
+  on    = hurt
+  when  = trigger.target != self && trigger.target.SIDE == self.SIDE
+}
+
+# How hard a fight looks: the dark's Life against the watch's
+function "danger" {
+  param "with" {}
+
+  value = sum([for e in param.with : e.LIF if e.SIDE != "watch"]) > sum([for e in param.with : e.LIF if e.SIDE == "watch"]) ? "Hard" : "Fair"
+}

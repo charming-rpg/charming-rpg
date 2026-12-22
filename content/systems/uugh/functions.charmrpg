@@ -1,0 +1,68 @@
+# Functions (see Procedures and Functions in docs/dsl/procedures.md): calculations written
+# once, and used wherever they are needed
+
+# Which edge a roll has, from the flags its roll modifiers set: "advantage",
+# "disadvantage", or "" for neither. Both together cancel out, as in a fifth edition game.
+function "edge" {
+  param "flags" {}
+
+  value = param.flags.advantage > 0 && param.flags.disadvantage == 0 ? "advantage" : (
+    param.flags.disadvantage > 0 && param.flags.advantage == 0 ? "disadvantage" : "")
+}
+
+# The dice for a roll with that edge. Lower rolls are better in "Uugh!", so
+# advantage keeps the lower of two dice.
+function "edge_dice" {
+  param "flags" {}
+  param "sides" {
+    type    = number
+    default = 100
+  }
+
+  value = switch(edge(param.flags), { advantage = "2d${param.sides}kl1", disadvantage = "2d${param.sides}kh1" }, "1d${param.sides}")
+}
+
+# For labels, e.g. ", advantage"
+function "edge_text" {
+  param "flags" {}
+
+  value = edge(param.flags) == "" ? "" : ", ${edge(param.flags)}"
+}
+
+# For labels: a beast bites back, and a nervous creature runs away if missed
+# again (see rules.charmrpg)
+function "miss_warning" {
+  param "target" {}
+
+  value = param.target.BITES_BACK ? ", it bite back" : (
+    param.target.NERVOUS ? ", miss and ${param.target.name} run" : "")
+}
+
+# For labels: a check's chance, its edge, and what a miss would do, e.g.
+# " (40%, advantage, miss and Rabbit run)"
+function "odds" {
+  param "check" {}
+  param "target" {}
+
+  value = " (${param.check.chance}%${edge_text(param.check.flags)}${miss_warning(param.target)})"
+}
+
+# The Bonk of an item if it has the tag, e.g. a weapon's Bonk; an empty hand
+# adds nothing
+function "bonk_of" {
+  param "item" {}
+  param "tag" {
+    type = string
+  }
+
+  value = contains(param.item.TAGS, param.tag) ? param.item.BONK : 0
+}
+
+# For messages: how a creature takes a miss. Only words are given, so names
+# stay references in the message (see Log messages in docs/dsl/text-templates.md).
+function "miss_reaction" {
+  param "target" {}
+
+  value = param.target.BITES_BACK ? "angry!" : (
+    param.target.DISTANCE == "far" ? "hop closer, curious." : "very startled.")
+}

@@ -1,0 +1,221 @@
+# Four rivals on one run. In the break each fills two of the twelve spots,
+# with a Trap on one of them, and stock obstacles fill the rest.
+# Built from Campus Rivals:
+# its map, spots, shop and the rest are those, with Ren and Sam's chains
+# halved, and Kit and Jo besides
+scenario "campus_crowd" {
+  extends            = "campus_rivals"
+  name               = "Campus Crowd"
+  version            = "0.1.0"
+  system             = kinetic_campus
+  min_system_version = "0.1.0"
+  players            = [ren, sam, kit, jo]
+}
+
+entity "ren" {
+  type       = runner
+  name       = "Ren"
+  location   = campus
+  at         = point(0, 0)
+  START      = point(0, 0)
+  CHAIN_SIZE = 2
+  SKILLS     = ["Track and Field"]
+  CHAIN      = 2
+  OBSTACLES  = entity.obstacle_table
+  TRAPS      = entity.trap_table
+}
+
+entity "sam" {
+  type       = runner
+  name       = "Sam"
+  location   = campus
+  at         = point(0, 2)
+  START      = point(0, 2)
+  CHAIN_SIZE = 2
+  SKILLS     = ["Acrobatics"]
+  CHAIN      = 2
+  OBSTACLES  = entity.obstacle_table
+  TRAPS      = entity.trap_table
+}
+
+entity "kit" {
+  type       = runner
+  name       = "Kit"
+  location   = campus
+  at         = point(0, 1)
+  START      = point(0, 1)
+  CHAIN      = 2
+  CHAIN_SIZE = 2
+  OBSTACLES  = entity.obstacle_table
+  PENALTIES  = entity.penalties
+  TRAPS      = entity.trap_table
+}
+
+entity "kit_group" {
+  definition = theatre_kid
+  location   = kit
+  holder     = "group"
+}
+
+entity "kit_card_1" {
+  definition = improvise
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_2" {
+  definition = improvise
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_3" {
+  definition = power_chord
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_4" {
+  definition = power_chord
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_5" {
+  definition = improvise
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_6" {
+  definition = sprint
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_7" {
+  definition = leap
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_8" {
+  definition = study
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_9" {
+  definition = somersault
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_10" {
+  definition = somersault
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_11" {
+  definition = footnote
+  location   = kit
+  holder     = "deck"
+}
+
+entity "kit_card_12" {
+  definition = double_twist
+  location   = kit
+  holder     = "deck"
+}
+
+entity "jo" {
+  type       = runner
+  name       = "Jo"
+  location   = campus
+  at         = point(0, 1)
+  START      = point(0, 1)
+  CHAIN      = 2
+  CHAIN_SIZE = 2
+  OBSTACLES  = entity.obstacle_table
+  PENALTIES  = entity.penalties
+  TRAPS      = entity.trap_table
+}
+
+entity "jo_group" {
+  definition = loser
+  location   = jo
+  holder     = "group"
+}
+
+entity "jo_card_1" {
+  definition = improvise
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_2" {
+  definition = improvise
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_3" {
+  definition = power_chord
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_4" {
+  definition = power_chord
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_5" {
+  definition = improvise
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_6" {
+  definition = sprint
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_7" {
+  definition = leap
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_8" {
+  definition = study
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_9" {
+  definition = somersault
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_10" {
+  definition = somersault
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_11" {
+  definition = footnote
+  location   = jo
+  holder     = "deck"
+}
+
+entity "jo_card_12" {
+  definition = double_twist
+  location   = jo
+  holder     = "deck"
+}

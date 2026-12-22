@@ -1,0 +1,6 @@
+ROLL,SPRING,SUMMER,AUTUMN,WINTER,SPRING_POOR,SUMMER_POOR,AUTUMN_POOR,WINTER_POOR
+2,Rain storm,Thunder storm,Wild winds,Snow storm,true,true,true,true
+3-5,Drizzle,Very hot,Heavy rain,Sleet,false,true,true,true
+6-8,Overcast,"Clear, hot",Cool,Bitter cold,false,false,false,true
+9-11,Bright and sunny,Pleasantly sunny,Patchy rain,Overcast,false,false,false,false
+12,Clear and warm,Beautifully warm,Clear and crisp,Clear and crisp,false,false,false,false

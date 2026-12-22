@@ -1,0 +1,18 @@
+# Lanterns: a crew in a harbour town. A second game for character creation,
+# with no budgets and no dice while a character is made: a calling, four stats
+# handed out from a list, and two moves from a long list (see Creation in docs/engine/characters.md).
+system "lanterns" {
+  name        = "Lanterns"
+  version     = "0.1.0"
+  kind        = "example"
+  description = "A small example game: a crew in a harbour town. Pick a calling, four stats and two moves, with nothing to roll or add up while you make a character."
+}
+
+# The flags a roll can be given, which its dice read (see Roll tags and flags
+# in docs/dsl/rolls.md). No modifier gives them yet.
+roll_flag "advantage" {
+  label = "Advantage"
+}
+roll_flag "disadvantage" {
+  label = "Disadvantage"
+}

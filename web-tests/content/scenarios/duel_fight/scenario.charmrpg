@@ -1,0 +1,52 @@
+# Duel Fight: Red and Blue against three foes on a map as large as The Drowned
+# the fen, 44 by 36, with Red in the middle of it, for the page's test
+# of a player's turn on a phone: the fight on screen above the sheet of
+# actions, and what was said held over the page without lengthening it (see
+# A phone in Playing in docs/page/playing.md)
+
+scenario "duel_fight" {
+  name               = "Duel Fight"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "fen" {
+  type        = place
+  name        = "The Wide Fen"
+  description = "Reeds and black water."
+  grid        = "square"
+  columns     = 44
+  rows        = 36
+  scale       = 5
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = fen
+  at       = point(20, 22)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = fen
+  at       = point(21, 24)
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = fen
+  at       = point(23, 21)
+}
+
+entity "imp" {
+  type     = monster
+  name     = "Imp"
+  location = fen
+  at       = point(18, 25)
+}

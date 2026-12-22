@@ -1,0 +1,20 @@
+# Lookout Post: Wren on watch, for the page's test of a reminder which offers a command
+scenario "lookout_post" {
+  name               = "Lookout Post"
+  version            = "0.1.0"
+  system             = lookout
+  min_system_version = "0.1.0"
+  players            = [wren]
+  gm                 = "manual"
+}
+
+entity "post" {
+  type = place
+  name = "The post"
+}
+
+entity "wren" {
+  type     = watcher
+  name     = "Wren"
+  location = post
+}

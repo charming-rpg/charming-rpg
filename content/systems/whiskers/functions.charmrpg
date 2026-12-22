@@ -1,0 +1,7 @@
+# The least a mouse can roll on 2d6 to reach a place without a sound
+function "needs" {
+  param "mouse" {}
+  param "place" {}
+
+  value = max(2, param.place.CREAKY - param.mouse.SNEAK)
+}

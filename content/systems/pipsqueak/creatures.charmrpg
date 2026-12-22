@@ -1,0 +1,593 @@
+# Creatures (SRD l.927-1153): the 11 stat blocks, their attacks and their variant tables.
+
+# Creatures (SRD l.927-1153), one row each of the stat blocks. SCALE is warband for the Cat, whose
+# block says "Warband scale". CRITICAL is the creature's own critical damage, which "occurs instead
+# of the standard critical damage effect" (l.942); empty where the block gives none. SPECIAL is its
+# other line (flying, spells, only harmed by silver). WANTS finishes the SRD's "Wants".
+table "creatures" {
+  source = "creatures.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "name" {
+    type    = string
+    default = ""
+  }
+  column "HP" {
+    type = number
+  }
+  column "STR" {
+    type = number
+  }
+  column "DEX" {
+    type = number
+  }
+  column "WIL" {
+    type = number
+  }
+  column "ARMOUR" {
+    type = number
+  }
+  column "SCALE" {
+    type    = string
+    default = ""
+  }
+  column "SPECIAL" {
+    type    = string
+    default = ""
+  }
+  column "CRITICAL" {
+    type    = string
+    default = ""
+  }
+  column "WANTS" {
+    type    = string
+    default = ""
+  }
+  # How well it talks to a mouse (l.929-936): mouse, rodent, mammal or other
+  column "CLASS" {
+    type    = string
+    default = "other"
+  }
+  # Its critical damage, as a rule: venom, leap, possess, swallow, carry, or
+  # none for the standard (see creature_critical)
+  column "CRIT" {
+    type    = string
+    default = ""
+  }
+  # Whose attacks it makes, in creature_attacks.csv: a variant makes its own,
+  # or those of the stat block it varies
+  column "ATTACKS" {
+    type = string
+  }
+  column "MOVE" {
+    type = number
+  }
+  column "GHOSTLY" {
+    type = bool
+  }
+  column "FIRST" {
+    type = bool
+  }
+}
+
+# Creatures' attacks (SRD l.927-1153). SIDES is the sides of the die, 0 for the Ghost's "ghostly power", which does no
+# damage of its own. DAMAGES is the attribute damaged, STR unless the block says. CHOICE is both where
+# the block separates attacks with a comma ("d6 swipe, d8 bite": both are made each turn), either where it
+# says "or" (one of them), and one for a creature with one.
+table "creature_attacks" {
+  source = "creature_attacks.csv"
+  key    = "id"
+  column "id" {
+    type = string
+  }
+  column "CREATURE" {
+    type    = string
+    default = ""
+  }
+  column "ATTACK" {
+    type    = string
+    default = ""
+  }
+  column "SIDES" {
+    type    = number
+    default = 0
+  }
+  column "DAMAGES" {
+    type    = string
+    default = ""
+  }
+  column "CHOICE" {
+    type    = string
+    default = ""
+  }
+  column "NOTE" {
+    type    = string
+    default = ""
+  }
+}
+
+# Cat lords (SRD, with the cat). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "cat_lords" {
+  source = "variants/cat_lords.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Cat lords"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Chilling centipedes (SRD, with the centipede). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "chilling_centipedes" {
+  source = "variants/chilling_centipedes.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Chilling centipedes"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Crow songs (SRD, with the crow). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "crow_songs" {
+  source = "variants/crow_songs.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Crow songs"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Faerie agendas (SRD, with the faerie). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "faerie_agendas" {
+  source = "variants/faerie_agendas.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Faerie agendas"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Frog knights-errant (SRD, with the frog). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "frog_knights_errant" {
+  source = "variants/frog_knights_errant.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Frog knights-errant"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Ghostly powers (SRD, with the ghost). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "ghostly_powers" {
+  source = "variants/ghostly_powers.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Ghostly powers"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Rival mouse adventurers (SRD, with the mouse). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "rival_mouse_adventurers" {
+  source = "variants/rival_mouse_adventurers.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Rival mouse adventurers"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Owl sorcerers (SRD, with the owl). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "owl_sorcerers" {
+  source = "variants/owl_sorcerers.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Owl sorcerers"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Rat gangs (SRD, with the rat). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "rat_gangs" {
+  source = "variants/rat_gangs.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Rat gangs"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Strange snakes (SRD, with the snake). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "strange_snakes" {
+  source = "variants/strange_snakes.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Strange snakes"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Spider species (SRD, with the spider). NAME is the SRD's bold or first word, DESCRIPTION what follows; a table with no name has it all in DESCRIPTION.
+table "spider_species" {
+  source = "variants/spider_species.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Spider species"
+  said   = "${row.NAME} ${row.DESCRIPTION}"
+  column "ROLL" {
+    type = range
+  }
+  column "NAME" {
+    type    = string
+    default = ""
+  }
+  column "DESCRIPTION" {
+    type    = string
+    default = ""
+  }
+}
+
+# A creature for each stat block, and for each variant which changes numbers: the
+# Giant and Tiger centipede, the Widow, Wolf and Ghost spider and the Trashknights
+# (l.972, l.974, l.1139-1152, l.1107). The other variants, such as one of the Cat
+# lords, are tables for the GM (above), who names the creature on the entity
+definition "creature" {
+  for_each = table.creatures
+  type     = creature
+  name     = row.name
+  HP       = row.HP
+  MAX_HP   = row.HP
+  STR      = row.STR
+  MAX_STR  = row.STR
+  DEX      = row.DEX
+  MAX_DEX  = row.DEX
+  WIL      = row.WIL
+  MAX_WIL  = row.WIL
+  ARMOUR   = row.ARMOUR
+  SCALE    = row.SCALE
+  SPECIAL  = row.SPECIAL
+  CRITICAL = row.CRITICAL
+  WANTS    = row.WANTS
+  KIND     = row.id
+  MOVE     = row.MOVE
+  GHOSTLY  = row.GHOSTLY
+  FIRST    = row.FIRST
+}
+
+# What a creature's attack does is combat.charmrpg's `strike`, as a mouse's does: the same damage
+# to HP and then to an attribute, the same armour, the same save after it (l.435-441), and the
+# same critical damage, which is the standard unless the creature's block lists its own, "in
+# place of the standard" (l.942). A creature's own is named by its stat block (CRIT in
+# creatures.csv), `strike` sends `own_critical` with it, and the rule below does what it is.
+
+# Whether a blow harms a ghost (l.1043): by a silver or magic weapon. A magic sword wielded in a
+# paw is one, and so is the faerie's silver rapier (l.1023). A spell is magic, and is not a
+# weapon's blow, so it is never held off
+function "harms_ghosts" {
+  param "who" {}
+
+  value = is_a(param.who, definition.faerie) || (is_a(param.who, entity_type.mouse) && (is_a(param.who.main_paw, entity_type.magic_sword) || is_a(param.who.off_paw, entity_type.magic_sword)))
+}
+
+# Only harmed by silver or magic weapons (l.1043, l.1152): a blow by a creature or a mouse which is
+# neither does nothing. `strike`'s damage roll says whom it is against
+roll_modifier "ghostly" {
+  applies_to = creature
+  holder     = "rolled_against"
+  rolls      = [damage]
+  when       = self.GHOSTLY && !harms_ghosts(roller)
+  scale      = 0
+  round      = "down"
+}
+
+# Critical damage, in place of the standard when the attacker's block lists some (l.942):
+#
+#   venom   Centipede: d12 damage to STR (l.969)
+#   leap    Frog: leaps out of reach, which the GM moves (l.1009)
+#   possess Ghost: possesses the creature, which the GM plays (l.1047)
+#   swallow Snake: swallowed whole, d4 STR damage a Round until rescued or escaped (l.1122)
+#   carry   Spider: carried away in its web (l.1141)
+procedure "venom" {
+  param "target" {
+    type = being
+  }
+
+  roll "venom" {
+    label = "the venom"
+    dice  = "1d12"
+    tags  = [damage]
+  }
+
+  effect "change" {
+    attribute = param.target.STR
+    by        = -roll.venom.total
+  }
+}
+
+rule "creature_own_critical" {
+  applies_to = being
+  on         = own_critical
+
+  effect "venom" {
+    when   = trigger.which == "venom"
+    target = self
+  }
+  effect "emit" {
+    when   = trigger.which == "leap"
+    event  = leapt_away
+    target = trigger.attacker
+  }
+  effect "status" {
+    when   = trigger.which == "possess"
+    status = possessed
+    target = self
+    source = trigger.attacker
+  }
+  effect "status" {
+    when   = trigger.which == "swallow"
+    status = swallowed
+    target = self
+    source = trigger.attacker
+  }
+  effect "status" {
+    when   = trigger.which == "carry"
+    status = carried_away
+    target = self
+    source = trigger.attacker
+  }
+}
+
+event "leapt_away" {
+  message = "${trigger.target.name} leaps out of reach."
+}
+
+# A swallowed creature takes d4 STR damage a Round until it is rescued or escapes (l.1122)
+procedure "digest" {
+  param "target" {
+    type = being
+  }
+
+  roll "gut" {
+    label = "the swallowing"
+    dice  = "1d4"
+    tags  = [damage]
+  }
+
+  effect "change" {
+    attribute = param.target.STR
+    by        = -roll.gut.total
+  }
+}
+
+rule "swallowed_each_round" {
+  applies_to = being
+  on         = round_passes
+  when       = has_status(self, status.swallowed)
+
+  effect "digest" {
+    target = self
+  }
+}
+
+# The GM has a creature make one of its attacks (l.927-1153). "d6 swipe, d8 bite" are both made each
+# Turn: the GM makes each
+command "creature_attack" {
+  label = "Attack"
+  for   = creature
+  fight = true
+  when  = self.KIND != ""
+  help  = "One attack of the creature's block, on a mouse or a creature next to it. It always hits, less the armour."
+
+  param "attack" {
+    type         = string
+    label        = "Which"
+    options      = [for a in table.creature_attacks : a.key if a.CREATURE == table.creatures[self.KIND].ATTACKS]
+    option_label = table.creature_attacks[each].SIDES > 0 ? "${table.creature_attacks[each].ATTACK}, d${table.creature_attacks[each].SIDES}" : table.creature_attacks[each].ATTACK
+  }
+  # The first foe, or none chosen where there is none, as Strike... has it, so
+  # a quick press never attacks one of its own side
+  param "target" {
+    type    = being
+    label   = "Target"
+    options = creature_targets(self)
+    default = first(filter(creature_targets(self), is_foe(self, each)))
+  }
+
+  # The lists are the creature's own attacks, and those next to it, foes first
+  # (one not placed on a map has no distance, and all in the place are); these
+  # hold the values the API is given to the same
+  require {
+    condition = param.target.location == self.location && param.target != self && !has_status(param.target, status.dead) && melee_reach(self, param.target)
+    reason    = "${param.target.name} is not next to ${self.name}."
+  }
+
+  require {
+    condition = table.creature_attacks[param.attack].CREATURE == table.creatures[self.KIND].ATTACKS
+    reason    = "${self.name} has no ${table.creature_attacks[param.attack].ATTACK}."
+  }
+
+  message = "${self.name} attacks ${param.target.name} with its ${table.creature_attacks[param.attack].ATTACK}${table.creature_attacks[param.attack].SIDES > 0 ? ": d${call.hit.sides} ${call.hit.rolled}, less ${call.hit.armour} for armour, ${call.hit.dealt} damage" : ""}."
+
+  effect "strike" "hit" {
+    when      = table.creature_attacks[param.attack].SIDES > 0
+    target    = param.target
+    die       = table.creature_attacks[param.attack].SIDES
+    attribute = table.creature_attacks[param.attack].DAMAGES
+    critical  = table.creatures[self.KIND].CRIT
+  }
+}
+
+# A song of a crow (l.1000-1005), or a spell an owl or a faerie knows (l.1018, l.1090):
+# rolled when the creature is made, by the GM, and written in what it knows
+command "give_spell" {
+  label = "Teach a spell"
+  for   = creature
+  help  = "Rolls on the list of spells (2d8) for one the creature knows: a faerie knows one, an owl two."
+
+  roll "spell" {
+    table = table.spells
+  }
+
+  message = "${self.name} knows ${roll.spell.row.name}."
+
+  effect "set" {
+    attribute = self.SPECIAL
+    value     = "${self.SPECIAL}${self.SPECIAL == "" ? "" : "; "}Knows ${roll.spell.row.name}"
+  }
+}
+
+command "give_song" {
+  label = "Teach a song"
+  for   = creature
+  help  = "Rolls on the crow songs (d6) for one the creature knows: a crow knows two."
+
+  roll "song" {
+    table = table.crow_songs
+  }
+
+  message = "${self.name} knows the song of ${roll.song.row.NAME}."
+
+  effect "set" {
+    attribute = self.SPECIAL
+    value     = "${self.SPECIAL}${self.SPECIAL == "" ? "" : "; "}Song of ${roll.song.row.NAME}"
+  }
+}
+
+# Language (l.929-936): "the more closely related two creatures are, the more likely they are to
+# understand each other". Each stat block says how a creature is related: a mouse, a rodent, a
+# mammal, or none of these. Magical or highly intelligent creatures may break these rules: the
+# GM's to say
+function "kin_of" {
+  param "who" {
+    type = being
+  }
+
+  value = is_a(param.who, entity_type.creature) ? table.creatures[param.who.KIND].CLASS : "mouse"
+}
+
+function "understanding" {
+  param "a" {
+    type = being
+  }
+  param "b" {
+    type = being
+  }
+
+  value = kin_of(param.a) == "mouse" && kin_of(param.b) == "mouse" ? "easily" : (
+    kin_of(param.a) != "other" && kin_of(param.b) != "other" && (kin_of(param.a) != "mammal" && kin_of(param.b) != "mammal") ? "with some difficulty" : (
+    kin_of(param.a) != "other" && kin_of(param.b) != "other" ? "if a WIL save is made" : "not at all"))
+}
+
+command "talk_to" {
+  label = "Can they talk?"
+  for   = being
+  help  = "How well two creatures understand each other: mice easily, other rodents with difficulty, other mammals if a WIL save is made, others not at all."
+
+  param "other" {
+    type  = being
+    label = "With"
+  }
+
+  message = "${self.name} and ${param.other.name} understand each other ${understanding(self, param.other)}."
+}

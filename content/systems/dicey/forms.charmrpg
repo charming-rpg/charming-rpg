@@ -1,0 +1,110 @@
+# Taking another form (see Statuses in docs/engine/statuses.md). A bear keeps the mind and replaces the
+# body: what is not mentioned here stays the hero's own, so Wits, Lore, Nerve and
+# Charm still work, and Recall still can be tried.
+
+# One form at a time: a new one ends the last.
+group "form" {
+  label = "Form"
+}
+
+status "bear" {
+  applies_to = hero
+  label      = "Bear form"
+  group      = form
+  closes     = [weapon, armour]
+  removes    = [prowl]
+  adds       = [swipe]
+
+  # Guard, Attack bonus and Can carry are worked out from these, so they follow
+  values {
+    name     = "${under.name}, as a bear"
+    BRAWN    = max(under.BRAWN, 5)
+    FINESSE  = min(under.FINESSE, 2)
+    PROWLING = 0
+  }
+
+  # A bear's own Life, which goes first
+  stores {
+    LIFE = 12 + under.GRIT
+  }
+
+  on_start {
+    message = "${underlying(self).name} shifts, and a bear stands there."
+  }
+
+  on_end {
+    message = "The bear falls away."
+
+    # What went past the bear's Life, the hero feels
+    effect "change" {
+      when      = instance.LIFE < 0
+      attribute = self.LIFE
+      by        = instance.LIFE
+    }
+  }
+}
+
+action "take_bear_form" {
+  label = "Take bear form"
+  actor = hero
+  when  = self.LIFE > 0 && !has_status(self, status.bear)
+
+  effect "status" {
+    status = bear
+    target = self
+  }
+}
+
+action "shed_bear_form" {
+  label = "Shed bear form"
+  actor = hero
+  when  = has_status(self, status.bear)
+
+  effect "end_status" {
+    status = bear
+    target = self
+  }
+}
+
+action "swipe" {
+  label = "Swipe at ${input.target.name} (bonus ${self.BRAWN}, needs ${input.target.GUARD}, pool ${self.BRAWN}d6)"
+  actor = hero
+
+  input "target" {
+    select {
+      from  = foe
+      in    = self.location
+      where = each.LIFE > 0
+    }
+  }
+
+  effect "test" "attack" {
+    bonus      = self.BRAWN
+    difficulty = input.target.GUARD
+    tags       = [roll_tag.fencing]
+  }
+  effect "pool" "damage" {
+    when = call.attack.success
+    dice = self.BRAWN
+  }
+
+  message = "${self.name} swipes at ${input.target.name}: ${call.attack.total} against Guard ${input.target.GUARD}. %{ if call.attack.success }It connects!%{ else }It misses.%{ endif }"
+
+  effect "change" {
+    when      = call.attack.success
+    attribute = input.target.LIFE
+    by        = -call.damage.hits
+  }
+}
+
+# A bear with no Life left is the hero again
+rule "bear_felled" {
+  applies_to = hero
+  when       = has_status(self, status.bear)
+  becomes    = self.LIFE <= 0
+
+  effect "end_status" {
+    status = bear
+    target = self
+  }
+}

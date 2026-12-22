@@ -1,0 +1,79 @@
+# effect.end_encounter, effect.leave_encounter, effect.face and effect.stop_act
+procedure "fixture" {
+  effect "end_encounter" {}
+  effect "leave_encounter" {
+    entity = self
+  }
+  effect "face" {
+    entity  = self
+    degrees = 90
+  }
+  effect "stop_act" {
+    act    = trigger.origin
+    refund = [SLOTS]
+  }
+}
+
+# effect.reroll's `keep`, for the test which holds each option to the loader
+# as the blocks write it
+procedure "reroll" {
+  effect "reroll" {
+    roll = trigger.roll
+    dice = each.kept
+    keep = "new"
+  }
+}
+
+# effect.unschedule, and the `key` of effect.schedule and effect.request_time
+procedure "rest_cancelled" {
+  effect "schedule" {
+    event = wake
+    after = 600
+    key   = ["rest", self]
+  }
+  effect "request_time" {
+    amount = 600
+    key    = ["rest", self]
+  }
+  effect "unschedule" {
+    key = ["rest", self]
+  }
+}
+
+# effect.start_encounter and effect.join_encounter
+procedure "begin_fight" {
+  effect "start_encounter" {
+    with      = [self]
+    encounter = encounter.ambush
+  }
+  effect "join_encounter" {
+    entity = self
+    after  = trigger.entity
+  }
+}
+
+# effect.replace_roll and effect.set_outcome
+procedure "decide_roll" {
+  effect "replace_roll" {
+    roll   = trigger.roll
+    value  = 10
+    source = self
+  }
+  effect "set_outcome" {
+    roll      = trigger.roll
+    succeeded = true
+    source    = self
+  }
+}
+
+# effect.learn and effect.forget
+procedure "teach" {
+  effect "learn" {
+    ability = definition.spark
+    target  = self
+    source  = self
+  }
+  effect "forget" {
+    ability = definition.spark
+  }
+}

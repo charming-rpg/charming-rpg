@@ -1,0 +1,5 @@
+id,name,ARMOUR,WORN_IN,PRICE,SLOTS
+light_armour,Light armour,1,Off paw and one body slot,150,2
+heavy_armour,Heavy armour,1,Two body slots,500,2
+shield_and_jerkin,Shield & jerkin,1,Off paw and one body slot,150,2
+lead_coat,Lead coat,1,Two body slots,500,2

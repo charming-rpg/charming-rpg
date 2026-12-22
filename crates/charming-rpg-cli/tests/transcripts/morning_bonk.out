@@ -1,0 +1,290 @@
+== Cave ==
+Dark. Smell of old fire. Light come from outside.
+Here: Tree branch, Shiny shell
+Exits: Outside
+
+== Uugh ==
+Round 0. Life 5. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Wake up
+
+Log:
+
+> == Cave ==
+Dark. Smell of old fire. Light come from outside.
+Here: Tree branch, Shiny shell
+Exits: Outside
+
+== Uugh ==
+Round 1. Life 5. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Go to Outside
+  2. Pick up Tree branch
+  3. Pick up Shiny shell
+  4. Wait
+
+Log:
+  Uugh wake up. Dark. Smell of old fire. Light come from outside.
+
+> Error: "pick up" could be any of these; type its number:
+  2. Pick up Tree branch
+  3. Pick up Shiny shell
+
+> == Cave ==
+Dark. Smell of old fire. Light come from outside.
+Here: Tree branch
+Exits: Outside
+
+== Uugh ==
+Round 2. Life 5. In hand: Shiny shell.
+Inventory: none
+
+Actions:
+  1. Go to Outside
+  2. Pick up Tree branch
+  3. Drop Shiny shell
+  4. Wait
+
+Log:
+  Uugh wake up. Dark. Smell of old fire. Light come from outside.
+  Uugh pick up Shiny shell.
+
+> == Outside ==
+Bright! Grass. Sky big.
+Here: Stone, Rabbit
+Exits: Cave
+
+== Uugh ==
+Round 3. Life 5. In hand: Shiny shell.
+Inventory: none
+
+Actions:
+  1. Go to Cave
+  2. Pick up Stone
+  3. Drop Shiny shell
+  4. Hit Rabbit (30%, advantage) (unavailable: Nothing to hit with in hand)
+  5. Throw Shiny shell at Rabbit (30%, advantage) (unavailable: Shiny shell not good for throw)
+  6. Sneak up on Rabbit (30%, advantage)
+  7. Wait
+
+Log:
+  Uugh wake up. Dark. Smell of old fire. Light come from outside.
+  Uugh pick up Shiny shell.
+  Uugh go to Outside. Bright! Grass. Sky big.
+
+> == Outside ==
+Bright! Grass. Sky big.
+Here: Rabbit
+Exits: Cave
+
+== Uugh ==
+Round 4. Life 5. In hand: Shiny shell.
+Inventory: Stone
+
+Actions:
+  1. Go to Cave
+  2. Hold Stone
+  3. Drop Shiny shell
+  4. Drop Stone
+  5. Hit Rabbit (30%, advantage) (unavailable: Nothing to hit with in hand)
+  6. Throw Shiny shell at Rabbit (30%, advantage) (unavailable: Shiny shell not good for throw)
+  7. Sneak up on Rabbit (30%, advantage)
+  8. Wait
+
+Log:
+  Uugh wake up. Dark. Smell of old fire. Light come from outside.
+  Uugh pick up Shiny shell.
+  Uugh go to Outside. Bright! Grass. Sky big.
+  Uugh pick up Stone. Hand full, so Stone go in bag.
+
+> == Outside ==
+Bright! Grass. Sky big.
+Here: Rabbit
+Exits: Cave
+
+== Uugh ==
+Round 4. Life 5. In hand: Stone.
+Inventory: Shiny shell
+
+Actions:
+  1. Go to Cave
+  2. Hold Shiny shell
+  3. Drop Shiny shell
+  4. Drop Stone
+  5. Hit Rabbit (30%, advantage) (unavailable: Nothing to hit with in hand)
+  6. Throw Stone at Rabbit (40%, advantage)
+  7. Sneak up on Rabbit (30%, advantage)
+  8. Wait
+
+Log:
+  Uugh pick up Shiny shell.
+  Uugh go to Outside. Bright! Grass. Sky big.
+  Uugh pick up Stone. Hand full, so Stone go in bag.
+  Uugh hold Stone.
+  Uugh ready to throw!
+
+> == Rabbit ==
+Small. Fluffy. Nose twitch.
+Strength: 0
+Intelligence: 1
+Bonk: 0
+Life: 2
+Bonked: no
+Distance: far
+Startled: 0
+Morale: 2
+Mood: calm (derived)
+
+> == Outside ==
+Bright! Grass. Sky big.
+Here: Stone, Rabbit
+Exits: Cave
+
+== Uugh ==
+Round 5. Life 5. In hand: nothing.
+Inventory: Shiny shell
+
+Actions:
+  1. Go to Cave
+  2. Pick up Stone
+  3. Hold Shiny shell
+  4. Drop Shiny shell
+  5. Hit Rabbit (30%, miss and Rabbit run) (unavailable: Nothing to hit with in hand)
+  6. Throw something at Rabbit (50%, miss and Rabbit run) (unavailable: Nothing in hand to throw)
+  7. Wait
+
+Log:
+  Uugh go to Outside. Bright! Grass. Sky big.
+  Uugh pick up Stone. Hand full, so Stone go in bag.
+  Uugh hold Stone.
+  Uugh ready to throw!
+  Uugh throw Stone at Rabbit: rolled 54 and 62, keep 54, needed 40 or less (Throw 40, Stone 10, distance -10). Miss! Rabbit hop closer, curious.
+
+> == Rabbit ==
+Small. Fluffy. Nose twitch.
+Strength: 0
+Intelligence: 1
+Bonk: 0
+Life: 2
+Bonked: no
+Distance: near
+Startled: 1
+Morale: 2
+Mood: nervous: one more scare and it runs! (derived)
+
+> == Uugh ==
+Big. Hairy. Hungry.
+Strength: 3
+Intelligence: 1
+Bonk: 2
+Life: 5
+Bonked: no
+Throw: 40
+Sneak: 30
+Reactions: 1
+Hit Bonk (with what is in hand): 3 (derived)
+Throw Bonk (with what is in hand): 2 (derived)
+
+== Carrying ==
+In hand: none
+Inventory: Shiny shell
+
+> == Outside ==
+Bright! Grass. Sky big.
+Here: Rabbit
+Exits: Cave
+
+== Uugh ==
+Round 6. Life 5. In hand: Stone.
+Inventory: Shiny shell
+
+Actions:
+  1. Go to Cave
+  2. Hold Shiny shell
+  3. Drop Shiny shell
+  4. Drop Stone
+  5. Hit Rabbit (30%, miss and Rabbit run) (unavailable: Nothing to hit with in hand)
+  6. Throw Stone at Rabbit (60%, miss and Rabbit run)
+  7. Wait
+
+Log:
+  Uugh hold Stone.
+  Uugh ready to throw!
+  Uugh throw Stone at Rabbit: rolled 54 and 62, keep 54, needed 40 or less (Throw 40, Stone 10, distance -10). Miss! Rabbit hop closer, curious.
+  Uugh pick up Stone.
+  Uugh ready to throw!
+
+> == Outside ==
+Bright! Grass. Sky big.
+Here: Stone, Rabbit
+Exits: Cave
+
+== Uugh ==
+Round 6. Life 5. In hand: nothing.
+Inventory: Shiny shell
+
+Actions:
+  none
+
+Log:
+  Uugh throw Stone at Rabbit: rolled 30, needed 60 or less (Throw 40, Stone 10, distance 10). Bonk!
+  Uugh's throw went from 40 to 40.1.
+  Rabbit's life went from 2 to -1.
+  Rabbit is Bonked!
+  Uugh eat tonight!
+
+The scenario has ended. Type restart to play again, or quit.
+
+> == Cave ==
+Dark. Smell of old fire. Light come from outside.
+Here: Tree branch, Shiny shell
+Exits: Outside
+
+== Uugh ==
+Round 0. Life 5. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Wake up
+
+Log:
+
+> == Cave ==
+Dark. Smell of old fire. Light come from outside.
+Here: Tree branch, Shiny shell
+Exits: Outside
+
+== Uugh ==
+Round 1. Life 5. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Go to Outside
+  2. Pick up Tree branch
+  3. Pick up Shiny shell
+  4. Wait
+
+Log:
+  Uugh wake up. Dark. Smell of old fire. Light come from outside.
+
+> Start again from the beginning? This game will be lost. Type restart again to confirm.
+
+> == Cave ==
+Dark. Smell of old fire. Light come from outside.
+Here: Tree branch, Shiny shell
+Exits: Outside
+
+== Uugh ==
+Round 0. Life 5. In hand: nothing.
+Inventory: none
+
+Actions:
+  1. Wake up
+
+Log:
+
+> Goodbye. The game is saved; carry on with: charming-rpg play <world file>

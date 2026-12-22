@@ -1,0 +1,142 @@
+# Duel Flagstone: Duel Traps with a trap which is a zone, as a fifth edition game's are, for
+# the page's tests of a GM's drop onto one. Apart from Duel Traps, as a second
+# type standing on the map changes who Add a trigger offers first there
+
+scenario "duel_flagstone" {
+  name               = "Duel Flagstone"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "pit" {
+  type        = place
+  name        = "Trap Pit"
+  description = "Sand, and a low wall."
+  grid        = "square"
+  columns     = 12
+  rows        = 8
+  scale       = 5
+
+  region "door" {
+    label = "The door"
+    cells = [point(4, 1), point(5, 1)]
+  }
+
+  # A trap written, as Add a trigger would make it, in the far corner
+  trigger "tripwire" {
+    label = "The tripwire"
+    where = region.corner
+    on    = "enter"
+    who   = is_a(each, entity_type.fighter)
+
+    effect "emit" {
+      event  = trap_sprung
+      target = trigger.entity
+      args {
+        name = "A wire snaps"
+        harm = 2
+      }
+    }
+  }
+
+  region "corner" {
+    label = "The far corner"
+    cells = [point(11, 7)]
+  }
+
+  # Where the flagstone tilts
+  region "slab" {
+    label   = "The slab"
+    cells   = [point(5, 1)]
+    visible = false
+  }
+}
+
+map "cellar" {
+  type        = place
+  name        = "The Cellar"
+  description = "Cold and dark."
+  grid        = "square"
+  columns     = 6
+  rows        = 6
+  scale       = 5
+
+  entry {
+    at = point(2, 2)
+  }
+}
+
+# What the trap does to whoever sets it off
+rule "trap_sprung" {
+  applies_to = fighter
+  on         = trap_sprung
+  message    = "${trigger.name}! ${self.name} takes ${trigger.harm}."
+
+  effect "change" {
+    attribute = self.LIF
+    by        = -trigger.harm
+  }
+}
+
+# A trap as a zone, as a fifth edition game's is, which springs on whoever steps on its
+# cells: a drop of the GM's onto them asks, as one onto a trigger does
+entity_type "flagstone" {
+  zone {
+    label = "The flagstone"
+    area  = region.slab
+    who   = is_a(each, entity_type.fighter)
+
+    trigger "tilt" {
+      on = "enter"
+
+      effect "emit" {
+        event  = trap_sprung
+        target = trigger.entity
+        args {
+          name = "The flagstone tilts"
+          harm = 3
+        }
+      }
+    }
+  }
+}
+
+entity "flagstone" {
+  type     = flagstone
+  name     = "The tilting flagstone"
+  location = pit
+  at       = point(5, 1)
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = pit
+  at       = point(1, 1)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = pit
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = pit
+  at       = point(10, 6)
+}
+
+encounter "ambush" {
+  label      = "The ambush"
+  place      = entity.pit
+  read_aloud = "Goblins spring from behind the wall."
+
+  creature "goblin" {
+    definition = definition.goblin
+  }
+}

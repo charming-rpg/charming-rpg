@@ -1,0 +1,24 @@
+# Events the rules send each other: bonked, ready to throw and ran away
+
+event "bonked" {
+  message = "${trigger.target.name} is Bonked!"
+}
+
+event "ready_to_throw" {
+  message = "${trigger.target.name} ready to throw!"
+}
+
+event "ran_away" {
+  message = "${trigger.target.name} run away!"
+}
+
+# Something startled or bonked a creature. Who did it is its origin,
+# `trigger.origin.actor`: nobody's for the GM's Bonk (see Origins in docs/dsl/rules.md)
+event "provoked" {}
+
+# Emitted by the engine each time a round passes (see the time block in
+# system.charmrpg)
+event "round_passes" {}
+
+# A scare wears off, three rounds after it (see startle in procedures.charmrpg)
+event "calm_down" {}

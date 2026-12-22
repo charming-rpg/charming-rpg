@@ -1,0 +1,44 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+# Coding rules (see AGENTS.md)
+unwrap_used = "deny"
+disallowed_types = "deny"
+# Stable maths: no floating point in game calculations
+float_arithmetic = "deny"
+float_cmp = "deny"
+cast_precision_loss = "deny"
+# Quality: a clone nothing needs, and a condition said the long way round
+redundant_clone = "warn"
+nonminimal_bool = "warn"
+
+# The server's build script compresses the page's files with brotli at its
+# best, which unoptimised takes twenty seconds (see `compress` in
+# crates/charming-rpg-server/build.rs)
+[profile.dev.package.brotli]
+opt-level = 3
+
+[profile.release.package.brotli]
+opt-level = 3
+
+# The engine and the language optimised a little in a debug build, as the
+# tests which make and level characters take several times as long
+# unoptimised, for a rebuild about as quick
+# (see Tests by group in docs/DEVELOPERS.md)
+[profile.dev.package.charming-rpg-engine]
+opt-level = 1
+
+[profile.dev.package.charming-rpg-dsl]
+opt-level = 1

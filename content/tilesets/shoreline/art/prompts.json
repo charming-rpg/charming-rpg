@@ -1,0 +1,71 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "beach": {
+      "subject": "Dry pale beach sand with a few small shells and fine ripples",
+      "seeds": [
+        701,
+        702
+      ],
+      "keep": [
+        701
+      ]
+    },
+    "wet_sand": {
+      "subject": "Smooth wet sand at low tide, shiny, with small ripples and a few shells",
+      "seeds": [
+        703,
+        704
+      ],
+      "keep": [
+        704,
+        703
+      ]
+    },
+    "shallows": {
+      "subject": "Clear shallow turquoise sea water of even depth over pale sand, light ripples and sunlit caustic patterns, no sandbars, no rocks",
+      "seeds": [
+        705,
+        706,
+        707,
+        708
+      ],
+      "keep": [
+        706,
+        705
+      ]
+    },
+    "sea": {
+      "subject": "Deep blue sea water with small even waves",
+      "seeds": [
+        709,
+        710
+      ],
+      "keep": [
+        709
+      ]
+    },
+    "shingle": {
+      "subject": "Beach of rounded grey pebbles and shingle, each pebble a few inches across",
+      "seeds": [
+        711,
+        712
+      ],
+      "keep": [
+        712,
+        711
+      ]
+    },
+    "rock_pools": {
+      "subject": "Dark wet rocks with green and brown seaweed and many small rock pools of water",
+      "seeds": [
+        713,
+        714
+      ],
+      "keep": [
+        714
+      ]
+    }
+  }
+}

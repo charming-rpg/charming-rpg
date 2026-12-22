@@ -1,0 +1,1237 @@
+/* The map: it takes the middle of the page (see Drawing the map in docs/page/maps.md). */
+
+.play.with-map {
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  max-width: none;
+  align-items: start;
+}
+
+.table.with-map {
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr) minmax(16rem, 22rem);
+}
+
+.map-side {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+}
+
+.map-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(25rem, 1fr) auto auto;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: calc(100dvh - 7rem);
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+/* What the map says of itself, Free move on or a warning, is held over the
+   top edge of the map, taking no room above it, so one coming or going never
+   moves the map under the pointer (see Drawing the map in docs/page/maps.md). Clicks go
+   through it to the map. */
+.map-bands {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  right: 0.4rem;
+  z-index: 6;
+  display: grid;
+  gap: 0.15rem;
+  pointer-events: none;
+}
+
+.map-bands:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.map-about {
+  flex: 1;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.map-chooser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.map-chooser select {
+  width: auto;
+}
+
+.map-fold, .map-log {
+  display: none;
+}
+
+.map-notice {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--waiting);
+  color: var(--waiting-ink);
+  font-size: 0.85rem;
+}
+
+/* The notice lets clicks through to the map, but its switch is pressed */
+.map-notice .free-move-switch {
+  pointer-events: auto;
+}
+
+.map-notice[hidden] {
+  display: none;
+}
+
+.map-reminder p {
+  margin: 0 0 0.25rem;
+}
+
+.map-reminder-title {
+  font-weight: 600;
+}
+
+.map-reminder + .map-reminder {
+  margin-top: 0.75rem;
+}
+
+.map-middle {
+  display: flex;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.map-toolbar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.25rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.map-tool {
+  min-width: 4.5rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+/* The GM's tools, which change the map, apart from everyone's */
+.map-tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--line);
+}
+
+.map-tool-heading {
+  color: var(--quiet);
+  font-size: 0.75rem;
+}
+
+.map-tool.is-held {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.map-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 6px;
+  background: var(--map-back);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* A creature newly in the party's sight off the part shown, said at the
+   frame's edge (see mapnewcomers.js); the layer takes no press itself */
+.map-newcomers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.map-newcomer {
+  position: absolute;
+  max-width: 12rem;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Over the top of the map, which it neither moves nor covers a tap of */
+.map-pan-hint {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  z-index: 3;
+  max-width: calc(100% - 1rem);
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+  color: var(--paper);
+  font-size: 0.875rem;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.map-pan-hint.gone {
+  opacity: 0;
+}
+
+.map-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.map-stage:not([data-tool="select"]) {
+  cursor: crosshair;
+}
+
+.map-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.map-ground {
+  display: block;
+}
+
+.map-things, .map-tools, .map-layers, .map-overlay, .map-fog {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.map-fog, .map-layers, .map-overlay {
+  pointer-events: none;
+}
+
+.map-layer, .map-layer canvas, .map-layer-marks, .map-overlay-marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+/* A filter with no picture greys what is under it. */
+.map-layer-grey {
+  mix-blend-mode: saturation;
+}
+
+.map-mark circle {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.map-mark text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* A mark's words as a sticky note: pale paper, a little shadow, dark ink
+   (see Drawing the map in docs/page/maps.md) */
+.map-note-paper {
+  fill: var(--note-paper);
+  stroke: var(--note-edge);
+  stroke-width: 0.5;
+  filter: drop-shadow(1px 2px 1.5px rgb(0 0 0 / 0.35));
+}
+
+/* A click on a note opens it whole (see noteOf in maplayers.js) */
+.map-note {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.map-mark-text {
+  fill: var(--note-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.map-mark-danger circle {
+  fill: var(--waiting);
+  stroke: var(--accent);
+}
+
+.map-mark-area {
+  fill: var(--map-area);
+}
+
+.map-edges, .map-names {
+  pointer-events: none;
+}
+
+.map-edges .barrier-knob, .map-edges .wall-hit, .map-edges .barrier-end {
+  pointer-events: auto;
+}
+
+/* A site's mark and a way out say what they are when pointed at */
+.map-edges .map-site-mark, .map-edges .map-way-out circle {
+  pointer-events: auto;
+}
+
+.map-option input[type="number"] {
+  width: 4rem;
+}
+
+.map-layer-row {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.map-layer-row input[type="range"] {
+  width: 5rem;
+}
+
+.map-layer-row .map-option:first-child {
+  min-width: 8.5rem;
+}
+
+.map-layer-row button {
+  padding: 0.1rem 0.45rem;
+  font-size: 0.8rem;
+}
+
+.map-warning {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--error);
+  color: var(--on-accent);
+  font-size: 0.85rem;
+}
+
+.map-legend {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+
+.key-swatch {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.25em;
+  border: 1px solid var(--line);
+  vertical-align: -0.05em;
+}
+
+.map-legend[hidden] {
+  display: none;
+}
+
+.token-yours-mark path {
+  fill: #ffd54a;
+  stroke: #000;
+  stroke-width: 1.2;
+  paint-order: stroke;
+}
+
+.token-find {
+  pointer-events: none;
+}
+
+/* Its strokes are in screen pixels whatever the zoom, and its radius is set
+   by the page to a least size (`sizeFinds`), so a token is found at a glance
+   on a phone at 42% and on the GM's map at 25% */
+.token-find circle {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.token-find-dark {
+  stroke: #000;
+  stroke-width: 6px;
+}
+
+.token-find-ring {
+  stroke: #ffd54a;
+  stroke-width: 3px;
+}
+
+/* The GM's seated character's ring is at the token's own size, just
+   outside its body, so it takes in no neighbour; its dark edge shows on
+   both sides of the gold */
+.token-find-seated .token-find-dark {
+  stroke-width: 7px;
+}
+
+.token-find-seated .token-find-ring {
+  stroke-width: 4px;
+}
+
+/* Held brighter while it is found, where motion is not wanted */
+@media (prefers-reduced-motion: reduce) {
+  .token-found .token-find-ring {
+    stroke: #fff6c2;
+    stroke-width: 6px;
+  }
+
+  .token-found .token-find-dark {
+    stroke-width: 10px;
+  }
+}
+
+/* A name, over every token, on a dark backing */
+.find-name rect {
+  fill: rgb(0 0 0 / 85%);
+  stroke: #ffd54a;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.find-name text {
+  fill: #fff;
+  font-weight: 700;
+}
+
+.token-down .token-find, .token-faded .token-find {
+  opacity: 0.6;
+}
+
+.map-warning[hidden] {
+  display: none;
+}
+
+.map-hide-hidden .token-faded {
+  display: none;
+}
+
+.map-overlay-land {
+  fill: none;
+  stroke: var(--map-land);
+  stroke-width: 2;
+}
+
+.map-overlay-region {
+  fill: var(--map-region);
+  stroke: var(--info);
+}
+
+.map-overlay-secret {
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+
+.map-overlay-name {
+  fill: var(--ink);
+  font-weight: 600;
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.map-overlay-lit {
+  fill: #f2c94c;
+}
+
+.map-overlay-dark {
+  fill: #1c2a55;
+}
+
+.map-overlay-sense {
+  opacity: 0.32;
+}
+
+.map-sense-a {
+  fill: #e8c15a;
+}
+
+.map-sense-b {
+  fill: #5a7fbf;
+}
+
+.map-sense-c {
+  fill: #ff5a1f;
+}
+
+.map-sense-d {
+  fill: #4caf7d;
+}
+
+.map-overlay-wall {
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke: #888;
+}
+
+.map-overlay-wall.stops-move {
+  stroke: #2f7fbf;
+}
+
+.map-overlay-wall.stops-senses {
+  stroke: #c0392b;
+}
+
+.map-overlay-wall.stops-move.stops-senses {
+  stroke: #8e44ad;
+}
+
+.map-overlay-secret-door {
+  stroke: #f1c40f;
+  stroke-dasharray: 6 4;
+  stroke-width: 6;
+}
+
+.map-tools {
+  pointer-events: none;
+}
+
+.map-regions {
+  pointer-events: none;
+}
+
+.map-zones {
+  pointer-events: none;
+}
+
+.map-zone-cell {
+  fill-opacity: 0.28;
+  stroke: none;
+}
+
+.map-zone-plain {
+  fill: var(--map-zone);
+}
+
+.map-zone-name {
+  fill: var(--ink);
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.wall-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  cursor: not-allowed;
+}
+
+.map-run {
+  stroke-dasharray: 6 6;
+}
+
+.barrier {
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.barrier-open {
+  stroke-dasharray: 3 9;
+  stroke-width: 4;
+}
+
+.barrier-knob circle {
+  fill: var(--panel);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.barrier-knob {
+  cursor: pointer;
+}
+
+/* A locked door: a heavier line in the error colour and a padlock on its knob */
+.barrier-locked {
+  stroke: var(--error);
+  stroke-width: 8;
+}
+
+.barrier-knob.barrier-locked circle {
+  stroke: var(--error);
+}
+
+.barrier-lock {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.barrier-lock-body {
+  fill: var(--error);
+}
+
+.barrier-knob.barrier-open circle {
+  stroke-dasharray: none;
+  fill: var(--accent);
+}
+
+/* A door's ends, dragged with the Doors tool to turn or lengthen it */
+.barrier-end {
+  fill: var(--panel);
+  stroke: var(--accent);
+  stroke-width: 3;
+  cursor: move;
+}
+
+.barrier-knob.is-chosen circle {
+  stroke: var(--info);
+  stroke-width: 5;
+}
+
+.map-region {
+  fill: var(--map-region);
+  stroke: var(--info);
+  stroke-width: 1;
+}
+
+/* An area the players cannot see, as the overlay draws a secret one */
+.map-region-secret {
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+
+.map-region-name {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* Sites: a place on the map which leads to another (see Sites in docs/page/maps.md) */
+.map-site-mark {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.map-site-icon {
+  fill: var(--ink);
+  pointer-events: none;
+}
+
+.map-site-name {
+  pointer-events: none;
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.map-site-unfound {
+  opacity: 0.45;
+}
+
+.map-site-hidden .map-site-mark {
+  stroke-dasharray: 4 3;
+}
+
+/* Where a map a site leads to is left from */
+.map-way-out circle {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.map-way-out text {
+  fill: var(--accent);
+  pointer-events: none;
+}
+
+.map-way-out .map-way-out-name {
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.map-parties circle {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+
+.map-parties text {
+  fill: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.map-parties {
+  pointer-events: none;
+}
+
+.map-options {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  order: 3;
+  max-height: 11rem;
+  overflow-y: auto;
+  /* Brought into sight above the GM's To hand, held at the foot (see
+     drawOptions) */
+  scroll-margin-bottom: calc(var(--to-hand-height, 0px) + 0.5rem);
+}
+
+/* Layers' list, floating over the map's lower left, clear of the tools beside
+   the map and above the tool's own line and the GM's To hand */
+.map-options.map-options-float {
+  position: fixed;
+  bottom: var(--float-bottom, calc(var(--to-hand-height, 0px) + 0.5rem));
+  /* Just right of the tools beside the map, measured as it opens (see
+     drawOptions in maptoolbar.js) */
+  left: var(--float-left, 9rem);
+  z-index: 25;
+  flex-basis: auto;
+  width: min(40rem, calc(100vw - var(--float-left, 9rem) - 1rem));
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+
+/* The Doors tool's, taller: what it asks of a door, its ticks in a column
+   and what is picked after them, scrolling within itself, not the page */
+.map-options.map-options-doors {
+  width: max-content;
+  max-width: min(32rem, calc(100vw - var(--float-left, 9rem) - 1rem));
+  max-height: min(24rem, 55dvh);
+  align-items: flex-start;
+}
+
+.map-door-asks {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.25rem;
+}
+
+@media (max-width: 54rem) {
+  .map-options.map-options-float {
+    left: 0.5rem;
+    width: calc(100vw - 1rem);
+  }
+}
+
+.map-options[hidden] {
+  display: none;
+}
+
+.map-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.map-option input[type="text"] {
+  width: 9rem;
+}
+
+.map-option select {
+  width: auto;
+  max-width: 14rem;
+}
+
+.map-option input[type="color"] {
+  width: 2rem;
+  height: 1.6rem;
+  padding: 0;
+}
+
+.map-option input[type="checkbox"] {
+  width: 1.1rem;
+}
+
+.map-settings, .map-settings > div, .map-fields {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.map-settings .map-option {
+  justify-content: space-between;
+}
+
+.wall {
+  stroke: var(--map-wall);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.wall.see-through {
+  stroke-dasharray: 2 7;
+}
+
+/* Stops movement only: a rail, seen over, so dashed where the other is dotted */
+.wall.move-only {
+  stroke-dasharray: 12 6;
+  stroke-linecap: butt;
+}
+
+/* A wall drawn with a tile set's picture, over a darker edge so it reads
+   against a pale floor (see Tile sets in docs/dsl/maps.md) */
+.wall-edge {
+  stroke: #1e1a16;
+  stroke-linecap: round;
+}
+
+.map-swatch {
+  display: inline-block;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background-size: 400%;
+  background-position: center;
+  vertical-align: middle;
+}
+
+.map-tilesets {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem 0.6rem;
+  margin: 0.6rem 0 0;
+}
+
+.map-tilesets legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+.map-tilesets .hint {
+  margin: 0;
+}
+
+/* The sets in two columns, those chosen first, in the order drawn */
+.map-tileset-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.25rem 0.75rem;
+}
+
+.map-settings .map-tileset {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.token {
+  cursor: pointer;
+  outline: none;
+}
+
+.token-yours, .table.with-map .token, .table.tabbed .token {
+  cursor: grab;
+}
+
+.token.is-held {
+  cursor: grabbing;
+  opacity: 0.85;
+}
+
+.token-shadow {
+  fill: #000;
+  opacity: 0.28;
+}
+
+.token-body {
+  stroke: none;
+}
+
+.token-mob .token-body {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.token-character .token-body {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+
+.token-scenery {
+  opacity: 0.72;
+}
+
+.token-scenery .token-shadow {
+  opacity: 0.12;
+}
+
+.token-label {
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.token-turn, .token-chosen {
+  fill: none;
+  stroke-width: 3;
+  opacity: 0;
+}
+
+.token-up .token-turn {
+  stroke: var(--accent);
+  opacity: 1;
+  animation: token-up 1.4s ease-in-out infinite;
+}
+
+@keyframes token-up {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.token.is-chosen .token-chosen, .token:focus-visible .token-chosen {
+  stroke: var(--info);
+  opacity: 1;
+}
+
+/* What an action pointed at in a list would act on, outside the chosen ring
+   so a token can be both */
+.token-target {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+  opacity: 0;
+}
+
+.token.is-target .token-target {
+  opacity: 1;
+}
+
+.token-faded .token-body, .token-faded .token-label {
+  opacity: 0.5;
+}
+
+/* Down, e.g. dead: pale and crossed, beneath the living */
+.token-down .token-body, .token-down .token-label {
+  opacity: 0.4;
+}
+
+.token-down .token-shadow {
+  opacity: 0;
+}
+
+.token-down-mark line {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.token-hidden circle {
+  fill: var(--panel);
+  stroke: var(--quiet);
+}
+
+.token-hidden path, .token-hidden line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+
+.token-bar-back {
+  fill: var(--ink);
+  opacity: 0.45;
+}
+
+.token-bar-fill {
+  fill: var(--info);
+}
+
+.token-badge rect {
+  fill: var(--panel);
+  stroke: var(--ink);
+}
+
+.token-height rect {
+  fill: var(--panel);
+  stroke: var(--ink);
+  stroke-dasharray: 3 2;
+}
+
+.token-height text {
+  fill: var(--ink);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.token-badge text {
+  fill: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.map-reach {
+  fill: var(--map-reach);
+}
+
+.map-pass {
+  fill: var(--map-pass);
+}
+
+.map-route polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.map-route rect {
+  fill: var(--panel);
+  stroke: var(--line);
+}
+
+.map-route text {
+  fill: var(--ink);
+  font-size: 12px;
+}
+
+.map-ruler circle {
+  fill: var(--accent);
+}
+
+.map-choice {
+  fill: var(--map-choice);
+}
+
+.map-covered {
+  fill: var(--map-area);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+/* A find's ping is drawn as a ping is, but is a class of its own, so a count
+   of the pings players and the GM make is not a count of finds */
+.map-ping circle,
+.map-find-ping circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: map-ping 0.8s ease-out 2 both;
+}
+
+.map-ping circle + circle,
+.map-find-ping circle + circle {
+  animation-delay: 0.2s;
+}
+
+/* The ping of a find: two rings of a size on the screen, whatever the zoom */
+.map-find-ping circle {
+  stroke: #ffd54a;
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes map-ping {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-ping circle,
+  .map-find-ping circle {
+    animation: none;
+  }
+}
+
+.map-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+/* On a screen wide enough, the bar is one row whatever it says, so the map
+   above it never changes height and the zoom buttons stay in the corner
+   (see Tools for everyone in PAGE.md). A tool's options are a row of controls of
+   their own, which may need a second */
+@media (min-width: 700px) {
+  .map-bar:not(:has(.map-options:not([hidden]))) {
+    flex-wrap: nowrap;
+  }
+
+  .map-status,
+  .map-legend {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .map-status {
+    flex: 1 1 0;
+  }
+
+  .map-bar > .buttons {
+    flex: none;
+  }
+}
+
+/* What an area covers, as it is aimed: two lines, and the room of the marks'
+   key, not one line cut at "Burning Hands (DC 13): c..." */
+@media (min-width: 700px) {
+  .map-status[data-aim] {
+    display: -webkit-box;
+    flex: 4 1 0;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.25;
+  }
+}
+
+.map-status {
+  flex: 1;
+  min-width: 8rem;
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.map-zoom {
+  min-width: 3rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.map-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.5rem 1rem;
+  /* Brought into sight above the GM's To hand, held at the foot (see
+     showTray) */
+  scroll-margin-bottom: calc(var(--to-hand-height, 0px) + 0.5rem);
+}
+
+.map-tray[hidden] {
+  display: none;
+}
+
+.map-zone {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 10rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+
+.map-zone h3 {
+  width: 100%;
+  color: var(--quiet);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.map-empty {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+.map-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.5rem 0.1rem 0.15rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  touch-action: none;
+}
+
+.map-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.map-ghost {
+  position: fixed;
+  z-index: 10;
+  width: 2.4rem;
+  height: 2.4rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.map-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .token-up .token-turn {
+    animation: none;
+  }
+}

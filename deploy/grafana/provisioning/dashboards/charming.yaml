@@ -1,0 +1,9 @@
+# The dashboards in deploy/grafana/dashboards, in a folder of their own.
+apiVersion: 1
+
+providers:
+  - name: Charming
+    folder: Charming
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

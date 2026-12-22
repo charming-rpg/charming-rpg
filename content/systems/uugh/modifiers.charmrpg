@@ -1,0 +1,67 @@
+# Roll modifiers (see Before the roll: roll modifiers in docs/dsl/rolls.md): lasting things in the world which change rolls.
+# Lower rolls are better in "Uugh!", so advantage keeps the lower of two dice.
+
+# A lucky item gives advantage on skill rolls while it is carried
+roll_modifier "lucky_charm" {
+  applies_to = item
+  rolls      = [skill]
+  when       = contains(self.TAGS, "lucky")
+  flag       = advantage
+}
+
+# Ducking leaves a character off balance until the next round, with
+# disadvantage on skill rolls (see reactions.charmrpg). A status, so it says
+# where it came from and ends by itself (see Statuses in docs/dsl/statuses.md).
+status "off_balance" {
+  applies_to = character
+  label      = "Off balance"
+
+  roll_modifier {
+    rolls = [skill]
+    flag  = disadvantage
+  }
+}
+
+# A nervous creature, one scare from running, watches closely: disadvantage
+# on skill rolls against it
+roll_modifier "watchful" {
+  applies_to = creature
+  holder     = "rolled_against"
+  rolls      = [skill]
+  when       = self.NERVOUS
+  flag       = disadvantage
+}
+
+# A creature which has been crept up on without being startled or bonked is
+# easy to hit
+roll_modifier "unaware" {
+  applies_to = creature
+  holder     = "rolled_against"
+  rolls      = [throw]
+  when       = self.UNAWARE
+  add        = "-1d20"
+}
+
+# The kinds of roll, which roll modifiers and rules answer by name, and the
+# flags a modifier can give a roll (see Roll tags and flags in docs/dsl/rolls.md).
+roll_tag "skill" {
+  label = "Skill"
+}
+roll_tag "throw" {
+  label = "Throw"
+}
+roll_tag "hit" {
+  label = "Hit"
+}
+roll_tag "sneak" {
+  label = "Sneak"
+}
+roll_tag "bite" {
+  label = "Bite"
+}
+roll_flag "advantage" {
+  label = "Advantage"
+}
+roll_flag "disadvantage" {
+  label = "Disadvantage"
+}

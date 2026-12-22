@@ -1,0 +1,991 @@
+/* Making a character (see creation.js). Three columns, which stack on a
+   phone. */
+.wz {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem 2rem;
+}
+
+.wz h1 {
+  font-size: 1.1rem;
+}
+
+.wz h2 {
+  font-size: 1.25rem;
+}
+
+.wz h2:focus {
+  outline: none;
+}
+
+.wz h3 {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  font-weight: 600;
+}
+
+.wz-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.wz-status {
+  display: inline-block;
+  /* "✓ Saved" and "Saving" take the same room, so the bar never wraps to
+   * another number of lines as a choice is saved, which moved the button
+   * pressed on a phone for a frame (see Make a character in PAGE.md) */
+  min-width: 4.75em;
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
+
+.wz-status.saved::before {
+  content: "✓ ";
+  color: var(--info);
+  font-weight: 700;
+}
+
+.wz-status-note {
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
+
+@media (max-width: 720px) {
+  .wz-status-note {
+    display: none;
+  }
+}
+
+.wz-status.lost {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.wz-grid {
+  display: grid;
+  grid-template-columns: 12.5rem minmax(0, 1fr) 16.25rem;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.wz-grid[inert] {
+  opacity: 0.6;
+}
+
+.wz-pane {
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.wz-step {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.wz-steps {
+  display: grid;
+  gap: 2px;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wz-steps button {
+  /* The hidden ": not reached" beside each step is placed by this, so it
+     lies in its pane and never below the page's foot, which it stretched */
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1rem 1fr auto;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+}
+
+.wz-steps button[aria-current="step"] {
+  background: var(--paper);
+  font-weight: 600;
+}
+
+.wz-mark {
+  color: var(--quiet);
+}
+
+.wz-needs-attention .wz-mark, .wz-count {
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* On a line of its own, so neither it nor the step's name breaks. */
+.wz-new {
+  display: block;
+  color: var(--info);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wz-explained {
+  position: relative;
+  min-width: 0;
+}
+
+.wz-short, .wz-why, .wz-quiet {
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
+
+.wz-short {
+  display: block;
+}
+
+/* A step's instruction, what to choose and how many: read first, at the
+   text's own colour and size, in a box, not among the quiet notes */
+.wz-instruction {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.wz-long {
+  display: none;
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: 100%;
+  width: min(20rem, 100%);
+  min-width: 12.5rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 400;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.wz-long.open {
+  display: block;
+  position: static;
+  width: auto;
+  margin-top: 0.25rem;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .wz-explained:hover > .wz-long, .wz-line:hover .wz-long {
+    display: block;
+  }
+}
+
+/* An option's long help, on pointing, covers the options under it
+ * rather than growing its card, which would move every row below it as
+ * the pointer crossed the list. Opened with ?, or in a short list, it is
+ * part of the card. On a narrow screen, a phone's width with a pointer or
+ * a keyboard, it would cover the next card, which is what is tapped next,
+ * so More, in the card's corner, is how it is read there. */
+@media (hover: hover) and (min-width: 40.0625rem) {
+  .wz-picks:not(.wz-few) .wz-pick:is(:hover, :focus-visible) .wz-more:not(.shown) {
+    display: block;
+    position: absolute;
+    z-index: 20;
+    top: calc(100% - 0.25rem);
+    left: 0.5rem;
+    right: 0.5rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--paper);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+}
+
+.wz-explained:has(.wz-help:focus-visible) > .wz-long, .wz-line dt:focus-visible .wz-long {
+  display: block;
+}
+
+.wz-help {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--quiet);
+  font-size: 0.8rem;
+}
+
+.wz-opt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.75rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.wz-opt:first-child {
+  border-top: 0;
+}
+
+.wz-opt .wz-why {
+  grid-column: 1 / -1;
+}
+
+.wz-stepper {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.wz-stepper button {
+  width: 2.25rem;
+  padding: 0.3rem 0;
+}
+
+.wz-stepper input {
+  width: 3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wz-choice {
+  width: 6.5rem;
+}
+
+.wz-blocked, .wz-reason {
+  color: var(--error);
+}
+
+.wz-reason {
+  grid-column: 2 / -1;
+  font-size: 0.875rem;
+}
+
+/* Why an option cannot be taken: in ink, as the one thing on a faded
+ * option to read, and not red, as it is information, not a fault. Red is
+ * for what is wrong (see Creation in docs/engine/characters.md). */
+.wz-why-not {
+  grid-column: 2 / -1;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+/* A step an edit cannot change, or any step while an edit waits for the GM
+   (see Editing a character in play in docs/engine/characters.md). */
+.wz-fixed {
+  border: 1px dashed var(--line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+}
+
+.wz-fixed legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.wz-note:empty,
+.wz-edit-notice:empty {
+  display: none;
+}
+
+.wz-waiting {
+  background: var(--waiting);
+  color: var(--waiting-ink);
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+}
+
+.wz-waiting, .wz-clash {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.wz-change ul {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.wz-opt.wz-blocking strong, dt.wz-stops, dd.wz-stops, .wz-opt.wz-blocking .wz-needs {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.wz-needs {
+  margin-left: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.wz-list, .wz-picks, .wz-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.wz-list {
+  gap: 0.75rem;
+}
+
+/* A text step of several lines, such as a backstory. */
+.wz-lines {
+  width: 100%;
+  min-height: 10rem;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+/* How many of an option are chosen, on a step which allows several: laid
+ * over its card's bottom corner, opposite More, in the room kept for both,
+ * so it squeezes nothing as it comes */
+.wz-counter {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.wz-counter button {
+  width: 1.75rem;
+  min-height: 0;
+  padding: 0.05rem 0;
+  line-height: 1.2;
+}
+
+.wz-count-shown {
+  min-width: 1.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wz-pick-row {
+  display: grid;
+  gap: 0.4rem;
+  /* Cards side by side are as tall as the tallest, not ragged (A human QA
+   * pass, 32) */
+  align-items: stretch;
+}
+
+/* An option with more to say than it shows has More in its card's bottom
+ * corner, laid over the card, which is a button, and room kept for it */
+.wz-pick-box {
+  position: relative;
+  display: grid;
+}
+
+.wz-pick-box > .wz-pick {
+  padding-bottom: 1.7rem;
+}
+
+.wz-card-more-toggle {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.35rem;
+  min-height: 0;
+  padding: 0.05rem 0.45rem;
+  border-color: transparent;
+  background: none;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.wz-card-more-toggle:hover, .wz-card-more-toggle:focus-visible {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.wz-pick {
+  position: relative;
+  display: grid;
+  align-content: start;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  gap: 0.15rem 0.6rem;
+  width: 100%;
+  padding: 0.6rem 0.5rem;
+  background: none;
+  text-align: left;
+}
+
+.wz-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  /* Chosen, solid and in ink, even when the step is full and no more can
+   * be added */
+  border-style: solid;
+  color: var(--ink);
+}
+
+.wz-pick.wz-flagged {
+  border-color: var(--error);
+}
+
+/* An option which cannot be taken is plainly so at a glance, the same on
+ * every step: hatched and flat, its name, cost and words faded, a ⊘ where
+ * a chosen one has its tick, and no border coming up on pointing. One chosen,
+ * on a step which takes several of one, is still chosen when full (see
+ * Making a character in docs/page/making-a-character.md). */
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]) {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    color-mix(in srgb, var(--line) 55%, transparent) 7px 8px
+  );
+  box-shadow: none;
+}
+
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]):hover {
+  border-color: var(--line);
+}
+
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]) strong {
+  font-weight: 500;
+}
+
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]) strong,
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]) .wz-cost,
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]) .wz-desc {
+  color: var(--quiet);
+}
+
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]) .wz-tick::before {
+  content: "⊘";
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+/* An option's picture, across the top of its card, cropped to the same
+ * height whatever its shape, so cards side by side still line up */
+.wz-art {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 6.5rem;
+  margin: -0.1rem 0 0.2rem;
+  object-fit: cover;
+  object-position: center 45%;
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.wz-pick[aria-disabled="true"]:not([aria-pressed="true"]) .wz-art {
+  opacity: 0.55;
+}
+
+.wz-tick {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* What the scenario suits, on an option (see Characters fitting a scenario in docs/dsl/scenarios.md) */
+.wz-suits {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.45rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.7rem;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.wz-scenario-says {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
+
+.wz-cost {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.wz-desc, .wz-effects {
+  grid-column: 2 / -1;
+  font-size: 0.875rem;
+}
+
+.wz-desc {
+  color: var(--quiet);
+}
+
+/* A game's card for an option, and what its chips say, the width of the
+ * option: the tick's column holds nothing below the tick */
+.wz-card,
+.wz-desc.wz-card-more {
+  display: block;
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+
+/* A game's card for an option: its rows one table of two columns, every
+ * label in the first and every value in the second, read from the left, as
+ * a stat block sets them out; its text the width of both. A row's mark,
+ * which a sheet keeps a column for, has no use here. */
+.wz-card .sheet-form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.75rem;
+  row-gap: 0.15rem;
+  align-items: baseline;
+}
+
+.wz-card .sheet-form > * {
+  grid-column: 1 / -1;
+}
+
+.wz-card .sheet-form > .sheet-row,
+.wz-card .sheet-form > .sheet-chips-part {
+  display: contents;
+}
+
+.wz-card .sheet-form .sheet-row > .sheet-mark {
+  display: none;
+}
+
+.wz-card .sheet-form .sheet-row > .sheet-label,
+.wz-card .sheet-form .sheet-chips-part > .sheet-label {
+  grid-column: 1;
+}
+
+.wz-card .sheet-form .sheet-row > .sheet-value,
+.wz-card .sheet-form .sheet-row > button.why,
+.wz-card .sheet-form .sheet-row > .sheet-from,
+.wz-card .sheet-form .sheet-chips-part > :not(.sheet-label) {
+  grid-column: 2;
+  justify-self: start;
+  text-align: start;
+}
+
+.wz-card .sheet-form .sheet-row > .why-box {
+  grid-column: 1 / -1;
+}
+
+/* An option's text is read as the book's, upright; a sheet's notes lean */
+.wz-card .sheet-form .sheet-prose {
+  font-style: normal;
+}
+
+/* Chips in an option's card are words, not things to press: the card is
+ * what is pressed, and its ? opens what each says (see cardChipsSay) */
+.wz-card .sheet-form .sheet-chips {
+  display: block;
+}
+
+.wz-card .sheet-form .sheet-chip {
+  display: inline;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.wz-card .sheet-form .sheet-chip:not(:last-child)::after {
+  content: ", ";
+}
+
+.wz-more {
+  display: none;
+  color: var(--ink);
+}
+
+.wz-more.shown, .wz-few .wz-more {
+  display: block;
+}
+
+.wz-preview-note {
+  margin: 0 0 0.4rem;
+  color: var(--info);
+  font-weight: 600;
+}
+
+.wz-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  color: var(--info);
+  font-variant-numeric: tabular-nums;
+}
+
+.wz-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.wz-filters input {
+  flex: 1 1 10rem;
+  width: auto;
+}
+
+.wz-filters button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.wz-pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wz-dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.wz-die {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  animation: wz-land 0.22s ease-out backwards;
+}
+
+/* One throw of several: its dice, then its total, a line each. */
+.wz-throw {
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.wz-throw .wz-die {
+  width: 2rem;
+  height: 2rem;
+}
+
+.wz-die.wz-dropped {
+  opacity: 0.45;
+  text-decoration: line-through;
+  border-style: dashed;
+}
+
+.wz-throw-total {
+  margin-left: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes wz-land {
+  from {
+    transform: translateY(-6px) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+/* What is left of the budgets a step spends, large, with the step. */
+.wz-spends {
+  margin: 0.5rem 0;
+  font-size: 1.15rem;
+}
+
+.wz-spends strong {
+  font-size: 1.35rem;
+}
+
+/* A choice which would take others off, asked about before it is made. */
+.wz-asking {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--waiting-ink);
+  border-radius: 6px;
+  background: var(--waiting);
+  color: var(--waiting-ink);
+}
+
+.wz-asking p {
+  margin: 0 0 0.5rem;
+}
+
+.wz-problems {
+  display: grid;
+  gap: 2px;
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* A `picture` step: the character's portrait, chosen from the player's own
+ * pictures (see A character's portrait in docs/engine/characters.md). */
+.wz-portraits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The game's pictures, then the player's own, in a list each */
+.wz-portraits + .wz-portraits {
+  margin-top: 0.75rem;
+}
+
+.wz-portrait-pick {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.4rem;
+  background: none;
+  text-align: center;
+}
+
+/* A picture's name on one line, cut short with its whole in `title`, not
+ * broken a few letters at a time under it */
+.wz-portrait-label {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wz-portrait-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--ink);
+}
+
+.wz-portrait-image {
+  width: 5rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.wz-review-portrait {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wz-review-portrait p {
+  margin: 0;
+}
+
+.wz-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: underline;
+}
+
+.wz-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.wz-nav .wz-why {
+  flex: 1 1 100%;
+  text-align: right;
+}
+
+.wz-side {
+  display: grid;
+  gap: 0.75rem;
+  position: sticky;
+  top: 0.5rem;
+}
+
+.wz-values {
+  display: grid;
+  gap: 2px;
+  margin: 0.4rem 0 0;
+}
+
+.wz-small {
+  font-size: 0.875rem;
+}
+
+.wz-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+}
+
+.wz-line.has-help {
+  cursor: help;
+}
+
+.wz-sheet .wz-long {
+  top: auto;
+  bottom: 100%;
+}
+
+.wz-values dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+dt.wz-moved, dd.wz-moved {
+  color: var(--info);
+  font-weight: 600;
+}
+
+.wz-was {
+  margin-right: 0.25rem;
+  color: var(--quiet);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.wz-of {
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+
+dd.wz-below {
+  color: var(--error);
+  font-weight: 600;
+}
+
+dd.wz-flash {
+  animation: wz-flash 1s ease-out;
+}
+
+@keyframes wz-flash {
+  from {
+    background: var(--waiting);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wz-die, dd.wz-flash {
+    animation: none;
+  }
+}
+
+.wz-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wz-narrow {
+  display: none;
+}
+
+.checked {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+/* An unfinished edit of a character, on its own card. */
+.shelf .editing-note {
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  color: var(--waiting-ink);
+}
+
+/* An offer the GM did not take, and why (see Editing a character in play in docs/engine/characters.md). */
+.sent-back {
+  color: var(--error);
+  font-size: 0.875rem;
+}
+
+/* A character's levels, each with Revise, and Gain a level (see Advancement in docs/engine/characters.md).
+   Each wraps within its card, which is narrow in the library's grid. */
+.shelf .levels {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+}
+
+.level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+}
+
+.due {
+  font-weight: 600;
+}
+
+@media (max-width: 54rem) {
+  .wz-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wz-side {
+    display: contents;
+  }
+
+  .wz-budgets {
+    order: 1;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .wz-budgets h3, .wz-budgets .wz-short {
+    display: none;
+  }
+
+  .wz-budgets .wz-values {
+    margin: 0;
+  }
+
+  .wz-step {
+    order: 2;
+  }
+
+  .wz-sheet {
+    order: 3;
+  }
+
+  .wz-wide {
+    display: none;
+  }
+
+  .wz-narrow {
+    display: block;
+  }
+}

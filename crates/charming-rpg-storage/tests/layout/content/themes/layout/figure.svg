@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200">
+  <title>A plain figure, with a place to hold something and one to wear a cape</title>
+  <g fill="none" stroke="#444444" stroke-width="3" stroke-linecap="round">
+    <circle id="head" cx="50" cy="24" r="14"/>
+    <path id="body" d="M36 44 L64 44 L60 110 L40 110 Z"/>
+    <circle id="hand" cx="80" cy="100" r="6"/>
+  </g>
+</svg>

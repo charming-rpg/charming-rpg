@@ -1,0 +1,1 @@
+Signing says you agree to this text, exactly as shown. Your browser signs it with a key it made for you, which never leaves this browser. A signature shows that a key you added agreed to this text, and nothing more.

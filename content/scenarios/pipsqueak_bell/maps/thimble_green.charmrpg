@@ -1,0 +1,119 @@
+# Thimble Green: the hamlet the mice set out from and come home to, 24 by 16 inches under a
+# hedge. A settlement of a small size (SRD l.1326), with a bank behind the cheese-seller's stall (a
+# mouse may bank pips and gear here, and pays 1% to take them out, l.266), a smith who repairs
+# (10% of the cost for each dot, l.253), an inn, and mice looking for work. What is sold here is the
+# GM's to give: a mouse buys at the SRD's prices, and the GM takes the pips
+map "thimble_green" {
+  type            = settlement
+  name            = "Thimble Green"
+  description     = "A hamlet of burrows under a hedge's roots, with a market of bark stalls, a bank behind the cheese-seller's, a smith and an inn called The Wheelbarrow."
+  grid            = "square"
+  columns         = 24
+  rows            = 16
+  scale           = 1
+  ambient         = 2
+  fog             = "off"
+  SETTLEMENT      = true
+  SIZE            = 2
+  GOVERNANCE_ROLL = 4
+  FOLK            = "Mice, a few voles, and a visiting shrew"
+  FEATURE         = "The harvest-supper bell, which hangs on the granary peg"
+  INDUSTRY        = "Grain, and hedge fruit"
+  EVENT           = "The harvest supper is in three days, and the bell is gone"
+  INN             = "The Wheelbarrow"
+
+  tilesets  = ["undergrowth"]
+  base      = "packed_earth"
+  wall_look = "earth"
+
+  ground "pebbles" {
+    cells = [rect(point(8, 6), point(15, 10))]
+  }
+  ground "bark" {
+    cells = [rect(point(9, 7), point(14, 9))]
+  }
+  ground "moss" {
+    cells = [rect(point(0, 0), point(6, 3)), rect(point(17, 13), point(23, 15))]
+  }
+  ground "leaf_litter" {
+    cells = [rect(point(16, 0), point(23, 3))]
+  }
+  ground "puddle" {
+    cells = [rect(point(2, 11), point(5, 14))]
+  }
+  ground "straw" {
+    cells = [rect(point(17, 6), point(22, 10))]
+  }
+  ground "rooty_soil" {
+    cells = [rect(point(0, 5), point(5, 9))]
+  }
+
+  # In from the meadow, and the lane out
+  entry {
+    from = overland
+    at   = point(2, 7)
+  }
+
+  region "market" {
+    label = "The market"
+    cells = [rect(point(8, 6), point(15, 10))]
+  }
+  region "bank" {
+    label = "The bank, behind the cheese-seller"
+    cells = [rect(point(8, 2), point(12, 4))]
+  }
+  region "smith" {
+    label = "The smith"
+    cells = [rect(point(14, 1), point(18, 4))]
+  }
+  region "inn" {
+    label = "The Wheelbarrow"
+    cells = [rect(point(17, 6), point(22, 10))]
+  }
+
+  # Three huts and the bank's door, burrowed into the roots
+  wall {
+    points = [point(8, 1), point(13, 1), point(13, 5), point(8, 5), point(8, 1)]
+    look   = "root"
+  }
+  wall {
+    points = [point(14, 0), point(19, 0), point(19, 5), point(14, 5), point(14, 0)]
+    look   = "earth"
+  }
+  wall {
+    points = [point(17, 6), point(23, 6), point(23, 11), point(17, 11), point(17, 6)]
+    look   = "root"
+  }
+
+  layer "marks" {
+    mark {
+      at   = point(10, 3)
+      text = "The bank: pips and gear kept safe, a fee of 1% to take them out."
+      icon = "note"
+    }
+    mark {
+      at   = point(16, 2)
+      text = "The smith: repairs at a tenth of the price for each dot."
+      icon = "note"
+    }
+    mark {
+      at   = point(19, 8)
+      text = "The Wheelbarrow, an inn: a bunkhouse bed is 1p, a meal 2p."
+      icon = "note"
+    }
+    mark {
+      at   = point(2, 7)
+      text = "The lane out to the Long Meadow."
+      icon = "door"
+    }
+  }
+
+  layer "notes" {
+    visible = false
+    mark {
+      at   = point(11, 8)
+      text = "Read aloud: 'Thimble Green smells of hot bark and boiled grain. The granary peg stands bare. The reeve, Marigold, wrings her whiskers outside the cheese-seller's: the harvest-supper bell was taken in the night, a little spider-silk caught on the peg. She offers 20p in advance and the bell's worth in brass to a founder, if it comes home.' Mice may hire help (ask around: a WIL save or 20p), bank pips, mend arms, and buy at the prices of the SRD's tables: the GM gives the gear and takes the pips. Bringing the bell home is treasure: each piece earns 1 XP a pip, shared among the mice there."
+      icon = "note"
+    }
+  }
+}

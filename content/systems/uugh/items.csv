@@ -1,0 +1,4 @@
+id,name,description,TAGS,BONK,THROW_MOD
+tree_branch,Tree branch,Long stick. Good for bonk. Bonk ${self.BONK}.,weapon,2,
+stone,Stone,Round rock. Fit in hand. Bonk ${self.BONK}.,throwable,1,10
+shiny_shell,Shiny shell,Pretty. Lucky. Uugh like.,lucky,,

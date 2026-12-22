@@ -1,0 +1,110 @@
+# The Long Meadow: the road from Thimble Green to the toolshed, a region of one-mile hexes (SRD
+# l.469). A mouse crosses one a Watch, and two where it is hard going, such as a stream (l.472).
+# The party sets out from the hamlet in the south-west, follows the lane, fords the Pennywell
+# stream, goes through the hedge-wood and comes out at the human farm in the east, where the
+# toolshed is. The weather is rolled at the start of each day's Morning Watch while the mice are here, or by the GM, with the Roll the weather command or the Weather table in Dice, and the
+# season is autumn: in poor weather each Watch of travel is a STR save or Exhausted (l.880).
+#
+#   (0,4) Thimble Green, the hamlet           (4,1)  the hedge-wood, a Watch of shade
+#   (1,3) the lane, open and easy             (5,1)  the tall grass of the verge
+#   (2,2) the meadow, open and easy           (6,0)  the farm, and the toolshed (a site)
+#   (3,2) the Pennywell ford: difficult
+#
+# Open ground a Watch, difficult two: the ford, the wood and the verge are the difficult ones. The
+# morning and evening checks (l.894) are rolled by the Watch while the party is here
+map "overland" {
+  type        = wilderness
+  name        = "The Long Meadow"
+  description = "Hedged meadow and rough grass between the mouse hamlet and a human's farm, with a stream across it which must be forded."
+  grid        = "hex"
+  orientation = "flat"
+  columns     = 8
+  rows        = 6
+  scale       = 63360
+  ambient     = 2
+  fog         = "off"
+  # A hex is a mile: a drag across it is a journey, which takes time, so a player's drag walks by
+  # the rules and asks for it (the GM's switch can still turn free move on)
+  free_move = false
+  SEASON    = "Autumn"
+
+  tilesets = ["overland"]
+  base     = "grassland"
+
+  ground "farmland" {
+    cells = [point(0, 2), point(0, 3), point(1, 1), point(1, 2), point(7, -2), point(7, -1), point(6, -2), point(6, -1)]
+  }
+  ground "river" {
+    cells = [point(3, -1), point(3, 0), point(3, 1), point(3, 2), point(3, 3), point(3, 4)]
+  }
+  ground "woodland" {
+    cells = [point(4, 0), point(4, 1), point(4, 2), point(5, -1), point(5, 2), point(5, 3)]
+  }
+  ground "pine_forest" {
+    cells = [point(5, -2), point(4, -1), point(4, 3), point(2, 4), point(1, 5)]
+  }
+  ground "moorland" {
+    cells = [point(2, 3), point(2, 4)]
+  }
+  # The lane from the hamlet, and the way on to the farm
+  ground "trails" {
+    cells = [point(0, 4), point(1, 3), point(2, 2), point(3, 2), point(4, 1), point(5, 1), point(6, 0)]
+  }
+  # The farm, a human's, seen from above
+  ground "town" {
+    cells = [point(6, 0), point(7, 0)]
+  }
+
+  # Where the hamlet is, and the way into the toolshed: both known to the party
+  site "thimble_green" {
+    at    = point(0, 4)
+    to    = entity.thimble_green
+    icon  = "village"
+    found = true
+  }
+  site "toolshed" {
+    at    = point(6, 0)
+    to    = entity.toolshed
+    icon  = "dungeon"
+    note  = "A human's toolshed, and a drain in its wall."
+    found = true
+  }
+
+  region "ford" {
+    label = "The Pennywell ford"
+    cells = [point(3, 2)]
+  }
+
+  layer "marks" {
+    mark {
+      at   = point(0, 4)
+      text = "Thimble Green, home."
+      icon = "pin"
+    }
+    mark {
+      at   = point(3, 2)
+      text = "The ford: difficult ground, two Watches."
+      icon = "note"
+    }
+    mark {
+      at   = point(6, 0)
+      text = "The farm, and the toolshed with its drain."
+      icon = "danger"
+    }
+  }
+
+  # The GM's notes
+  layer "notes" {
+    visible = false
+    mark {
+      at   = point(2, 2)
+      text = "The weather is rolled by itself each morning (to roll it again, Roll the weather, or Weather in Dice). A poor day makes each Watch of travel a STR save or an Exhausted Condition. Ask a mouse to forage for a Watch when rations run low: d3 uses (SRD l.472). The Morning and Evening Watch roll the encounter check by themselves; on a 1, roll the hour (d12) and use a creature of the meadow: a kestrel's shadow, a wandering rat of the Gnawgang, a frog at the ford."
+      icon = "note"
+    }
+    mark {
+      at   = point(3, 2)
+      text = "The ford is a Watch's wading each way, two with a pack: a mouse who carries more than its pack holds is encumbered, and cannot run. A tumble is a STR save, with disadvantage when encumbered."
+      icon = "note"
+    }
+  }
+}

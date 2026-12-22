@@ -1,0 +1,10 @@
+# Pipsqueak: a mouse's world, in straw, acorn brown and moss, with stitched boxes and round pips,
+# for Pipsqueak's sheets (see Themes in docs/dsl/sheets.md). Its pictures are made for it, by
+# hand, and are free to use under CC0 (see README.md)
+theme "pipsqueak" {
+  css = "sheet.css"
+
+  mark "known" {
+    label = "Known"
+  }
+}

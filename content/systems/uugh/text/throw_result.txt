@@ -1,0 +1,1 @@
+${self.name} throw ${self.hand.name} at ${input.target.name}: rolled ${call.throw.dice_text}, needed ${call.throw.chance} or less (Throw ${self.THROW}, ${self.hand.name} ${let.item_mod}, distance ${let.difficulty}). %{ if call.throw.success }Bonk!%{ else }Miss! ${input.target.name} ${miss_reaction(input.target)}%{ endif }

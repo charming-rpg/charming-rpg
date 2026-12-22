@@ -1,0 +1,34 @@
+# House Rules: a table's own changes to Uugh!, for any scenario played on it
+
+layer "house_rules" {
+  name               = "House Rules"
+  version            = "0.1.0"
+  description        = "Stones hit harder, and a big bone to bonk with."
+  system             = uugh
+  min_system_version = "0.1.0"
+}
+
+# A stone bonks as hard as a branch
+patch "harder_stones" {
+  target = table.items["stone"]
+
+  set {
+    BONK = 2
+  }
+}
+
+# A shiny shell is good for throwing, too
+patch "throwing_shells" {
+  target = table.items["shiny_shell"]
+
+  set {
+    TAGS      = ["lucky", "throwable"]
+    THROW_MOD = 0
+  }
+}
+
+# Homebrew: the table's own item, made by Uugh!'s own definition of an item
+table "house_items" {
+  adds_to = table.items
+  source  = "items.csv"
+}

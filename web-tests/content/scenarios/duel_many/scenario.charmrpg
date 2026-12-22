@@ -1,0 +1,65 @@
+# Duel Many: the duel's arena with more definitions and commands than a drop-down holds, for the page's tests of Add to the world and Run a command
+
+scenario "duel_many" {
+  name               = "Duel Many"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  content_notes      = ["duels to the death"]
+  min_age            = 13
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type      = fighter
+  name      = "Red"
+  location  = arena
+  abilities = [feint]
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = arena
+  KIN      = troll
+}
+
+entity "pit" {
+  type     = trap
+  name     = "Hidden Pit"
+  location = arena
+}
+
+# A charm named as a monster is, which comes before it by its key, for the
+# test of what Add to the world offers first for a search
+definition "a_goblin" {
+  type = charm
+  name = "Goblin"
+}
+
+# A ninth command, so the game's commands are too many for a drop-down and
+# are found by name
+command "open_gate" {
+  label = "Open a gate"
+  for   = gate
+
+  message = "${self.name} is opened."
+
+  effect "set" {
+    attribute = self.OPEN
+    value     = true
+  }
+}

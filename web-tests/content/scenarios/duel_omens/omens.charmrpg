@@ -1,0 +1,41 @@
+# An omen of the night: a table whose roll does something, so the GM's Roll on it runs
+# the command which reads it (see `rolled_by` in Random tables in docs/dsl/tables.md)
+table "omens" {
+  dice      = "1d2"
+  key       = "ROLL"
+  label     = "Omen of the night"
+  rolled_by = "read_omen"
+  said      = "${row.OMEN}"
+  rows      = [
+    { ROLL = "1", OMEN = "A star falls", FAME = 1 },
+    { ROLL = "2", OMEN = "The moon is hidden", FAME = 2 },
+  ]
+
+  column "ROLL" {
+    type = range
+  }
+  column "OMEN" {
+    type = string
+  }
+  column "FAME" {
+    type = number
+  }
+}
+
+command "read_omen" {
+  label = "Read the omen"
+  for   = fighter
+  one   = true
+  help  = "1d2 on the omens: the fighter gains the fame it names."
+
+  roll "omen" {
+    table = table.omens
+  }
+
+  message = "${self.name} reads the omen: ${lower(roll.omen.row.OMEN)}."
+
+  effect "award_fame" {
+    who    = self
+    amount = roll.omen.row.FAME
+  }
+}

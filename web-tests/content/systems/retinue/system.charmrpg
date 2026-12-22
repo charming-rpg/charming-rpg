@@ -1,0 +1,179 @@
+# A small game for testing companions, which a character is made with and
+# which go with it (see Companions in docs/dsl/choice-processes.md): a
+# traveller may hire a porter or a guard as it is made, with the hireling's own
+# rolled strength and hit points, shown on its sheet and in the GM's Party tab.
+# It is only ever put in a stack for testing (see scripts/test-web.sh).
+system "retinue" {
+  name        = "Retinue"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "A traveller and the hirelings who go with it: a small game for testing companions."
+}
+
+entity_type "place" {
+  is_map = true
+}
+
+entity_type "thing" {}
+
+entity_type "traveller" {
+  container "pack" {
+    label = "Pack"
+    holds = thing
+  }
+}
+
+# Goes with whoever hired it: a library character carries it, and a chapter
+# keeps it beside it
+entity_type "hireling" {
+  companion    = true
+  commanded_by = self.BOSS
+
+  attribute "BOSS" {
+    type    = traveller
+    default = null
+    label   = "Hired by"
+  }
+  attribute "STR" {
+    type    = number
+    default = 0
+    label   = "Strength"
+  }
+  attribute "HP" {
+    type    = number
+    default = 0
+    label   = "Hit points"
+  }
+  attribute "WAGE" {
+    type    = number
+    default = 0
+    label   = "Wage"
+  }
+  container "pack" {
+    label = "Pack"
+    holds = thing
+  }
+}
+
+definition "porter" {
+  type        = hireling
+  name        = "Porter"
+  description = "Carries the pack, for 2 pips a day."
+  WAGE        = 2
+}
+
+definition "guard" {
+  type        = hireling
+  name        = "Guard"
+  description = "Watches the door, for 5 pips a day."
+  WAGE        = 5
+
+  holds {
+    pack = [spear]
+  }
+}
+
+definition "spear" {
+  type        = thing
+  name        = "Spear"
+  description = "Pointed at one end."
+}
+
+# What a traveller has, and who goes with it
+sheet "traveller_sheet" {
+  subject_type = traveller
+
+  card {
+    list "retinue" {
+      label = "Retinue"
+      items = commanding(subject)
+
+      column "wage" {
+        label = "Wage"
+        value = "${each.WAGE} a day"
+      }
+    }
+  }
+
+  page "main" {
+    label = "Traveller"
+
+    group "retinue" {
+      label = "Retinue"
+
+      list "retinue" {
+        label = "Hirelings"
+        items = commanding(subject)
+
+        column "strength" {
+          label = "Strength"
+          value = each.STR
+        }
+        column "hit_points" {
+          label = "Hit points"
+          value = each.HP
+        }
+        column "wage" {
+          label = "Wage"
+          value = "${each.WAGE} a day"
+        }
+      }
+    }
+  }
+}
+
+panel "scene" {
+  kind = "map"
+  map  = subject.map
+}
+
+view "play" {
+  subject = viewer
+  panels  = [scene]
+}
+
+view "traveller_view" {
+  subject = viewer
+  sheet   = traveller_sheet
+}
+
+choice_process "making" {
+  label   = "Make a traveller"
+  creates = traveller
+  sheet   = traveller_view
+
+  step "name" {
+    kind      = "text"
+    label     = "Name"
+    short     = "What is the traveller called?"
+    attribute = self.name
+  }
+
+  step "hire" {
+    kind      = "choose"
+    label     = "Hireling"
+    short     = "Who goes with you?"
+    from      = hireling
+    companion = true
+    min       = 0
+    max       = 1
+  }
+
+  step "strength" {
+    kind      = "roll"
+    label     = "Hireling's strength"
+    short     = "How strong the hireling is."
+    on        = "hire"
+    dice      = "2d6"
+    attribute = self.STR
+  }
+
+  step "hit_points" {
+    kind      = "roll"
+    label     = "Hireling's hit points"
+    short     = "How much the hireling can take."
+    on        = "hire"
+    dice      = "1d6"
+    attribute = self.HP
+  }
+}

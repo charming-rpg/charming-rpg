@@ -1,0 +1,209 @@
+# Checks run before every commit, with prek (https://github.com/j178/prek):
+#
+#   cargo install prek   # or see prek's README for other ways
+#   prek install         # once, to run them on every `git commit`
+#   prek run --all-files # to run them by hand
+#
+# They follow "Before every commit" in AGENTS.md. A change to Markdown alone
+# runs only the general file checks. The page's tests need Docker, so they run
+# only when asked for: `prek run --hook-stage manual test-web`.
+#
+# The Rust tests run by group (scripts/test.sh): a commit runs the smoke set
+# and each group the files it changes could break, and a push runs them all,
+# so `prek install` installs both hooks. `prek run --hook-stage manual test-all` runs
+# them all by hand.
+
+default_install_hook_types: [pre-commit, pre-push]
+# A hook which does not say runs before a commit, not again before a push
+default_stages: [pre-commit]
+
+# Expected outputs compared byte for byte, and binary fixtures
+exclude: ^crates/[^/]+/tests/(fixtures|transcripts)/
+
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+        # Two spaces at the end of a Markdown line are a line break
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+
+  # The scripts' mistakes, not their style: each tool installed by prek
+  # itself, at the commit named, so no machine needs it by hand
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: 745eface02aef23e168a8afb6b5737818efbea95 # frozen: v0.11.0.1
+    hooks:
+      - id: shellcheck
+        name: shell scripts (shellcheck)
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10 # frozen: v0.17.6
+    hooks:
+      # Python which cannot run, and pyflakes' mistakes: a name never
+      # defined, an import or a variable never used
+      - id: ruff-check
+        name: Python scripts (ruff)
+        args: [--select, "E9,F"]
+
+  - repo: local
+    hooks:
+      # Advisories, licences, bans and sources of dependencies, by deny.toml.
+      # Run as installed (`cargo install cargo-deny`), with git's variables
+      # for a hook cleared: prek's own cargo-deny hook, given the GIT_DIR a
+      # commit in a worktree sets, resets that worktree's HEAD to FETCH_HEAD.
+      - id: cargo-deny
+        name: check Cargo dependencies
+        language: system
+        entry: env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE cargo deny --all-features check
+        files: (^|/)(Cargo\.(toml|lock)|deny\.toml)$
+        pass_filenames: false
+
+      - id: cargo-fmt
+        name: cargo fmt --check
+        language: system
+        entry: cargo fmt --check
+        types: [rust]
+        pass_filenames: false
+
+      - id: cargo-clippy
+        name: cargo clippy --all-targets
+        language: system
+        entry: cargo clippy -q --all-targets -- -D warnings
+        files: (\.rs|Cargo\.toml|Cargo\.lock|clippy\.toml)$
+        pass_filenames: false
+
+      # The Dockerfile's Rust, which is older than the nightly the other
+      # hooks build with, so a change only it refuses fails here, not in the
+      # image's build. In a directory of its own under the target directory,
+      # so the two compilers' builds are not mixed. Before a push, not each
+      # commit: a second compiler's build of everything is the slowest check
+      # a commit had, and what it finds is rare
+      - id: cargo-check-image-rust
+        name: cargo +1.96 check (the image's Rust)
+        language: system
+        entry: >-
+          bash -c 'CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/rust-1.96"
+          cargo +1.96 check -q --workspace --all-targets --locked'
+        files: (\.rs|Cargo\.toml|Cargo\.lock)$
+        pass_filenames: false
+        stages: [pre-push, manual]
+
+      - id: charming-fmt
+        name: charming-rpg fmt --check
+        language: system
+        entry: >-
+          bash -c 'cargo run -q -p charming-rpg-cli -- fmt --check
+          content/systems/* content/scenarios/* content/themes/* content/layers/*
+          content/tilesets/*/
+          web-tests/content/systems/* web-tests/content/scenarios/*'
+        files: (^content/|^web-tests/content/|^crates/charming-rpg-(dsl|cli)/)
+        pass_filenames: false
+
+      - id: charming-check
+        name: charming-rpg check (all content)
+        language: system
+        entry: scripts/check-content.sh
+        files: (^content/|^web-tests/content/|^crates/charming-rpg-(dsl|engine|cli)/|^scripts/check-(content\.sh|anchors\.py)$)
+        pass_filenames: false
+
+      # The page's scripts, its tests and the play-testers' helpers, read by
+      # ESLint for mistakes: a name never defined, an import never used
+      - id: check-js
+        name: the page's scripts and tests (ESLint)
+        language: system
+        entry: scripts/check-js.sh
+        files: ^crates/charming-rpg-server/web/.*\.js$|^web-tests/.*\.(js|mjs)$|^scripts/playtest/.*\.(js|mjs)$|^scripts/check-js\.sh$|^web-tests/package(-lock)?\.json$
+        pass_filenames: false
+
+      # The page's stylesheet, its parts read by stylelint for mistakes: a
+      # rule left open, an unknown property or value, a property said twice
+      - id: check-css
+        name: the page's stylesheet (stylelint)
+        language: system
+        entry: scripts/check-css.sh
+        files: ^crates/charming-rpg-server/web/style/.*\.css$|^crates/charming-rpg-server/web/style/stylelint\.json$|^scripts/check-css\.sh$|^web-tests/package(-lock)?\.json$
+        pass_filenames: false
+
+      # A document changed alone: its links to lines of content still point
+      # at what they name (the content's own changes are checked above)
+      - id: check-anchors
+        name: links to lines of content
+        language: system
+        entry: scripts/check-anchors.py
+        files: \.md$
+        pass_filenames: false
+
+      # Every link between documents leads to a file and a heading there, and
+      # the four indexes list every heading of their sub-pages. Run as any
+      # file comes or goes, as one a document links to may have moved
+      - id: check-links
+        name: links between documents, and the indexes
+        language: system
+        entry: scripts/check-links.py
+        always_run: true
+        pass_filenames: false
+
+      # No game's or publisher's trademark in any file, and a game system
+      # published apart named only by a link to its repository
+      - id: check-marks
+        name: trademarks, and game systems published apart
+        language: system
+        entry: scripts/check-marks.sh
+        always_run: true
+        pass_filenames: false
+
+      # The proxy's configuration with its metrics, log and traces is the
+      # plain one with them added: the two stay in step
+      - id: check-envoy-observed
+        name: envoy configurations in step
+        language: system
+        entry: scripts/check-envoy-observed.sh
+        files: ^deploy/envoy/envoy(-observed)?\.yaml$
+        pass_filenames: false
+
+      # A commit: the smoke set, and each group the files changed could have
+      # broken, by the crates' dependencies (`scripts/test.sh select FILE...`
+      # says which, and the head of the script why). Content in content/ is played by the engine's tests,
+      # and the CLI's transcripts, as well as its own
+      - id: test-changed
+        name: tests, the groups the change needs
+        language: system
+        entry: scripts/test.sh changed
+        exclude: \.md$
+        require_serial: true
+
+      # The stamps of that script (which remembers each group which passed),
+      # tested in a throwaway repository with stand-ins for cargo
+      - id: test-stamps
+        name: tests, the stamps of scripts/test.sh
+        language: system
+        entry: scripts/test-stamps.sh
+        files: ^scripts/test(-stamps)?\.sh$|^scripts/test-programs\.py$
+        pass_filenames: false
+
+      # A push: every group, whatever changed, unless it is documents alone
+      - id: test-all
+        name: tests, all
+        language: system
+        entry: scripts/test.sh all
+        exclude: \.md$
+        pass_filenames: false
+        stages: [pre-push, manual]
+
+      - id: test-web
+        name: page tests (scripts/test-web.sh)
+        language: system
+        entry: scripts/test-web.sh
+        files: (^crates/charming-rpg-server/|^web-tests/|^crates/charming-rpg-wasm/)
+        pass_filenames: false
+        stages: [manual]

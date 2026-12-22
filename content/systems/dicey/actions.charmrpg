@@ -1,0 +1,106 @@
+# What a finished character can do: enough to show every modifier at work
+
+action "strike" {
+  label = "Strike ${input.target.name} (bonus ${self.ATTACK_BONUS}, needs ${input.target.GUARD}, pool ${self.ATTACK_POOL}d6)"
+  actor = hero
+
+  input "target" {
+    select {
+      from  = foe
+      in    = self.location
+      where = each.LIFE > 0
+    }
+  }
+
+  effect "test" "attack" {
+    bonus      = self.ATTACK_BONUS
+    difficulty = input.target.GUARD
+    tags       = [roll_tag.fencing]
+  }
+  effect "pool" "damage" {
+    when = call.attack.success
+    dice = self.ATTACK_POOL
+  }
+
+  message = "${self.name} strikes ${input.target.name}: ${call.attack.total} against Guard ${input.target.GUARD}. %{ if call.attack.success }A hit!%{ else }A miss.%{ endif }"
+
+  effect "change" {
+    when      = call.attack.success
+    attribute = input.target.LIFE
+    by        = -call.damage.hits
+  }
+}
+
+action "prowl" {
+  label = "Prowl past (bonus ${self.FINESSE + self.PROWLING}, needs 12)"
+  actor = hero
+
+  effect "test" "prowl" {
+    bonus      = self.FINESSE + self.PROWLING
+    difficulty = 12
+    tags       = [roll_tag.prowling]
+  }
+
+  message = "${self.name} prowls: ${call.prowl.total} against 12. %{ if call.prowl.success }Unheard, with ${call.prowl.margin} to spare.%{ else }Heard!%{ endif }"
+}
+
+action "recall" {
+  label = "Recall old lore (bonus ${self.WITS + self.LORE}, needs 12)"
+  actor = hero
+
+  effect "test" "recall" {
+    bonus      = self.WITS + self.LORE
+    difficulty = 12
+    tags       = [roll_tag.lore]
+  }
+
+  message = "${self.name} tries to remember: ${call.recall.total} against 12. %{ if call.recall.success }It comes back.%{ else }It has gone.%{ endif }"
+}
+
+# Chancing it: a Wits die beside a wild d6, keeping the higher. Both
+# compound, so a die at its highest is thrown again and added (see Dice in docs/dsl/dice.md).
+action "chance" {
+  label = "Chance it (d${4 + 2 * self.WITS} and a wild d6, needs 8)"
+  actor = hero
+
+  roll "chance" {
+    label = "your chance"
+    term "wits" {
+      dice = "1d${4 + 2 * self.WITS}!!"
+    }
+    term "wild" {
+      dice = "1d6!!"
+    }
+    succeeds = max(this.terms.wits.total, this.terms.wild.total) >= 8
+  }
+
+  message = "${self.name} chances it: ${roll.chance.terms.wits.total} on the Wits die, ${roll.chance.terms.wild.total} on the wild die. %{ if roll.chance.succeeded }It comes off.%{ else }Not this time.%{ endif }"
+}
+
+# A blow aimed at the character: 1d20 + 3, against their Guard. Tumbling is
+# taken off it (see tumbling in modifiers.charmrpg).
+action "take_a_blow" {
+  label = "Stand and take a blow (Guard ${self.GUARD})"
+  actor = hero
+  when  = self.LIFE > 0
+
+  roll "blow" {
+    dice     = "1d20"
+    tags     = [blow]
+    against  = self
+    succeeds = this.total + 3 >= self.GUARD
+  }
+
+  message = "A blow at ${self.name}: ${roll.blow.total + 3} against Guard ${self.GUARD}. %{ if roll.blow.succeeded }It lands.%{ else }It glances off.%{ endif }"
+
+  effect "change" {
+    when      = roll.blow.succeeded
+    attribute = self.LIFE
+    by        = -1
+  }
+  effect "status" {
+    when   = roll.blow.succeeded
+    status = shaken
+    target = self
+  }
+}

@@ -1,0 +1,112 @@
+# Blocks of sheets no content has. They need not load: only what the loader
+# asks of each counts.
+
+sheet "fixture" {
+  subject_type = hero
+
+  page "main" {
+    label = "Main"
+
+    group "g" {
+      # Shape `list.filter`
+      list "items" {
+        items = subject.pack
+        filter "armed" {
+          label = "Armed"
+          when  = each.ARMED
+        }
+      }
+
+      # Shape `actions.action`
+      actions {
+        action "rest" {
+          label  = "Rest"
+          action = action.rest
+          inputs = { item = subject.pack }
+        }
+      }
+
+      # Shape `preview`
+      preview {
+        command = level_up
+        rows    = [subject.LIFE_MAX]
+      }
+    }
+  }
+}
+
+# Each field of a sheet's blocks with options, for the test which holds each
+# option to the loader as the blocks write it
+sheet "options" {
+  subject_type = hero
+
+  line {
+    stat "attack" {
+      value = subject.ATTACK
+    }
+  }
+  card {
+    stat "attack" {
+      value = subject.ATTACK
+    }
+  }
+  badge {
+    chips "marks" {
+      items = [subject.ATTACK]
+    }
+  }
+
+  page "main" {
+    label = "Main"
+
+    column {
+      width = "narrow"
+
+      group "g" {
+        label  = "G"
+        layout = "badges"
+
+        stat "attack" {
+          value  = subject.ATTACK
+          format = "signed"
+        }
+        row "deck" {
+          value  = subject.DECK
+          format = "count"
+        }
+        track "resolve" {
+          value = subject.RESOLVE
+          max   = 3
+          style = "pips"
+        }
+        list "tricks" {
+          items = subject.pack
+          column "cost" {
+            value  = each.COST
+            format = "plain"
+          }
+        }
+        figure "body" {
+          image = "figure.svg"
+          slot "hand" {
+            label  = "In hand"
+            anchor = "hand-right"
+            side   = "left"
+          }
+        }
+        sheet {
+          sheet = sheet.options
+          form  = "card"
+        }
+      }
+      group "same" {
+        form = "card"
+      }
+    }
+  }
+}
+
+# Shape `panel`'s `kind`
+panel "attributes" {
+  kind = "attributes"
+}

@@ -1,0 +1,1 @@
+This is a record for your table, so everyone can see what was agreed, by whom, and when. It is not a contract, and not a legal record. The server keeps it while the world exists, and removes it with the world, or with your account if you ask for that to be removed.

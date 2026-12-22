@@ -1,0 +1,13 @@
+# Shape `outcome.extra`'s `type`, for the test which holds each option to the
+# loader as the blocks write it
+outcome "pool" {
+  grade "failure" {
+    label = "Failure"
+  }
+  extra "hits" {
+    type  = number
+    label = "Hits"
+  }
+
+  default = failure
+}

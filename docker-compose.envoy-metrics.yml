@@ -1,0 +1,29 @@
+# Envoy's own metrics, log and traces, in the Grafana stack (see Envoy's own
+# metrics, log and traces in docs/server/stack.md). Used beside docker-compose.yml,
+# docker-compose.envoy.yml and docker-compose.grafana.yml, all of them, by
+# adding it to COMPOSE_FILE in .env after them. Nothing is published: Alloy
+# reaches Envoy on the stack's network.
+services:
+  envoy:
+    volumes:
+      # Envoy's configuration with its admin interface, a listener which
+      # passes its statistics alone, its access log as JSON and its traces
+      - ./deploy/envoy/envoy-observed.yaml:/etc/envoy/envoy.yaml:ro
+    labels:
+      # Alloy reads the log of a container with this label (see
+      # docker-compose.grafana.yml), the access log in a pipeline of its own,
+      # told from Charming's by the app
+      charming.logs: loki
+      charming.app: envoy
+    depends_on:
+      - alloy
+
+  alloy:
+    # Every file of the directory: Charming's pipelines, and Envoy's
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy
+    volumes:
+      - ./deploy/grafana/envoy.alloy:/etc/alloy/envoy.alloy:ro

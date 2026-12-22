@@ -1,0 +1,20 @@
+# Keeps Wren: Wren, who finds and loses keepsakes, for the layout test
+scenario "keeps_wren" {
+  name               = "Keeps Wren"
+  version            = "0.1.0"
+  system             = keeps
+  min_system_version = "0.1.0"
+  players            = [wren]
+  gm                 = "manual"
+}
+
+entity "garden" {
+  type = place
+  name = "Garden"
+}
+
+entity "wren" {
+  type     = keeper
+  name     = "Wren"
+  location = garden
+}

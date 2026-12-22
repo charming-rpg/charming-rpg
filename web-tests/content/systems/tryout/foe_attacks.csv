@@ -1,0 +1,4 @@
+id,ATTACK,name,description,REACH,DICE_COUNT,DICE_SIDES,VENOM,VENOM_DC
+wolf_bite,wolf_bite,Bite,,5,1,6,,0
+hag_bite,hag_bite,Bite,,5,2,6,,0
+hag_claw,hag_claw,Claw,Rakes the unwary.,5,1,4,marsh fever,12

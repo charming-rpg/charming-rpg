@@ -1,0 +1,45 @@
+# Volcanic: grounds for maps, made by scripts/tile-art.py from
+# art/prompts.json (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "volcanic" {
+  label   = "Volcanic"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "lava" {
+    label = "Lava"
+    image = ["lava.webp", "lava_2.webp"]
+    span  = 6
+    turn  = true
+    color = "#9c2907"
+  }
+  ground "cooled_lava" {
+    label = "Cooled lava"
+    image = ["cooled_lava.webp"]
+    span  = 6
+    turn  = false
+    color = "#242d41"
+  }
+  ground "basalt" {
+    label = "Basalt"
+    image = ["basalt.webp", "basalt_2.webp"]
+    span  = 10
+    turn  = false
+    color = "#414140"
+  }
+  ground "scorched" {
+    label = "Scorched ground"
+    image = ["scorched.webp"]
+    span  = 6
+    turn  = true
+    color = "#644836"
+  }
+  ground "ash" {
+    label = "Ash"
+    image = ["ash.webp"]
+    span  = 6
+    turn  = false
+    color = "#838286"
+  }
+
+  order = ["lava", "cooled_lava", "basalt", "scorched", "ash"]
+}

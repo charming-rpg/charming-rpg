@@ -1,0 +1,7 @@
+ROLL,CURSE,LIFTED_BY,KEY
+1,Roll critical damage saves with Disadvantage,Making a selfless sacrifice in a life or death situation,critical_disadvantage
+2,"When you gain an Exhausted Condition, gain another",Trading places with a poor farmer for a season,double_exhausted
+3,Make a WIL save to not attack when threatened,Making lasting peace with a mortal enemy,must_not_attack
+4,Reaction rolls are made with -1 modifier,"Giving away everything you own, no cheating",reaction_minus_one
+5,"If you see an ally take damage, take a Frightened Condition",Fulfilling a mouse’s dying wish,fright_at_allies
+6,Spells cast in your presence always mark usage,Destroying an owl sorcerer’s source of power,spell_curse

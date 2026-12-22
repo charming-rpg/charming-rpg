@@ -1,0 +1,6 @@
+id,name,PRICE,DOTS,GIVES_LIGHT,BURNS,USED_UP,FUEL
+torches,Torches,10,3,true,true,true,
+lantern,Lantern,50,3,true,true,false,oil
+oil,"Oil, for lantern",10,3,false,false,true,
+electric_lantern,Electric lantern,200,6,true,true,false,batteries
+batteries,"Batteries, for electric lantern",50,3,false,false,true,

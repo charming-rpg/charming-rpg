@@ -1,0 +1,41 @@
+# The yard, drawn with grounds, terrain, a region and a trigger
+
+map "yard" {
+  type        = place
+  name        = "Yard"
+  description = "A square of beaten earth."
+  grid        = "square"
+  columns     = 12
+  rows        = 12
+  scale       = 5
+  tilesets    = ["plain"]
+  base        = "dust"
+
+  ground "stone" {
+    area = circle(point(6, 6), 2)
+  }
+  ground "dust" {
+    area = line(point(0, 0), point(11, 0), 1)
+  }
+
+  terrain "rubble" {
+    label  = "Rubble"
+    color  = "#8a7b5c"
+    ground = "stone"
+    cells  = [point(1, 1), rect(point(2, 2), point(3, 3))]
+  }
+  terrain "track" {
+    area = line(point(0, 5), point(11, 5), 2)
+  }
+
+  region "well" {
+    area = circle(point(9, 9), 1)
+  }
+
+  trigger "well_reached" {
+    where  = region.well
+    on     = "stop"
+    repeat = "each"
+    remind = "${trigger.entity.name} reached the well."
+  }
+}

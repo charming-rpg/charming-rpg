@@ -1,0 +1,15 @@
+# Uugh!: cave people with clubs, rocks and a rabbit to bonk before breakfast
+
+system "uugh" {
+  name        = "Uugh!"
+  version     = "0.1.0"
+  kind        = "example"
+  description = "A small example game: cave people with clubs, rocks and a rabbit to bonk before breakfast. Short, silly and quick to learn."
+
+  # Every action takes a round, unless it says otherwise (see Time in docs/engine/time.md)
+  time {
+    unit   = "round"
+    event  = round_passes
+    action = 1
+  }
+}

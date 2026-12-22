@@ -1,0 +1,376 @@
+== The toolshed cellar ==
+Nettle Whitlow at (2, 21)
+Bramble Hale at (3, 21)
+Tuck Pennywhistle at (2, 22)
+
+== The toolshed cellar ==
+Under a human's toolshed: a drain through the brick, sacks of grain gone to chaff, a cellar's puddle, a web, and a dark which a mouse's torch only just pushes back.
+Here: Bramble Hale, Tuck Pennywhistle
+Exits: none
+
+Actions:
+  1. Attack Bramble Hale [Not a foe]
+  2. Attack Tuck Pennywhistle [Not a foe]
+  3. Gambit against Bramble Hale [Not a foe]
+  4. Gambit against Tuck Pennywhistle [Not a foe]
+  5. Put Magic Missile on the body
+  6. Put Needle on the body
+  7. Take Torches from the pack
+  8. Take Travel rations from the pack
+  9. Take Bottle of milk from the pack
+  10. Swap Torches for what is in a paw
+  11. Swap Travel rations for what is in a paw
+  12. Swap Bottle of milk for what is in a paw
+  13. Put Magic Missile in the pack
+  14. Put Needle in the pack
+  15. Run
+  16. Move
+  17. Cast Magic Missile
+  18. Search (a Turn)
+  19. Force something (a Turn)
+  20. Examine a trap (a Turn)
+  21. Light Torches
+  22. Eat Travel rations
+  23. Give something to Bramble Hale
+  24. Give something to Tuck Pennywhistle
+  25. Give pips to Bramble Hale
+  26. Give pips to Tuck Pennywhistle
+
+Log:
+
+> == Nettle Whitlow ==
+Pages: [Mouse], Gear (sheet gear)
+-- Attributes --
+  STR: 6 (of 6)
+  DEX: 9 (of 9)
+  WIL: 8 (of 8)
+-- Hit Protection and pips --
+HP: 2 of 2
+Pips: 14
+-- Conditions --
+Carried: None
+Grit: 0
+-- Paws and body --
+Main paw: Magic Missile
+Body: —
+Off paw: Needle
+Body: —
+In the paws: Magic Missile ○○○; Needle (d6) ○○○
+Weapon: Needle, d6 damage
+On the body: Nothing
+Armour worn: 0
+-- Who --
+Background: Test subject
+-- Advancement --
+Level: 1
+XP: 700, 300 to the next level
+Light: No light lit
+
+> == Nettle Whitlow ==
+Pages: Mouse (sheet mouse), [Gear]
+-- Pack --
+Slot 1: Torches ○○○
+Slot 2: Travel rations ○○○
+Slot 3: Bottle of milk ○○○
+Slot 4: —
+Slot 5: —
+Slot 6: —
+Used: 3 of 6 pack slots
+-- Safebox, in a settlement --
+Left in the bank:
+  none
+
+> == The toolshed cellar ==
+Nettle Whitlow at (2, 21)
+Bramble Hale at (3, 21)
+Tuck Pennywhistle at (2, 22)
+Gnawgang rat at (5, 21)
+Old Weft at (6, 23)
+
+== The toolshed cellar ==
+Under a human's toolshed: a drain through the brick, sacks of grain gone to chaff, a cellar's puddle, a web, and a dark which a mouse's torch only just pushes back.
+Here: Bramble Hale, Tuck Pennywhistle, Gnawgang rat, Old Weft
+Exits: none
+
+Actions:
+  1. Attack Bramble Hale [Not a foe]
+  2. Attack Tuck Pennywhistle [Not a foe]
+  3. Gambit against Bramble Hale [Not a foe]
+  4. Gambit against Tuck Pennywhistle [Not a foe]
+  5. Put Magic Missile on the body
+  6. Put Needle on the body
+  7. Take Torches from the pack
+  8. Take Travel rations from the pack
+  9. Take Bottle of milk from the pack
+  10. Swap Torches for what is in a paw
+  11. Swap Travel rations for what is in a paw
+  12. Swap Bottle of milk for what is in a paw
+  13. Put Magic Missile in the pack
+  14. Put Needle in the pack
+  15. Run
+  16. Move
+  17. Cast Magic Missile
+  18. Search (a Turn)
+  19. Force something (a Turn)
+  20. Examine a trap (a Turn)
+  21. Put out Torches
+  22. Eat Travel rations
+  23. Give something to Bramble Hale
+  24. Give something to Tuck Pennywhistle
+  25. Give pips to Bramble Hale
+  26. Give pips to Tuck Pennywhistle
+
+Log:
+
+> Cast Magic Missile: Cast with how much power?
+  1. Power 1
+  2. Power 2
+  3. Power 3
+Type a number, or cancel.
+
+> Cast Magic Missile: At whom?
+  1. Nettle Whitlow
+  2. Bramble Hale
+  3. Tuck Pennywhistle
+  4. Gnawgang rat
+  5. Old Weft
+Type a number, or cancel.
+
+> == The toolshed cellar ==
+Nettle Whitlow at (2, 21)
+Bramble Hale at (3, 21)
+Tuck Pennywhistle at (2, 22)
+Gnawgang rat at (5, 21)
+Old Weft at (6, 23)
+
+== The toolshed cellar ==
+Under a human's toolshed: a drain through the brick, sacks of grain gone to chaff, a cellar's puddle, a web, and a dark which a mouse's torch only just pushes back.
+Here: Bramble Hale, Tuck Pennywhistle, Gnawgang rat, Old Weft
+Exits: none
+
+Actions:
+  1. Attack Bramble Hale [Not a foe]
+  2. Attack Tuck Pennywhistle [Not a foe]
+  3. Gambit against Bramble Hale [Not a foe]
+  4. Gambit against Tuck Pennywhistle [Not a foe]
+  5. Put Magic Missile on the body
+  6. Put Needle on the body
+  7. Take Torches from the pack
+  8. Take Travel rations from the pack
+  9. Take Bottle of milk from the pack
+  10. Swap Torches for what is in a paw
+  11. Swap Travel rations for what is in a paw
+  12. Swap Bottle of milk for what is in a paw
+  13. Put Magic Missile in the pack
+  14. Put Needle in the pack
+  15. Run
+  16. Move
+  17. Cast Magic Missile
+  18. Search (a Turn)
+  19. Force something (a Turn)
+  20. Examine a trap (a Turn)
+  21. Put out Torches
+  22. Eat Travel rations
+  23. Give something to Bramble Hale
+  24. Give something to Tuck Pennywhistle
+  25. Give pips to Bramble Hale
+  26. Give pips to Tuck Pennywhistle
+
+Log:
+  Magic Missile's usage went from 0 to 1.
+  Nettle Whitlow's WIL went from 8 to 2.
+  Nettle Whitlow miscasts: 6 damage to WIL.
+  Gnawgang rat's HP went from 3 to 0.
+  Gnawgang rat's STR went from 12 to 3.
+  Gnawgang rat takes 9 damage to STR.
+  Nettle Whitlow rolls 1d20: 2.
+  Nettle Whitlow makes a WIL save: 2, needing 2 or less. It holds.
+  Gnawgang rat rolls 1d20: 9.
+  Gnawgang rat rolls the STR save: 9, needing 3 or less. It fails.
+  Gnawgang rat gains Injured: a full rest or the spell Heal clears it.
+  Gnawgang rat is down: incapacitated until tended by an ally and a short rest.
+
+> == The toolshed cellar ==
+Nettle Whitlow at (2, 21)
+Bramble Hale at (3, 21)
+Tuck Pennywhistle at (2, 22)
+Gnawgang rat at (5, 21)
+Old Weft at (6, 23)
+
+== The toolshed cellar ==
+Under a human's toolshed: a drain through the brick, sacks of grain gone to chaff, a cellar's puddle, a web, and a dark which a mouse's torch only just pushes back.
+Here: Bramble Hale, Tuck Pennywhistle, Gnawgang rat, Old Weft
+Exits: none
+
+Actions:
+  1. Attack Bramble Hale [Not a foe]
+  2. Attack Tuck Pennywhistle [Not a foe]
+  3. Gambit against Bramble Hale [Not a foe]
+  4. Gambit against Tuck Pennywhistle [Not a foe]
+  5. Put Magic Missile on the body
+  6. Put Needle on the body
+  7. Take Torches from the pack
+  8. Take Travel rations from the pack
+  9. Take Bottle of milk from the pack
+  10. Swap Torches for what is in a paw
+  11. Swap Travel rations for what is in a paw
+  12. Swap Bottle of milk for what is in a paw
+  13. Put Magic Missile in the pack
+  14. Put Needle in the pack
+  15. Run
+  16. Move
+  17. Cast Magic Missile
+  18. Search (a Turn)
+  19. Force something (a Turn)
+  20. Examine a trap (a Turn)
+  21. Put out Torches
+  22. Eat Travel rations
+  23. Give something to Bramble Hale
+  24. Give something to Tuck Pennywhistle
+  25. Give pips to Bramble Hale
+  26. Give pips to Tuck Pennywhistle
+
+Log:
+  Nettle Whitlow's WIL went from 8 to 2.
+  Nettle Whitlow miscasts: 6 damage to WIL.
+  Gnawgang rat's HP went from 3 to 0.
+  Gnawgang rat's STR went from 12 to 3.
+  Gnawgang rat takes 9 damage to STR.
+  Nettle Whitlow rolls 1d20: 2.
+  Nettle Whitlow makes a WIL save: 2, needing 2 or less. It holds.
+  Gnawgang rat rolls 1d20: 9.
+  Gnawgang rat rolls the STR save: 9, needing 3 or less. It fails.
+  Gnawgang rat gains Injured: a full rest or the spell Heal clears it.
+  Gnawgang rat is down: incapacitated until tended by an ally and a short rest.
+  Nettle Whitlow: search, which takes a Turn.
+
+> == The toolshed cellar ==
+Nettle Whitlow at (2, 21)
+Bramble Hale at (3, 21)
+Tuck Pennywhistle at (2, 22)
+Gnawgang rat at (5, 21)
+Old Weft at (6, 23)
+
+== The toolshed cellar ==
+Under a human's toolshed: a drain through the brick, sacks of grain gone to chaff, a cellar's puddle, a web, and a dark which a mouse's torch only just pushes back.
+Here: Bramble Hale, Tuck Pennywhistle, Gnawgang rat, Old Weft
+Exits: none
+
+Actions:
+  1. Attack Bramble Hale [Not a foe]
+  2. Attack Tuck Pennywhistle [Not a foe]
+  3. Gambit against Bramble Hale [Not a foe]
+  4. Gambit against Tuck Pennywhistle [Not a foe]
+  5. Put Magic Missile on the body
+  6. Put Needle on the body
+  7. Take Torches from the pack
+  8. Take Travel rations from the pack
+  9. Take Bottle of milk from the pack
+  10. Swap Torches for what is in a paw
+  11. Swap Travel rations for what is in a paw
+  12. Swap Bottle of milk for what is in a paw
+  13. Put Magic Missile in the pack
+  14. Put Needle in the pack
+  15. Run
+  16. Move
+  17. Cast Magic Missile
+  18. Search (a Turn)
+  19. Force something (a Turn)
+  20. Examine a trap (a Turn)
+  21. Put out Torches
+  22. Eat Travel rations
+  23. Give something to Bramble Hale
+  24. Give something to Tuck Pennywhistle
+  25. Give pips to Bramble Hale
+  26. Give pips to Tuck Pennywhistle
+
+Log:
+  Nettle Whitlow miscasts: 6 damage to WIL.
+  Gnawgang rat's HP went from 3 to 0.
+  Gnawgang rat's STR went from 12 to 3.
+  Gnawgang rat takes 9 damage to STR.
+  Nettle Whitlow rolls 1d20: 2.
+  Nettle Whitlow makes a WIL save: 2, needing 2 or less. It holds.
+  Gnawgang rat rolls 1d20: 9.
+  Gnawgang rat rolls the STR save: 9, needing 3 or less. It fails.
+  Gnawgang rat gains Injured: a full rest or the spell Heal clears it.
+  Gnawgang rat is down: incapacitated until tended by an ally and a short rest.
+  Nettle Whitlow: search, which takes a Turn.
+  Nettle Whitlow: search, which takes a Turn.
+
+> == The toolshed cellar ==
+Nettle Whitlow at (2, 21)
+Bramble Hale at (3, 21)
+Tuck Pennywhistle at (2, 22)
+Gnawgang rat at (5, 21)
+Old Weft at (6, 23)
+
+== The toolshed cellar ==
+Under a human's toolshed: a drain through the brick, sacks of grain gone to chaff, a cellar's puddle, a web, and a dark which a mouse's torch only just pushes back.
+Here: Bramble Hale, Tuck Pennywhistle, Gnawgang rat, Old Weft
+Exits: none
+
+Actions:
+  1. Attack Bramble Hale [Not a foe]
+  2. Attack Tuck Pennywhistle [Not a foe]
+  3. Gambit against Bramble Hale [Not a foe]
+  4. Gambit against Tuck Pennywhistle [Not a foe]
+  5. Put Magic Missile on the body
+  6. Put Needle on the body
+  7. Take Torches from the pack
+  8. Take Travel rations from the pack
+  9. Take Bottle of milk from the pack
+  10. Swap Torches for what is in a paw
+  11. Swap Travel rations for what is in a paw
+  12. Swap Bottle of milk for what is in a paw
+  13. Put Magic Missile in the pack
+  14. Put Needle in the pack
+  15. Run
+  16. Move
+  17. Cast Magic Missile
+  18. Search (a Turn)
+  19. Force something (a Turn)
+  20. Examine a trap (a Turn)
+  21. Put out Torches
+  22. Eat Travel rations
+  23. Give something to Bramble Hale
+  24. Give something to Tuck Pennywhistle
+  25. Give pips to Bramble Hale
+  26. Give pips to Tuck Pennywhistle
+
+Log:
+  Gnawgang rat's HP went from 3 to 0.
+  Gnawgang rat's STR went from 12 to 3.
+  Gnawgang rat takes 9 damage to STR.
+  Nettle Whitlow rolls 1d20: 2.
+  Nettle Whitlow makes a WIL save: 2, needing 2 or less. It holds.
+  Gnawgang rat rolls 1d20: 9.
+  Gnawgang rat rolls the STR save: 9, needing 3 or less. It fails.
+  Gnawgang rat gains Injured: a full rest or the spell Heal clears it.
+  Gnawgang rat is down: incapacitated until tended by an ally and a short rest.
+  Nettle Whitlow: search, which takes a Turn.
+  Nettle Whitlow: search, which takes a Turn.
+  Nettle Whitlow: search, which takes a Turn.
+
+> Log:
+  Nettle Whitlow rolls 3d6: 6 and 2 and 1.
+  Nettle Whitlow rolls 1d6: 6.
+  Nettle Whitlow casts Magic Missile at Gnawgang rat: 9 from the dice and 3 for the power, 12 damage. A 6 is a miscast.
+  Magic Missile's usage went from 0 to 1.
+  Nettle Whitlow's WIL went from 8 to 2.
+  Nettle Whitlow miscasts: 6 damage to WIL.
+  Gnawgang rat's HP went from 3 to 0.
+  Gnawgang rat's STR went from 12 to 3.
+  Gnawgang rat takes 9 damage to STR.
+  Nettle Whitlow rolls 1d20: 2.
+  Nettle Whitlow makes a WIL save: 2, needing 2 or less. It holds.
+  Gnawgang rat rolls 1d20: 9.
+  Gnawgang rat rolls the STR save: 9, needing 3 or less. It fails.
+  Gnawgang rat gains Injured: a full rest or the spell Heal clears it.
+  Gnawgang rat is down: incapacitated until tended by an ally and a short rest.
+  Nettle Whitlow: search, which takes a Turn.
+  Nettle Whitlow: search, which takes a Turn.
+  Nettle Whitlow: search, which takes a Turn.
+  Encounter check: Nothing.
+
+> Goodbye. The game is saved; carry on with: charming-rpg play <world file>

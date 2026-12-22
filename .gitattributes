@@ -1,0 +1,2 @@
+# Content files are HCL inside (see Files in docs/dsl/files.md)
+*.charmrpg linguist-language=HCL

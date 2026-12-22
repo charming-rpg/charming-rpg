@@ -1,0 +1,106 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "grass": {
+      "subject": "Short green meadow grass with a few clover leaves",
+      "seeds": [
+        301,
+        302
+      ],
+      "keep": [
+        301
+      ]
+    },
+    "tall_grass": {
+      "subject": "Tall wild grass in loose clumps with seed heads, about twenty clumps across the picture",
+      "seeds": [
+        303,
+        304
+      ],
+      "keep": [
+        304
+      ]
+    },
+    "wildflowers": {
+      "subject": "Meadow grass with many small white, yellow and purple wildflowers scattered evenly",
+      "seeds": [
+        305,
+        306
+      ],
+      "keep": [
+        306
+      ]
+    },
+    "earth": {
+      "subject": "Bare packed brown earth with small pebbles and a few dry grass tufts, no tracks, no ruts, no lines",
+      "seeds": [
+        307,
+        308,
+        309
+      ],
+      "keep": [
+        308,
+        309
+      ]
+    },
+    "gravel": {
+      "subject": "Loose grey and tan gravel of small stones, each stone a few inches across",
+      "seeds": [
+        310,
+        311
+      ],
+      "keep": [
+        310
+      ]
+    },
+    "scrub": {
+      "subject": "Low round green bushes, about a dozen across the picture, scattered over dry yellow grass",
+      "seeds": [
+        312,
+        313
+      ],
+      "keep": [
+        312
+      ]
+    },
+    "dug_earth": {
+      "subject": "Freshly turned dark brown earth, loose clods and low heaps of soil with spade marks, small stones and pale roots in it, the same everywhere, no holes, no plants",
+      "seeds": [
+        314,
+        315,
+        316,
+        317
+      ],
+      "keep": [
+        315
+      ]
+    }
+  },
+  "walls": {
+    "stake_fence": {
+      "subject": "The tops of a row of sharpened wooden stakes, pale grey weathered pointed logs packed side by side running left to right, lashed with brown rope, the same everywhere",
+      "seeds": [
+        318,
+        319,
+        320,
+        321
+      ],
+      "keep": [
+        318
+      ]
+    },
+    "dry_stone_wall": {
+      "subject": "The top of a low dry-stone wall of flat grey and brown field stones stacked without mortar, about twelve stones across the picture, lichen spots, small dark gaps between the stones, the same everywhere",
+      "seeds": [
+        322,
+        323,
+        324,
+        325
+      ],
+      "keep": [
+        324
+      ]
+    }
+  }
+}

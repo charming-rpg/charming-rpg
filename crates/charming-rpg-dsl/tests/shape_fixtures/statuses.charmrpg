@@ -1,0 +1,87 @@
+# Each field of statuses and their rules with options, for the test which
+# holds each option to the loader as the blocks write it
+
+entity_type "creature" {}
+roll_tag "attack" {
+  label = "Attack"
+}
+roll_flag "advantage" {
+  label = "Advantage"
+}
+
+# Shape `status`'s `repeat`, `status.ends_on` and `status.roll_modifier`
+status "vexed" {
+  applies_to = creature
+  label      = "Vexed"
+  repeat     = "restart"
+
+  ends_on {
+    turn_end = source
+  }
+  ends_on {
+    turn_start = target
+  }
+  ends_on {
+    event = engine.turn_started
+    of    = target
+  }
+  roll_modifier {
+    holder   = "rolled_against"
+    rolls    = [attack]
+    rolls_by = source
+    flag     = advantage
+  }
+}
+
+# Shape `roll_modifier`'s `round`, with `scale` and `at_least`
+roll_modifier "halving" {
+  applies_to = creature
+  rolls      = [attack]
+  scale      = 0.5
+  round      = "down"
+  at_least   = 0
+}
+
+# Shape `status.roll_modifier`'s `round`, with `scale` and `at_least`
+status "drained" {
+  applies_to = creature
+  label      = "Drained"
+
+  roll_modifier {
+    rolls    = [attack]
+    scale    = 0.5
+    round    = "nearest"
+    at_least = 1
+  }
+}
+
+# Shape `roll_modifier`'s `holder`
+roll_modifier "watchful" {
+  applies_to = creature
+  holder     = "rolled_against"
+  rolls      = [attack]
+  flag       = advantage
+}
+
+# Shape `stacking`'s `combine`
+stacking "cover" {
+  combine = "highest"
+}
+
+# Shape `sustain`'s `when_full`
+sustain "focus" {
+  applies_to = creature
+  label      = "Focus"
+  limit      = 2
+  when_full  = "choose"
+}
+
+# Shape `status.final`
+status "frozen" {
+  applies_to = creature
+  label      = "Frozen"
+
+  final {
+    SPEED = 0
+  }
+}

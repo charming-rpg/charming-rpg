@@ -1,0 +1,37 @@
+# Three heroes taking turns handed on, for testing the page
+scenario "tryout_turns" {
+  name               = "Tryout Turns"
+  version            = "0.1.0"
+  system             = tryout
+  min_system_version = "0.1.0"
+  players            = [ash, bea, cal]
+  gm                 = "manual"
+}
+
+entity "yard" {
+  type = place
+  name = "Yard"
+}
+
+# Ash and Bea say what each is like to play, as a scenario's own characters
+# do on their cards for a player choosing who to play; Cal says nothing (see
+# Choosing who to play in PAGE.md)
+entity "ash" {
+  type        = hero
+  name        = "Ash"
+  description = "A quiet *scout*, first to see trouble."
+  location    = yard
+}
+
+entity "bea" {
+  type        = hero
+  name        = "Bea"
+  description = "Loud and brave, and last to leave a fight."
+  location    = yard
+}
+
+entity "cal" {
+  type     = hero
+  name     = "Cal"
+  location = yard
+}

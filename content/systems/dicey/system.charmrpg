@@ -1,0 +1,15 @@
+# Dicey: a small game for testing character creation. Its rules are its own.
+#
+# A Test asks whether something works: 1d20 + bonus, equal to or over a
+# difficulty. A Pool asks how well: a handful of d6, each 4 or more a hit.
+#
+# Attributes are rated from 1 to 6, and are also how many dice they give to a
+# Pool. Skills are ranked from 0 to 3.
+#
+# Characters are made by the choice process in creation.charmrpg (see Creation in docs/engine/characters.md).
+system "dicey" {
+  name        = "Dicey"
+  version     = "0.1.0"
+  kind        = "example"
+  description = "A small example game: adventurers who test their attributes with a d20, or roll pools of d6 to see how well they do."
+}

@@ -1,0 +1,71 @@
+# Duel Square: the duel in a pit on a square map, for the page's tests
+
+scenario "duel_square" {
+  name               = "Duel Square"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "pit" {
+  type        = place
+  name        = "Square Pit"
+  description = "Sand, and a low wall."
+  grid        = "square"
+  columns     = 12
+  rows        = 8
+  scale       = 5
+
+  wall {
+    points = [point(6, 0), point(6, 3)]
+  }
+  wall {
+    points = [point(6, 5), point(6, 8)]
+  }
+}
+
+entity "gate" {
+  type     = gate
+  name     = "Gate"
+  location = pit
+  at       = [point(6, 3), point(6, 5)]
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = pit
+  at       = point(1, 1)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = pit
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = pit
+}
+
+entity "barrel" {
+  type     = prop
+  name     = "Barrel"
+  location = pit
+}
+
+entity "crate" {
+  type = prop
+  name = "Spare Crate"
+}
+
+entity "hole" {
+  type     = trap
+  name     = "Hidden Pit"
+  location = pit
+  at       = point(4, 4)
+}

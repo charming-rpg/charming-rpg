@@ -1,0 +1,31 @@
+id,FACTION,PROGRESS,GOAL
+cat_lord_1,cat_lord,3,Raise bribes from settlement
+cat_lord_2,cat_lord,3,Kidnap mouse servants
+cat_lord_3,cat_lord,5,Subjugate a settlement
+noblemouse_1,noblemouse,2,Raise tax revenue
+noblemouse_2,noblemouse,3,Acquire new land rights
+noblemouse_3,noblemouse,5,Establish new settlement
+tunnellers_guild_1,tunnellers_guild,2,Intimidate tax collector
+tunnellers_guild_2,tunnellers_guild,3,Destroy noblemouse’s manor
+tunnellers_guild_3,tunnellers_guild,5,Establish free settlement
+rat_bandits_1,rat_bandits,2,Dominate a trade route
+rat_bandits_2,rat_bandits,3,Establish protection racket
+rat_bandits_3,rat_bandits,4,Capture a fortress
+faerie_queen_1,faerie_queen,2,Kidnap mice
+faerie_queen_2,faerie_queen,3,Trick mice out of legal standing
+faerie_queen_3,faerie_queen,5,Lead settlement into Fae lands
+owl_sorcerer_1,owl_sorcerer,3,Take scrying tower from crows
+owl_sorcerer_2,owl_sorcerer,4,Locate leyline vortex
+owl_sorcerer_3,owl_sorcerer,5,Harness the vortex’s power
+clutch_of_snakes_1,clutch_of_snakes,3,Assassinate a settlement elder
+clutch_of_snakes_2,clutch_of_snakes,4,Assassinate a noblemouse
+clutch_of_snakes_3,clutch_of_snakes,5,Assassinate the queen
+cultists_1,cultists,3,Recruit vulnerable mice
+cultists_2,cultists,3,Steal powerful artifact
+cultists_3,cultists,5,Summon ancient god
+frog_prince_1,frog_prince,3,Hold joust to choose a champion
+frog_prince_2,frog_prince,3,Kidnap mouse historian
+frog_prince_3,frog_prince,6,Find the Mug of Truth
+coven_of_crows_1,coven_of_crows,2,Kidnap a mouse farmer
+coven_of_crows_2,coven_of_crows,4,Capture a weather spirit
+coven_of_crows_3,coven_of_crows,5,Create weather machine

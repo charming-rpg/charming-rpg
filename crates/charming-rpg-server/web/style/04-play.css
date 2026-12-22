@@ -1,0 +1,838 @@
+/* The play screen */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* Next session, a link to the group's calendar, then Voice and Table chat,
+   links to the world's channels in Discord. Each one line, never squeezed
+   onto two, which would make the GM's one-row header taller (see The GM's
+   header in PAGE.md) */
+.bar-link {
+  flex: none;
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.bar-link:hover {
+  border-color: var(--accent);
+}
+
+/* The X-card and Pause, heard by the GM with no name, which cannot be
+ * missed (see Safety tools in docs/page/playing.md). */
+.safety-signal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--error);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--error) 12%, var(--panel));
+}
+
+.safety-glance {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+button.x-card {
+  border-color: var(--error);
+  font-weight: 600;
+}
+
+.safety-notes li.meets {
+  color: var(--error);
+}
+
+.safety-add input[type="text"] {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.discord-channel input[type="url"] {
+  flex: 1;
+  min-width: 16rem;
+}
+
+/* The stream at a glance: a steady dot while live, a ring while dropped */
+.stream-mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--stream-live, #2e7d4f);
+  background: var(--stream-live, #2e7d4f);
+}
+
+.stream-mark.stream-offline {
+  border-color: var(--stream-off, #b3261e);
+  background: transparent;
+  animation: stream-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stream-mark {
+    --stream-live: #5fcf8b;
+    --stream-off: #ff8a80;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-mark.stream-offline {
+    animation: none;
+  }
+}
+
+@keyframes stream-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.bar .where {
+  flex: 1;
+  min-width: 12rem;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+/* A player's is two lines, whatever they say, whoever is up and however long
+   their name, so the header is as tall and the map where it was (see Drawing
+   the map in docs/page/maps.md), and "turn: Ovin Sallow" is not cut to "tur…" */
+.bar-player .where {
+  display: -webkit-box;
+  min-height: 2.6em;
+  overflow: hidden;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.waits {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--waiting);
+  color: var(--waiting-ink);
+  font-weight: 600;
+}
+
+/* The card of what waits and what was said is small first (see What waits and
+   what was said in docs/page/maps.md): a line of words is two lines at most,
+   with its buttons beside it, and what was said has Dismiss at its end; More
+   opens the rest, and is there only where some words are cut. */
+.notices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* Rows keep their height where the card is shorter than they are: it scrolls */
+  grid-auto-rows: max-content;
+}
+
+.notices > * {
+  grid-column: 1 / -1;
+}
+
+.notices > .said {
+  grid-column: 1;
+}
+
+.notices > /* Where a rule of the game failed, for the author who mends it, under the sentence a GM reads */
+.said .for-author {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.said-away {
+  grid-column: 2;
+  align-self: center;
+}
+
+.notices > .notices-more {
+  justify-self: end;
+  min-height: 1.5rem;
+  margin: 0 0.6rem 0.25rem;
+  padding: 0.05rem 0.5rem;
+  font-size: 0.85em;
+}
+
+.notices:not(.clamped) > .notices-more {
+  display: none;
+}
+
+.notices .waits {
+  gap: 0.25rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.notices .waits .buttons {
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+}
+
+.notices .waits .buttons > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notices .waits .buttons > button {
+  flex: 0 0 auto;
+  min-height: 1.75rem;
+  padding: 0 0.6rem;
+}
+
+.notices:not(.open) .waits .buttons > span:not(.whole),
+.notices:not(.open) > .said {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The GM's reminders are in the card too, in every window of theirs, each
+   with its buttons beside it; one which has just come is ringed for a few
+   seconds. A note is never cut: it is the instruction ("...play the parley,
+   or start...") the GM reads it for, so the card grows, and scrolls over a
+   map if it is too tall (batch 64; batch 51 had cut it to two lines) */
+.notices .map-reminders {
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-top: 2px solid var(--accent);
+  border-radius: 0;
+  background: var(--paper);
+}
+
+.notices .map-reminders h3 {
+  margin: 0 0 0.15rem;
+  font-size: 0.95rem;
+}
+
+.notices .map-reminder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.4rem;
+  align-items: center;
+}
+
+.notices .map-reminder > .buttons {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-content: flex-end;
+  max-width: 12rem;
+  gap: 0.25rem;
+}
+
+.notices .map-reminder > .buttons button {
+  min-height: 1.75rem;
+  padding: 0 0.6rem;
+}
+
+.notices .map-reminder p {
+  grid-column: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notices .map-reminder + .map-reminder {
+  margin-top: 0.3rem;
+}
+
+/* The ring is on the card itself, which has the opaque ground: on the box
+   round it, it was drawn under the card and was a line of 1px. It is a thick
+   rust ring which breathes, for four seconds (see `noteNewReminders` in
+   play.js, which puts it away then) */
+.notice-reminders.fresh .map-reminders {
+  animation: reminder-fresh 0.8s ease-in-out 5;
+}
+
+@keyframes reminder-fresh {
+  0%, 100% { box-shadow: inset 0 0 0 3px var(--accent); }
+  50% { box-shadow: inset 0 0 0 8px var(--accent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-reminders.fresh .map-reminders {
+    animation: none;
+    box-shadow: inset 0 0 0 6px var(--accent);
+  }
+}
+
+.notices > .said {
+  padding: 0.25rem 0.6rem;
+}
+
+.notices > .said-away {
+  padding: 0 0.6rem 0 0;
+}
+
+.your-turn {
+  font-size: 1.15em;
+  letter-spacing: 0.02em;
+}
+
+/* The turn order says the player's turn in the place of its heading, as
+   tall as it, and is one line whatever the names, so the actions under it
+   stay where they were as a turn comes (see Turns for players in docs/page/playing.md) */
+.turn-order.theirs {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.turn-order .your-turn {
+  font-size: inherit;
+  letter-spacing: normal;
+}
+
+/* Two lines, whatever the names, so who is next is not the part cut (it was
+   one line cut at "Up: Brannoc (you), on d..."), and as tall folded as the
+   card is on and off the player's turn */
+.turn-order-fold > summary {
+  overflow: hidden;
+  line-height: 1.3;
+  height: 2.6em;
+  white-space: normal;
+}
+
+.turn-order-fold[open] > summary {
+  height: auto;
+}
+
+/* The player's own, by the line their sheet draws, e.g. their hit points */
+.own-lines {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.4rem 0 0;
+}
+
+.own-line {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+}
+
+.own-name {
+  font-weight: 600;
+}
+
+.own-line .sheet-form.form-line {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+}
+
+.own-line .sheet-form.form-line .sheet-track {
+  flex: none;
+  flex-wrap: nowrap;
+  min-width: auto;
+}
+
+.own-line .sheet-form.form-line .sheet-track > .sheet-label {
+  display: inline;
+}
+
+.own-line .sheet-form.form-line .sheet-meter {
+  flex: none;
+  width: 3rem;
+  min-width: 0;
+}
+
+/* Outside a fight the player's own line is a card of its own, in the turn
+   order's place (see Their own line in Turns for players in docs/page/playing.md) */
+.own-strip .own-lines {
+  margin: 0;
+}
+
+/* The turn order, or the player's own line where there is none, is held at
+   the top of the side panel as it scrolls, so the turn and their hit points
+   are never off its top, as a fight begins or as the actions are read down
+   (a fold opened over many slots scrolls within it) */
+.map-side > .play-panel[data-panel="turns"] {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-bottom: 0.4rem;
+  background: var(--paper);
+  /* Over the gap under it, so what is read down does not show in it */
+  box-shadow: 0 1rem 0 0 var(--paper);
+}
+
+/* The turn order is as wide as its column, its one line cut short */
+.turn-order {
+  min-width: 0;
+}
+
+.turn-order .order {
+  /* The list opened scrolls within itself, not the whole strip, which
+     with the column's own gave two scroll bars one above the other */
+  max-height: 30dvh;
+  overflow-y: auto;
+  padding-left: 0;
+  list-style: none;
+  margin: 0;
+}
+
+/* On their own turn the opened list is short, so the box leaves the actions
+   room below it at 1366 by 768 (it filled the column to 60px) */
+.turn-order.theirs .order {
+  max-height: 14dvh;
+}
+
+.turn-order .order li {
+  display: block;
+  padding: 0.2rem 0.4rem;
+  border-left: 3px solid transparent;
+}
+
+.turn-order .order li.now {
+  border-left-color: var(--accent);
+  background: var(--paper);
+  font-weight: 700;
+}
+
+/* A player's End turn, Delay and Ready, beside whose turn it is: one row,
+   End turn's room kept off their turn, so the card is as tall either way */
+.turn-order .turn-buttons {
+  flex-wrap: nowrap;
+  margin: 0.4rem 0 0;
+}
+
+.turn-order .turn-buttons > button {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-order .turn-room {
+  visibility: hidden;
+}
+
+.waits:empty, .said:empty {
+  display: none;
+}
+
+/* What waits and what was said is held over the page, at the foot of the
+   screen, and takes no space above the map, so a message coming or going
+   never moves the map under the pointer (see Drawing the map in docs/page/maps.md).
+   On a narrow screen it is a bar across the foot, below. */
+@media (min-width: 40.01rem) {
+  .notices:has(> :not(:empty):not(.notices-more)) {
+    position: fixed;
+    right: calc(0.5rem + var(--page-bar, 0px));
+    /* Above To hand, held at the foot of the GM's screen (see play.js) */
+    bottom: calc(var(--to-hand-height, 0px) + 0.5rem);
+    z-index: 30;
+    width: min(34rem, calc(100vw - 1rem));
+    max-height: 40vh;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    background: var(--paper);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  }
+
+  /* Over the map it takes no click but its buttons', so one aimed at a token
+     under it reaches the token (see keepNoticesOffTokens in play.js) */
+  .notices.on-map {
+    pointer-events: none;
+  }
+
+  .notices.on-map :is(button, a, input, select, summary) {
+    pointer-events: auto;
+  }
+
+  /* Opened, or too tall for its greatest height, it scrolls inside it, so it takes the wheel */
+  .notices.on-map.open,
+  .notices.on-map.scrolls {
+    pointer-events: auto;
+    overscroll-behavior: contain;
+  }
+
+  .notices:not(:has(> :not(:empty):not(.notices-more))) {
+    display: none;
+  }
+}
+
+/* The ending's read-aloud in the card is its first lines, so it covers little
+   of the map, and the whole is in a dialog (see Ending the scenario on the page in PAGE.md) */
+.waits .read-short .read-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.said {
+  padding: 0.35rem 1rem;
+  color: var(--info);
+}
+
+.said.error {
+  color: var(--error);
+}
+
+.said-away {
+  padding: 0 1rem 0.35rem;
+}
+
+.said-away button {
+  min-height: 1.5rem;
+  padding: 0.05rem 0.5rem;
+  font-size: 0.85em;
+}
+
+/* What Import refuses, or what it took unchecked, in the error's colour */
+.import-shown .error {
+  color: var(--error);
+}
+
+.roll-for {
+  font-weight: 600;
+}
+
+/* On a narrow screen the action list is long, and a prompt, a result or an
+   error at the top of the page is out of sight of the action just tapped. So
+   what waits and what was said is a bar held at the foot of the screen, which
+   leaves the page's layout as it is, so nothing moves under a thumb. */
+@media (max-width: 40rem) {
+  .notices {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    min-height: 0 !important;
+    /* With the dock under it, a third of the screen at most (see A phone in
+       docs/page/playing.md) */
+    max-height: max(4.5rem, calc(100dvh / 3 - var(--dock, 0px)));
+    overflow-y: auto;
+    background: var(--paper);
+    border-top: 2px solid var(--accent);
+    box-shadow: 0 -0.25rem 0.75rem rgba(0, 0, 0, 0.2);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .notices:not(:has(> :not(:empty):not(.notices-more))) {
+    display: none;
+  }
+
+  /* Room under the page for the bar to cover nothing for good */
+  #app:has(.notices > :not(:empty):not(.notices-more)) {
+    padding-bottom: 34dvh;
+  }
+}
+
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.scene {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.view-panel {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.view-panel p {
+  margin: 0.25rem 0;
+}
+
+.list-label {
+  color: var(--info);
+}
+
+.derived {
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+.errors {
+  color: var(--error);
+}
+
+/* Explain (see Explain in docs/engine/explain.md): a value is a button, and its explanation opens
+ * below it. */
+/* Inline, as the value it explains is, whatever `.why` says of a line of
+   why: "5 of 5" stays on one line in a narrow column. */
+button.why {
+  display: inline-block;
+  padding: 0 0.3rem;
+  border-style: dashed;
+  font: inherit;
+}
+
+button.why[aria-expanded="true"] {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+/* An explanation is a popover over the page, placed by its asker (see
+ * Explain in PAGE.md), so what is around it never moves. */
+.why-box {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 1rem));
+  max-height: calc(100vh - 1rem);
+  overflow: auto;
+  border: 1px solid var(--line, #888);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.why-box:empty {
+  display: none;
+}
+
+.why-box > p {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+}
+
+.why-region {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--paper);
+}
+
+.why-region ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+.why-region .not-counted {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+.why-region .gm-note, .why-region .why-formula {
+  color: var(--quiet);
+  font-size: 0.85rem;
+}
+
+.why-region .why-formula code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+button.why-read {
+  padding: 0 0.3rem;
+  font: inherit;
+}
+
+/* What the page says, read out from one place which is never drawn again,
+   and not shown, as the line in the page shows it. */
+.announced {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Charming was upgraded under this page: it says so, above everything, and
+   offers the reload (see Versions in docs/page/module.md). */
+.stale {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: var(--waiting);
+  color: var(--waiting-ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.log {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.actions {
+  align-self: start;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.actions button {
+  width: 100%;
+  text-align: left;
+}
+
+/* Asking the GM for a roll of the player's own choosing, below the actions */
+.actions .ask-the-gm {
+  border-style: dashed;
+}
+
+.why {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* A few words beside an option, as a game notes it, e.g. a target which is
+   no foe (see Several inputs in docs/dsl/actions.md) */
+.option-note {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  color: var(--quiet);
+  font-size: 0.8rem;
+  font-style: normal;
+  vertical-align: 0.05rem;
+}
+
+.advance {
+  width: 6rem;
+}
+
+.advance-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* A face of a player's own dice, as they rolled it (see Asks in docs/dsl/asks.md) */
+.faces .face {
+  width: 4rem;
+}
+
+/* A player's actions grouped by what they cost in a turn, one entry for
+   each action, its options chosen after (see actionlist.js) */
+.actions .cost-group {
+  display: grid;
+  gap: 0.35rem;
+}
+.actions .cost-group > h4 {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+.actions details.cost-group > summary,
+.actions details.cannot-act > summary,
+.actions .choose-group > summary {
+  cursor: pointer;
+}
+.actions details.cost-group > summary {
+  color: var(--quiet);
+  font-style: italic;
+}
+.actions details.cost-group[open],
+.actions details.cannot-act[open] {
+  display: grid;
+  gap: 0.35rem;
+}
+.actions .choose-group > summary {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  list-style: none;
+}
+/* A list of options, and the one button it is as it is spent, are as tall,
+   so the actions below it stay where they were as it is taken (see
+   `groupedActions` in actionlist.js) */
+.actions .cost-group > button,
+.actions .choose-group > summary {
+  box-sizing: border-box;
+  min-height: 2.6rem;
+}
+.actions .choose-group > summary::-webkit-details-marker {
+  display: none;
+}
+.actions .choose-group > summary::after {
+  content: " \25BE";
+}
+.actions .choose-group[open] > summary {
+  border-color: var(--accent);
+}
+.actions .choose-group-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0.25rem 0.75rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--accent);
+}
+
+/* The turn order folded to who is up and who is next, so a fight does not
+   push the actions off the screen */
+.turn-order-fold > summary {
+  cursor: pointer;
+}
+
+/* What cannot be done now, one line for each reason (see Playing in docs/page/playing.md) */
+.not-now {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.5rem 0;
+}
+
+.not-now h4 {
+  margin: 0;
+}
+
+.not-now p {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.not-now strong {
+  color: var(--ink);
+}

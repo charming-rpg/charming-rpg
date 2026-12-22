@@ -1,0 +1,2300 @@
+# A small game for testing the page, with what "Uugh!" does not use: turns,
+# secrets, and a GM's own panel. It is only ever put in a stack for testing
+# (see scripts/test-web.sh).
+system "duel" {
+  name        = "Duel"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "Two fighters, turns and secrets: a small game for testing the page."
+
+  time {
+    unit   = "round"
+    event  = round_passes
+    action = 1
+
+    larger "minute" { of = 10 }
+    larger "hour" { of = 60 }
+  }
+
+  turns {
+    mode  = "encounter"
+    from  = fighter
+    event = take_turn
+    # One dazed has no turn, so is skipped, and is not named next
+    acts = !self.DAZED
+    # One standing by is not ticked into a fight, though the GM may tick it
+    joins      = !self.BYSTANDING
+    difficulty = odds
+    # What a party stands in as, for the encounter builder
+    party {
+      definition = definition.sellsword
+      vary       = ["BULK"]
+    }
+    # What each monster is worth, and a party's budget, for the encounter
+    # builder
+    worth {
+      value  = "BOUNTY"
+      rating = "DREAD"
+      budget = purse
+      tiers  = ["Fair", "Hard"]
+    }
+    roll "initiative" {
+      dice = "1d20"
+    }
+  }
+
+  space {
+    unit      = "foot"
+    units     = "feet"
+    diagonals = [1, 2]
+    larger "mile" {
+      of = 5280
+    }
+    sense "sight" {
+      label = "Sight"
+      light = true
+    }
+    sense "dark" {
+      label = "Darkvision"
+    }
+    sense "heat" {
+      label = "Heat vision"
+    }
+  }
+}
+
+event "round_passes" {}
+
+# How a fight looks, for the page's test of difficulty (see Turns and Encounters in docs/engine/turns.md)
+function "odds" {
+  param "with" {}
+
+  value = "${count(param.with, !is_a(each, entity_type.monster))} against ${count(param.with, is_a(each, entity_type.monster))}"
+}
+
+# A party's budget: 20 for each of its BULK for a fair fight, 40 for a
+# hard one
+function "purse" {
+  param "party" {}
+
+  value = [sum([for e in param.party : e.BULK * 20]), sum([for e in param.party : e.BULK * 40])]
+}
+
+event "take_turn" {}
+
+# For the page's tests of triggers chosen, not written: a trap
+# a GM may send, with values the page asks for as a command's are
+event "trap_sprung" {
+  label = "A trap"
+
+  param "name" {
+    type  = string
+    label = "What it is"
+  }
+  param "harm" {
+    type    = number
+    label   = "Harm"
+    options = [1, 2, 3]
+    default = 1
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 15
+  }
+  param "hidden" {
+    type    = bool
+    label   = "Hidden"
+    default = false
+  }
+}
+
+entity_type "place" {
+  is_map = true
+}
+
+entity_type "fighter" {
+  # For the page's test of who cannot act (see Who cannot act in docs/dsl/entity-types.md)
+  acts = !self.DAZED
+
+  attribute "DAZED" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "BULK" {
+    type    = number
+    default = 1
+    hidden  = true
+  }
+  # How far above the ground it is, for the page's tests of a token's height
+  attribute "HEIGHT" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "DARKVISION" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "HEAT_VISION" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "TORCH" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  attribute "TRIPS" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Flourishes after a swing (see the reaction)
+  attribute "FLOURISHES" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Whether it stands by, and is not ticked into a fight (see `joins` in
+  # Turns in docs/dsl/turns.md)
+  attribute "BYSTANDING" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Whether it has housekeeping to do, for the page's test of what a fight
+  # folds out of its list (see `housekeeping` in DSL.md)
+  attribute "TIDYING" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Presses a missed swing with a Feint (see the rule)
+  attribute "PRESSES" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  token {
+    size   = self.BULK
+    height = self.HEIGHT
+    down   = self.LIF <= 0
+    bar "life" {
+      value   = self.LIF
+      max     = 5
+      visible = viewer == self
+    }
+    light {
+      level  = 2
+      radius = self.TORCH
+    }
+    sees "sight" {
+    }
+    sees "dark" {
+      range = self.DARKVISION
+      when  = self.DARKVISION > 0
+    }
+    sees "heat" {
+      when = self.HEAT_VISION
+    }
+    appears "heat" {
+      color = "#ff5a1f"
+    }
+  }
+  attribute "LIF" {
+    type    = number
+    default = 5
+    label   = "Life"
+    logged  = true
+  }
+  attribute "STRIDE" {
+    type    = number
+    default = 60
+    label   = "Stride"
+  }
+  # A budget each turn, for what is left of a turn (see Turns for players
+  # in docs/page/playing.md)
+  attribute "FEINTS" {
+    type    = number
+    default = 1
+    label   = "Feints"
+    refill {
+      on = engine.turn_started
+    }
+  }
+  # Lunges, which cost a Feint, for the page's test of actions grouped by what
+  # they cost in a turn (see Playing in docs/page/playing.md)
+  attribute "LUNGES" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Shouts, which a target is chosen from three for, and a how asked in a
+  # box after, for the page's test of the focus after an action asked in a
+  # box (see After an action in Playing in docs/page/playing.md)
+  attribute "SHOUTS" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Sprint, a walk which spends Feints, for the page's test of Move listed
+  # under its budget's heading
+  attribute "SPRINTS" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # Drills, three more actions costing two Feints, for the page's test of what
+  # cannot be done now said in one line (see Playing in docs/page/playing.md)
+  attribute "DRILLS" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  attribute "PLAN" {
+    type    = string
+    default = "Keep the sword hidden"
+    label   = "Secret plan"
+    visible = false
+  }
+  attribute "DIARY" {
+    type    = string
+    default = "Dear diary"
+    label   = "Diary"
+    visible = viewer == self
+  }
+  # For the page's tests of Explain (see Explain in docs/engine/explain.md): a value worked out from
+  # one the player sees and one only the GM sees
+  attribute "OMEN" {
+    type    = number
+    default = 1
+    label   = "Omen"
+    visible = false
+  }
+  derived "DEFENCE" {
+    label = "Defence"
+    value = 10 + floor(self.STRIDE / 30) + self.OMEN
+  }
+  # A sum the player sees all of, told a term to a line (see A sum in
+  # docs/engine/explain.md)
+  derived "REACH" {
+    label = "Reach"
+    value = floor(self.STRIDE / 30) + 1
+  }
+  # A value which reads one thing only, as the page says it in words: "Stride
+  # from Red", not "60, from: 60 Red's Stride", which goes round in a circle
+  derived "PACE" {
+    label = "Pace"
+    value = self.STRIDE
+  }
+  # For the page's test of levels (see Advancement in docs/engine/characters.md): a fighter's level, its
+  # schools, and the fame which makes a level due
+  attribute "LEVEL" {
+    type    = number
+    default = 1
+    hidden  = true
+  }
+  attribute "FAME" {
+    type    = number
+    default = 0
+    hidden  = true
+  }
+  # What a hero was made by, not what it carries: the GM's Give an item
+  # lists schools after the charms, still given
+  container "schools" {
+    holds  = school
+    grants = true
+    record = true
+  }
+  # For the page's tests of what an item gives (see What a definition gives
+  # in docs/dsl/abilities.md)
+  slot "charm" {
+    holds = charm
+  }
+}
+
+# A charm, worn in its slot, which gives while it is bound
+entity_type "charm" {
+  attribute "BOUND" {
+    type    = bool
+    default = false
+    label   = "Bound"
+  }
+  # What New charm... asks beside its name, from what the game declares
+  attribute "WORTH" {
+    type    = number
+    default = 0
+    label   = "Worth (gp)"
+    help    = "What it would sell for, in gold pieces"
+  }
+  attribute "WEIGHT" {
+    type    = number
+    default = 0
+    label   = "Weight"
+  }
+}
+
+# The conditions the workshop offers on what an item gives
+function "while_bound" {
+  label = "While bound"
+  param "item" {}
+
+  value = param.item.BOUND
+}
+
+function "from_fame" {
+  label = "From the bearer's fame"
+  param "item" {}
+  param "bearer" {}
+  param "fame" {
+    type  = number
+    label = "Fame"
+  }
+
+  value = param.bearer.FAME >= param.fame
+}
+
+# Fleet of foot, which a charm gives, for the page's test of Explain on a
+# read with a status's part on it
+status "fleet" {
+  applies_to = fighter
+  label      = "Fleet"
+
+  bonus {
+    STRIDE = 30
+  }
+}
+
+definition "lucky_charm" {
+  type        = charm
+  name        = "Lucky charm"
+  description = "A knot of red thread."
+
+  grant "guard" {
+    status = guarded
+    label  = "While bound: +2 Defence"
+    when   = while_bound(self)
+  }
+  grant "fleet" {
+    status = fleet
+    label  = "While bound: +30 Stride"
+    when   = while_bound(self)
+  }
+  grant "feint" {
+    ability = feint
+    label   = "From fame 3, bound: a feint"
+    when    = while_bound(self) && from_fame(self, bearer, 3)
+    hidden  = true
+  }
+}
+
+entity_type "monster" {
+  extends            = fighter
+  attributes_visible = false
+  # For the page's tests of immunity (see Immunity in docs/dsl/statuses.md)
+  immune_to = [status.stone_skin]
+
+  attribute "SIZE" {
+    type    = string
+    default = "Huge"
+    label   = "Size"
+    visible = true
+  }
+  # How angry it is, held to 0 to 3, for the page's tests of a form's
+  # limits
+  attribute "FURY" {
+    type    = number
+    default = 0
+    label   = "Fury"
+    min     = 0
+    max     = 3
+  }
+  # Tricks it knows, for the page's tests of a form's list of
+  # definitions
+  attribute "TRICKS" {
+    type    = list(definition(trick))
+    default = []
+    label   = "Tricks"
+  }
+  # A list of numbers, for the page's test of editing a list as its items
+  attribute "SLOTS" {
+    type    = list(number)
+    default = [3, 2]
+    label   = "Spell slots"
+  }
+  # What it is worth, and how dreaded, for the encounter builder
+  attribute "BOUNTY" {
+    type    = number
+    default = 0
+    label   = "Bounty"
+  }
+  attribute "DREAD" {
+    type    = string
+    default = "Minor"
+    label   = "Dread"
+  }
+  # Which kind of monster it is, for the GM's screen to show a definition.
+  attribute "KIN" {
+    type    = definition(monster)
+    default = null
+  }
+}
+
+definition "troll" {
+  type   = monster
+  name   = "Troll"
+  BOUNTY = 50
+  DREAD  = "Grave"
+}
+
+definition "goblin" {
+  type   = monster
+  name   = "Goblin"
+  BOUNTY = 10
+  # Long text as a heredoc, which the Editor shows and keeps as text
+  description = <<-EOT
+    A small, quick thing, all teeth.
+    It runs when it is hurt.
+  EOT
+}
+
+definition "sellsword" {
+  type = fighter
+  name = "Sellsword"
+}
+
+entity_type "trap" {
+  visible = false
+}
+
+# A card of a fortune deck, seen only on its discard, for the page's tests
+# of a card the GM asks a player to draw (see The GM's own asks in
+# docs/engine/gm.md)
+entity_type "omen" {
+  visible = false
+}
+
+# Who keeps a fortune deck: a card drawn goes onto its discard, which
+# everyone sees (see Decks in docs/dsl/containers.md)
+entity_type "fortune_teller" {
+  container "deck" {
+    holds   = omen
+    label   = "Fortune deck"
+    ordered = true
+    discard = self.discard
+  }
+  container "discard" {
+    holds            = omen
+    ordered          = true
+    contents_visible = true
+  }
+}
+
+entity_type "gate" {
+  attribute "OPEN" {
+    type    = bool
+    default = false
+  }
+  # Barred, a gate does not open, until the GM lifts the bar
+  attribute "BARRED" {
+    type    = bool
+    default = false
+    label   = "Barred"
+  }
+  # What lifts the bar, props, any number: a value holding things
+  attribute "KEYS" {
+    type    = list(prop)
+    default = []
+    label   = "Its keys"
+  }
+  barrier {
+    stops  = self.OPEN ? [] : ["move", "senses"]
+    locked = self.BARRED
+  }
+}
+
+entity_type "prop" {
+  attribute "BULK" {
+    type    = number
+    default = 1
+    hidden  = true
+  }
+  token {
+    size    = self.BULK
+    scenery = true
+    color   = "#7d6b4f"
+  }
+}
+
+# Something the GM can put on a fighter, for the page's tests of statuses
+status "stone_skin" {
+  applies_to = fighter
+  label      = "Stone Skin"
+
+  stores {
+    LIF = 50
+  }
+}
+
+# A hound a fighter's seat commands, for the page's tests of commanded
+# entities (see Zones in docs/dsl/maps.md)
+entity_type "hound" {
+  extends      = fighter
+  commanded_by = self.MASTER
+
+  attribute "MASTER" {
+    type    = fighter
+    default = null
+    hidden  = true
+  }
+}
+
+# Housekeeping, for the page's test of what a fight folds out of its list: it
+# is offered while a fighter has some to do, and in a fight is under Other
+action "tidy_pack" {
+  label        = "Tidy pack"
+  actor        = fighter
+  when         = self.TIDYING
+  free         = true
+  takes        = 0
+  housekeeping = true
+  message      = "${self.name} tidies the pack."
+}
+
+action "bark" {
+  label   = "Bark"
+  actor   = hound
+  free    = true
+  takes   = 0
+  message = "${self.name} barks.${for_gm(" The GM hears a low growl too.")}"
+}
+
+# Wards around a fighter, for the page's tests of zones (see Zones in docs/dsl/maps.md): one
+# everyone is shown, and one for the GM alone
+status "warded" {
+  applies_to = fighter
+  label      = "Warded"
+
+  zone {
+    label = "Ward"
+    color = "#3a7bd5"
+    area  = circle(self, 5)
+    who   = false
+  }
+}
+
+status "hexed" {
+  applies_to = fighter
+  label      = "Hexed"
+
+  zone {
+    label   = "Hex"
+    area    = circle(self, 5)
+    who     = false
+    visible = false
+  }
+}
+
+# A stance a fighter keeps up, one at a time, for the page's tests of
+# statuses and sustaining
+sustain "focus" {
+  applies_to = fighter
+  label      = "Focus"
+  limit      = 1
+}
+
+# A condition, which the GM's list of statuses to start keeps to hand
+status "guarded" {
+  applies_to  = fighter
+  label       = "Guarded"
+  description = "Watching for the next blow."
+  condition   = true
+
+  bonus {
+    DEFENCE = 2
+  }
+}
+
+action "guard" {
+  label = "Guard"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = !has_status(self, status.guarded)
+
+  effect "status" {
+    status  = guarded
+    target  = self
+    sustain = focus
+  }
+}
+
+action "jab" {
+  label   = "Jab"
+  actor   = fighter
+  message = "${self.name} jab!"
+
+  # What Heavy changes (see Action modifiers in docs/dsl/actions.md)
+  settings {
+    harm = 1
+  }
+
+  effect "change" {
+    attribute = self.LIF
+    by        = -setting.harm
+  }
+}
+
+# Changes a jab as it is chosen, for the page's tests of action modifiers
+action_modifier "heavy" {
+  label   = "Heavy"
+  actor   = fighter
+  group   = "Stance"
+  fits    = setting.harm != null
+  message = " Heavy!"
+
+  settings {
+    harm = setting.harm + 1
+  }
+}
+
+# For the page's tests of commands (see The GM in docs/engine/gm.md): the GM wounds those
+# selected, through the game's own message
+command "wound" {
+  label = "Wound"
+  for   = fighter
+
+  param "amount" {
+    type    = number
+    label   = "How much"
+    options = [1, 2, 3]
+    default = 1
+  }
+
+  message = "${self.name} is wounded."
+
+  effect "change" {
+    attribute = self.LIF
+    by        = -param.amount
+  }
+}
+
+# The GM asks for a roll (see Asks in docs/dsl/asks.md): the GM says against what and how
+# hard, and each fighter's player chooses how, and rolls
+ask "nerve" {
+  label    = "Nerve"
+  for      = fighter
+  question = "Hold your nerve against ${param.what}"
+
+  param "what" {
+    type    = string
+    label   = "Against what"
+    default = "the dark"
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 10
+  }
+
+  input "how" {
+    label   = "How?"
+    options = ["Grit", "Wits"]
+  }
+
+  roll "nerve" {
+    dice     = "1d20"
+    succeeds = this.total >= param.dc
+  }
+
+  message = "${self.name} holds their nerve with ${input.how}: ${roll.nerve.total}, ${roll.nerve.succeeded ? "held" : "shaken"}."
+
+  result {
+    held = roll.nerve.succeeded
+  }
+
+  # Once everyone asked has answered
+  together {
+    message = "Nerve held by ${count(answers, each.held)} of ${length(answers)}."
+  }
+}
+
+# A roll with the edge the GM gives it and a DC the GM tells or keeps back:
+# the player is told what it is for and what it must beat (see Asks in
+# DSL.md)
+ask "dare" {
+  label    = "Dare"
+  for      = fighter
+  question = "Take the dare${param.edge == "Normal" ? "" : " with ${param.edge}"}, ${param.tell ? "DC ${param.dc}" : "the GM keeps the DC to themselves"}"
+
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 12
+  }
+  param "edge" {
+    type    = string
+    label   = "Roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+  param "tell" {
+    type    = bool
+    label   = "Tell the player the DC"
+    default = true
+  }
+  # Options said in words while the value stays the key (option_label)
+  param "prize" {
+    type         = string
+    label        = "The prize"
+    options      = ["prize_small", "prize_big"]
+    option_label = each == "prize_big" ? "A big prize" : "A small prize"
+    default      = "prize_small"
+  }
+
+  roll "dare" {
+    dice     = param.edge == "Advantage" ? "2d20kh1" : (param.edge == "Disadvantage" ? "2d20kl1" : "1d20")
+    succeeds = this.total >= param.dc
+  }
+
+  message = "${self.name} takes the dare${param.prize == "prize_big" ? " for a big prize" : ""}: ${roll.dare.total}, ${roll.dare.succeeded ? "done" : "failed"}."
+
+  result {
+    done = roll.dare.succeeded
+  }
+
+  together {
+    message = "The dare is done by ${count(answers, each.done)} of ${length(answers)}."
+  }
+}
+
+# One Check, as a fifth edition game's is (see Asks in docs/dsl/asks.md): an ability, which is the
+# skill's own unless the GM chooses one, then a skill or none, so the GM may
+# ask for an ability alone, such as Might to hold a door shut. A player may
+# ask the GM for one, choosing the ability and skill, and the DC stays the GM's
+ask "check" {
+  label           = "Check"
+  for             = fighter
+  players_may_ask = ["ability", "skill"]
+  question        = "${param.skill == "none" ? param.ability : (param.ability == "As the skill" ? param.skill : "${param.ability} (${param.skill})")} check, DC ${param.dc}"
+
+  param "ability" {
+    type    = string
+    label   = "Ability"
+    options = ["As the skill", "Might", "Wits", "Grit"]
+    default = "As the skill"
+  }
+  param "skill" {
+    type    = string
+    label   = "Skill"
+    options = ["none", "Climbing", "Hiding"]
+    default = "none"
+  }
+  param "dc" {
+    type    = number
+    label   = "DC"
+    default = 10
+  }
+
+  require {
+    condition = param.ability != "As the skill" || param.skill != "none"
+    reason    = "Choose an ability or a skill for the check."
+  }
+
+  roll "check" {
+    dice     = "1d20"
+    succeeds = this.total >= param.dc
+  }
+
+  message = "${self.name} makes the check: ${roll.check.total}, ${roll.check.succeeded ? "a success" : "a failure"}."
+}
+
+# A roll the GM makes secretly by default: the player is not asked, and
+# reads nothing of it
+ask "notice" {
+  label    = "Notice"
+  for      = fighter
+  question = "What do you notice?"
+  secret   = true
+
+  roll "notice" {
+    dice = "1d20"
+  }
+
+  message = "${self.name} notices on a ${roll.notice.total}."
+}
+
+# How a swing comes out (see Outcomes in docs/dsl/rolls.md): 10 or more hits, 18 or more is a
+# crushing blow, and a 1 or 2 on the die is loud, at any grade
+outcome "swing" {
+  grade "miss" {
+    label = "Miss"
+  }
+  grade "hit" {
+    label = "Hit"
+  }
+  grade "crushing" {
+    label = "Crushing blow"
+  }
+  extra "loud" {
+    label = "Loud"
+  }
+
+  default       = miss
+  succeeds_from = hit
+}
+
+action "swing" {
+  label = "Swing"
+  actor = fighter
+  free  = true
+  takes = 0
+
+  roll "swing" {
+    dice    = "1d20"
+    tags    = [showy]
+    outcome = swing
+    margin  = this.total - 10
+    grades {
+      hit      = this.margin >= 0
+      crushing = this.margin >= 8
+    }
+    extras {
+      loud = this.natural <= 2
+    }
+  }
+
+  message = "${self.name} swings: ${roll.swing.total}, ${roll.swing.grade}, by ${roll.swing.margin}."
+}
+
+# Dice with symbols, and a d6 which explodes (see Dice in docs/dsl/dice.md)
+symbol "success" {}
+symbol "failure" {}
+symbol "advantage" {}
+symbol "threat" {}
+
+die "nerve" {
+  label = "Nerve"
+  faces = [[], [success], [success], [success, success], [advantage], [advantage], [success, advantage], [advantage, advantage]]
+}
+die "doubt" {
+  label = "Doubt"
+  faces = [[], [failure], [failure, failure], [threat], [threat], [threat], [threat, threat], [failure, threat]]
+}
+# A die only the rules would throw, which the dice tray leaves out
+die "steady" {
+  label = "Steady"
+  faces = [3, 3, 3, 4]
+  tray  = false
+}
+
+outcome "parley" {
+  grade "rebuffed" {}
+  grade "heard" {}
+  extra "advantage" {
+    type = number
+  }
+
+  default       = rebuffed
+  succeeds_from = heard
+}
+
+action "parley" {
+  label = "Parley"
+  actor = fighter
+  free  = true
+  takes = 0
+
+  roll "parley" {
+    dice    = "2d[nerve] + 1d[doubt] + 1d6!"
+    outcome = parley
+    grades {
+      heard = this.symbols.success > this.symbols.failure
+    }
+    extras {
+      advantage = this.symbols.advantage - this.symbols.threat
+    }
+  }
+
+  message = "${self.name} parleys: ${roll.parley.symbols.success} success, ${roll.parley.symbols.failure} failure, ${roll.parley.grade}, advantage ${roll.parley.extra.advantage}, bluster ${roll.parley.total}."
+}
+
+# For the page's tests of inputs (see Several inputs in docs/dsl/actions.md): cheer one or two on, then
+# say how loudly
+action "cheer" {
+  label   = "Cheer"
+  actor   = fighter
+  free    = true
+  takes   = 0
+  message = "${self.name} cheer ${join([for f in input.who : f.name], " and ")}, ${input.how}!"
+
+  input "who" {
+    label       = "Who for?"
+    options     = filter(contents(self.location), is_a(each, entity_type.fighter))
+    max         = 2
+    option_note = each == self ? "You" : null
+  }
+
+  input "how" {
+    label   = "How loud?"
+    options = ["quietly", "loudly"]
+  }
+}
+
+action "brag" {
+  label    = "Brag"
+  actor    = fighter
+  free     = true
+  message  = "${self.name} brag."
+  downtime = true
+}
+
+action "walk" {
+  label = "Walk"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null
+
+  input "route" {
+    path {
+      limit = self.STRIDE
+    }
+  }
+
+  message = "${self.name} walk."
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+  }
+}
+
+# Walks as far as a turn's Feints go, for the page's test of Move listed under
+# its budget's heading, as what its walk spends (see Playing in docs/page/playing.md)
+action "sprint" {
+  label = "Sprint"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null && self.SPRINTS
+
+  input "route" {
+    path {
+      limit = 60
+    }
+  }
+
+  message = "${self.name} sprint."
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+    spends = self.FEINTS
+    cost   = 0
+  }
+}
+
+# A second way to go, once someone is hurt, so the page has to ask which
+action "limp" {
+  label = "Limp"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null && self.LIF < 5
+
+  input "route" {
+    path {
+      limit = 60
+    }
+  }
+
+  message = "${self.name} limp."
+
+  effect "walk" {
+    entity = self
+    path   = input.route
+  }
+}
+
+action "open_gate" {
+  label = "Open ${input.target.name}"
+  actor = fighter
+  free  = true
+  takes = 0
+
+  input "target" {
+    select {
+      from  = gate
+      where = !each.OPEN && !each.BARRED && in_range(each, self, 40)
+    }
+  }
+
+  message = "${self.name} opens ${input.target.name}."
+
+  effect "set" {
+    attribute = input.target.OPEN
+    value     = true
+  }
+}
+
+# What the map asks for, other than a route
+action "blast" {
+  label = "Blast"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null
+
+  input "where" {
+    area {
+      shape = circle(each, 10)
+      range = 60
+    }
+  }
+
+  message = "${self.name} blast."
+}
+
+# An area which asks who it catches first, for the page's test of the
+# question before an area is taken (see Inputs from a client in docs/dsl/actions.md)
+action "scorch" {
+  label = "Scorch"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null
+
+  input "where" {
+    area {
+      shape = circle(each, 10)
+      range = 60
+      ask   = count(caught, each != self) == 0 ? "" : "${join([for e in caught : e.name if e != self], " and ")} ${count(caught, each != self) == 1 ? "is" : "are"} in the blast. Scorch anyway?"
+    }
+  }
+
+  message = "${self.name} scorches."
+}
+
+# An area which reads the input chosen before it, for the page's test of an
+# area sent with the inputs chosen so far (see Inputs from a client in docs/dsl/actions.md)
+action "swell" {
+  label = "Swell ${input.size * 5}"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null
+
+  input "size" {
+    label   = "How far?"
+    options = [1, 2]
+  }
+  input "where" {
+    area {
+      shape = circle(each, input.size * 5)
+      range = 20 + input.size * 5
+      ask   = count(caught, each != self) == 0 ? "" : "${join([for e in caught : e.name if e != self], " and ")} would be caught in ${input.size * 5} feet. Swell anyway?"
+    }
+  }
+
+  message = "${self.name} swells."
+}
+
+# Two places, the second reading the first, for the page's test of a point
+# reading the inputs chosen before it, as a wall's end does its start (see
+# Inputs from a client in docs/dsl/actions.md)
+action "span" {
+  label = "Span"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null
+
+  input "start" {
+    label = "Where does it start?"
+    point {
+      range = 20
+    }
+  }
+  input "end" {
+    label = "Where does it end?"
+    point {
+      from  = input.start
+      range = 5
+    }
+  }
+
+  message = "${self.name} spans ${input.start} to ${input.end}."
+}
+
+action "blink" {
+  label = "Blink"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = self.position != null
+
+  input "there" {
+    point {
+      range = 15
+      where = each == null
+    }
+  }
+
+  message = "${self.name} blink."
+
+  effect "move" {
+    entity = self
+    at     = input.there
+  }
+}
+
+# For the page's test of readied actions (see Turns and Encounters in docs/engine/turns.md): a fighter can hold
+# an action for when another makes a move the rules take
+ready "their_move" {
+  label = "When another makes their move"
+  actor = fighter
+  on    = take_turn
+  when  = trigger.target != self
+}
+
+# Part way through a walk, for a test to turn on with TRIPS
+reaction "trip" {
+  actor = fighter
+  on    = engine.moved
+  when  = self.TRIPS && self != trigger.target && trigger.step == 2
+  label = "Trip ${trigger.target.name}?"
+
+  effect "stop_walk" {
+    entity = trigger.target
+  }
+}
+
+# For the page's tests of a choice in a reaction (see A choice in a reaction in docs/engine/rolls.md): after a
+# swing, a fighter who flourishes says how
+roll_tag "showy" {}
+
+reaction "flourish" {
+  actor    = fighter
+  actor_is = "rolling"
+  on       = engine.roll_resolved
+  rolls    = [showy]
+  when     = self.FLOURISHES
+  label    = "Flourish?"
+
+  input "style" {
+    label   = "How?"
+    options = ["with a bow", "with a wink"]
+  }
+
+  message = "${self.name} flourishes ${input.style}."
+}
+
+# For the page's test of a roll's final outcome (see The roll's moment in
+# docs/engine/rolls.md): a fighter who presses spends a Feint on a missed swing for 5
+# more, and keeps it if the swing still misses
+rule "press" {
+  applies_to = fighter
+  on         = engine.roll_resolved
+  rolls      = [showy]
+  when       = self.PRESSES && trigger.roll.grade == outcome.swing.miss && uses_left(first(abilities(self, entity_type.trick))) > 0
+  message    = "${self.name} presses with a Feint."
+
+  effect "use" {
+    ability = first(abilities(self, entity_type.trick))
+  }
+  effect "add_to_roll" {
+    roll   = trigger.roll
+    add    = 5
+    source = first(abilities(self, entity_type.trick))
+  }
+}
+
+rule "press_kept" {
+  applies_to = fighter
+  on         = engine.roll_settled
+  rolls      = [showy]
+  let {
+    pressed = first([for p in trigger.roll.parts : p.source if p.source != null && p.source.definition == definition.feint])
+  }
+  when    = trigger.roll.grade == outcome.swing.miss && let.pressed != null
+  message = "${self.name}'s swing still misses, so the Feint is kept."
+
+  effect "recover" {
+    ability = let.pressed
+  }
+}
+
+rule "monster_roars" {
+  on = take_turn
+
+  effect "change" {
+    attribute = trigger.target.LIF
+    by        = 1
+  }
+}
+
+panel "sheet" {
+  kind = "attributes"
+}
+
+panel "here" {
+  kind = "summary"
+
+  title = subject.location.name
+  text  = subject.location.description
+
+  list "Here" {
+    select {
+      in      = subject.location
+      exclude = [subject]
+    }
+  }
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 5
+}
+
+panel "scene" {
+  kind = "map"
+  map  = subject.map
+}
+
+panel "gm_notes" {
+  kind    = "summary"
+  title   = "GM notes"
+  text    = "The ogre has ${subject.LIF} Life."
+  visible = false
+}
+
+# Each fighter's line, for the page's test of the tracker (see The GM's table on the page in docs/page/gm-screen.md).
+# Named apart from the `fighter` view, which making a fighter shows
+sheet "fighter_line" {
+  subject_type = fighter
+  # In People, beside a seat's name (see Seats in People in docs/page/playing.md)
+  summary = "Level ${subject.LEVEL} duellist"
+
+  line {
+    track "life" {
+      label = "Life"
+      value = subject.LIF
+      max   = 5
+    }
+    # The GM's, on this fighter alone, two by default, and asking for
+    # nerve against a DC of 12
+    actions "gm" {
+      command "wound" {
+        inputs = { amount = 2 }
+      }
+      ask "nerve" {
+        inputs = { dc = 12 }
+      }
+    }
+  }
+
+  # Pointing at a fighter's token: its Life, to itself and the GM, and who
+  # points (see Forms in docs/dsl/sheets.md)
+  card {
+    track "life" {
+      label   = "Life"
+      value   = subject.LIF
+      max     = 5
+      visible = viewer == subject
+    }
+    row "seen_by" {
+      label = "Seen by"
+      value = place.actor.name
+      when  = place.actor != null
+    }
+  }
+
+  # On its token: its Life as a bar, as its `token` block's, and its
+  # statuses as marks
+  badge {
+    track "life" {
+      label   = "Life"
+      value   = subject.LIF
+      max     = 5
+      visible = viewer == subject
+    }
+    chips "marks" {
+      label = "Statuses"
+      items = [for s in statuses(subject) : s.name]
+    }
+  }
+
+  page "fighter" {
+    label = "Fighter"
+
+    group "life" {
+      label = "Life"
+
+      row {
+        value = subject.LIF
+      }
+    }
+  }
+}
+
+# A monster's sheet, for the page's test of a sheet inside another (see
+# Sheets in docs/dsl/sheets.md): an ogre is a fighter too
+sheet "brute" {
+  subject_type = monster
+
+  # A monster in the turn order and the world list: its Life, Bloodied at 2
+  # or less, and the GM's Wound (see The GM's table on the page in docs/page/gm-screen.md). A monster's attributes are
+  # hidden, so players see none of it
+  line {
+    track "life" {
+      label   = "Life"
+      value   = subject.LIF
+      max     = 5
+      visible = false
+    }
+    chips "bloodied" {
+      label = "Bloodied"
+      # At 1 or less it is Blinded too, a second mark of the same first letter,
+      # for the page's test of marks told apart
+      items = subject.LIF <= 1 ? ["Bloodied", "Blinded"] : subject.LIF <= 2 ? ["Bloodied"] : []
+    }
+    actions "gm" {
+      command "wound" {
+        inputs = { amount = 2 }
+      }
+    }
+  }
+
+  # On its token: its Life as a bar, and Bloodied as a mark
+  badge {
+    track "life" {
+      label   = "Life"
+      value   = subject.LIF
+      max     = 5
+      visible = false
+    }
+    chips "bloodied" {
+      label = "Bloodied"
+      # At 1 or less it is Blinded too, a second mark of one first letter,
+      # for the page's test of marks told apart
+      items = subject.LIF <= 1 ? ["Bloodied", "Blinded"] : subject.LIF <= 2 ? ["Bloodied"] : []
+    }
+  }
+
+  page "brute" {
+    label = "Brute"
+
+    # In prose, as a book's stat block (see Sheets in docs/dsl/sheets.md)
+    group "size" {
+      label  = "Size"
+      layout = "prose"
+
+      row {
+        value = subject.SIZE
+      }
+      text "habit" {
+        label = "Habit"
+        value = "It swings at whoever is nearest."
+      }
+    }
+
+    group "as_fighter" {
+      label = "As a fighter"
+
+      sheet {
+        sheet = fighter_line
+      }
+    }
+  }
+}
+
+view "play" {
+  subject = viewer
+  panels  = [scene, here, actions, event_log, gm_notes]
+}
+
+view "character_sheet" {
+  subject = viewer
+  panels  = [sheet]
+}
+
+view "fighter" {
+  subject_type = fighter
+  panels       = [sheet]
+}
+
+view "gm_plans" {
+  label   = "GM's plans"
+  subject = viewer
+  panels  = [gm_notes]
+  visible = false
+}
+
+# For the page's test of abilities (see Abilities in docs/dsl/abilities.md): a trick, used up until
+# the GM calls a breather
+entity_type "trick" {
+  ability {
+    holder   = fighter
+    label    = "Tricks"
+    uses     = 1
+    recovers = [breather]
+  }
+
+  attribute "TIMING" {
+    type    = string
+    default = "Any time"
+    label   = "Timing"
+  }
+  # The tricks it answers, each a chip by its name, with its words
+  attribute "ANSWERS" {
+    type    = list(definition)
+    default = []
+    label   = "Answers"
+  }
+}
+
+# A trick's card, which the character maker draws for each trick it offers
+# (see An option drawn by its game's card in ENGINE.md)
+sheet "trick" {
+  subject_type = trick
+
+  card {
+    row "timing" {
+      label = "Timing"
+      value = subject.TIMING
+      when  = place.name == "option"
+    }
+    chips "answers" {
+      label = "Answers"
+      items = subject.ANSWERS
+      when  = place.name == "option"
+    }
+    text "words" {
+      label = "What it does"
+      value = subject.description
+      when  = place.name == "option"
+    }
+  }
+
+  page "main" {
+    label = "Trick"
+    group "trick" {
+      label = "Trick"
+      row {
+        value = subject.TIMING
+      }
+    }
+  }
+}
+
+definition "feint" {
+  type        = trick
+  name        = "Feint"
+  description = "A false opening."
+}
+
+recovery "breather" {
+  label      = "Breather"
+  applies_to = fighter
+}
+
+action "feint" {
+  label   = "Feint"
+  actor   = fighter
+  ability = feint
+  message = "${self.name} feints."
+}
+
+# For the page's test of abilities chosen as a character is made (see
+# Abilities chosen as a character is made in docs/engine/characters.md): a fighter is made with one trick
+definition "riposte" {
+  type        = trick
+  name        = "Riposte"
+  description = "A thrust back, as the blade is turned.\n\nThen the next blow comes faster."
+  TIMING      = "After a parry"
+  ANSWERS     = [definition.feint]
+}
+
+action "riposte" {
+  label   = "Riposte"
+  actor   = fighter
+  ability = riposte
+  message = "${self.name} ripostes."
+}
+
+choice_process "creation" {
+  label   = "Make a fighter"
+  creates = fighter
+  sheet   = fighter
+
+  step "name" {
+    kind       = "text"
+    label      = "Name"
+    short      = "What does the crowd call you?"
+    attribute  = self.name
+    max_length = 40
+  }
+
+  step "trick" {
+    kind  = "choose"
+    label = "Trick"
+    short = "Choose one."
+    from  = trick
+    min   = 1
+    max   = 1
+  }
+}
+
+# Gaining a level (see Advancement in docs/engine/characters.md): in a school, learning the trick the
+# fighter does not know, once the fighter's fame is up to its level, and
+# with the GM's approval in a world
+entity_type "school" {}
+
+# A school's card, which the GM's pickers draw for each school they list (see An
+# option drawn by its game's card in ENGINE.md)
+sheet "school" {
+  subject_type = school
+
+  card {
+    text "words" {
+      label = "What it teaches"
+      value = subject.description
+      when  = place.name == "option"
+    }
+  }
+
+  page "main" {
+    label = "School"
+    group "school" {
+      label = "School"
+      row {
+        value = subject.name
+      }
+    }
+  }
+}
+
+definition "blade_school" {
+  type        = school
+  name        = "The Blade"
+  description = "Where fighters learn their tricks."
+}
+
+# The GM sends a fighter to a school: a choice of the game's schools, by
+# name (see Commands in docs/dsl/commands.md)
+command "enrol" {
+  label = "Enrol"
+  for   = fighter
+
+  param "school" {
+    type  = definition(school)
+    label = "School"
+  }
+
+  message = "${self.name} joins ${param.school.name}."
+
+  effect "create" {
+    definition = param.school
+    to         = self.schools
+  }
+}
+
+choice_process "growing" {
+  label     = "Gain a level"
+  advances  = fighter
+  sheet     = fighter
+  approval  = "gm"
+  available = self.FAME >= self.LEVEL
+
+  step "school" {
+    kind  = "advance"
+    label = "School"
+    short = "Which school do you train in?"
+    from  = school
+    to    = self.schools
+  }
+
+  # A trick forgotten, which the lesson after it cannot take back
+  step "unlearn" {
+    kind  = "forget"
+    label = "Forget a trick"
+    short = "Forget a trick you know, or none."
+    from  = trick
+    max   = 1
+  }
+
+  # A step checks what it chose as `this.option`, which the fighter then
+  # knows, so the trick known already is another
+  step "lesson" {
+    kind  = "choose"
+    label = "Lesson"
+    short = "Learn a trick you do not know."
+    from  = trick
+    min   = 1
+    max   = 1
+    where = !any(abilities(self, entity_type.trick), each.definition == this.option.definition && each != this.option)
+  }
+
+  finish {
+    LEVEL = self.LEVEL + 1
+  }
+}
+
+# A monster which gives in, for the page's test of what the game offers on a
+# creature in a fight (see `fight` in Commands in docs/dsl/commands.md): it is on the
+# creature's line in the Turns tab, on its card, and where the encounter ends
+command "surrender" {
+  label   = "Surrender"
+  for     = monster
+  fight   = true
+  message = "${self.name} surrenders, and is out of the fight."
+
+  effect "leave_encounter" {
+    entity = self
+  }
+}
+
+command "breather" {
+  label    = "Breather"
+  for      = fighter
+  party    = true
+  party_at = ["party", "time"]
+  help     = "A breather takes a minute, and gives back each trick a breather recovers."
+  note     = "Fame ${self.FAME}"
+
+  effect "recover" {
+    recovery = breather
+  }
+}
+
+# Offered only on a fighter of fame, for the page's tests of a command's `when`
+command "rally" {
+  label = "Rally"
+  for   = fighter
+  party = true
+  when  = self.FAME >= 50
+
+  effect "recover" {
+    recovery = breather
+  }
+}
+
+# A cut of two parts, for the page's tests of a roll's parts (see A roll's parts in docs/dsl/rolls.md):
+# the blade's steel, and fire added by the status of a kindled blade
+roll_tag "cut" {}
+roll_tag "steel" {}
+roll_tag "fire" {}
+
+status "aflame" {
+  applies_to = fighter
+  label      = "Aflame"
+
+  roll_modifier {
+    rolls = [cut]
+    add   = 2
+    tags  = [fire]
+  }
+}
+
+action "kindle" {
+  label = "Kindle"
+  actor = fighter
+  free  = true
+  takes = 0
+  when  = !has_status(self, status.aflame)
+
+  effect "status" {
+    status = aflame
+    target = self
+  }
+}
+
+action "cut" {
+  label = "Cut"
+  actor = fighter
+  free  = true
+  takes = 0
+
+  roll "cut" {
+    tags = [cut]
+
+    term "blade" {
+      dice = "1d6"
+      tags = [steel]
+    }
+  }
+
+  message = "${self.name} cuts: ${join([for p in roll.cut.parts : "${p.total} ${join(p.tags, "/")}${p.source == null ? "" : " (${p.source.name})"}"], ", ")}."
+}
+
+# For the page's test that actions on different things are never one
+# button, however alike their labels (see Actions which are the same choice
+# in docs/engine/worlds.md), and that an option's note is shown beside it (see Several
+# inputs in docs/dsl/actions.md)
+action "taunt" {
+  label = "Taunt ${input.target.name}"
+  actor = fighter
+  free  = true
+  takes = 0
+
+  input "target" {
+    select {
+      from = monster
+    }
+    option_note = each.FURY > 0 ? "Angry" : ""
+    option_ask  = each.FURY > 0 ? "${each.name} is already angry. Taunt anyway?" : ""
+  }
+
+  message = "${self.name} taunts ${input.target.name}."
+}
+
+# One of three foes, chosen in the list of its options, and how loudly asked in
+# a box after: the options' group is shut as one is taken, and the box closing
+# has nothing to give the focus back to (see After an action in Playing in
+# docs/page/playing.md). It stays offered, free of the turn, so its button is the one to go
+# back to
+action "shout" {
+  label = "Shout at ${input.target.name}"
+  actor = fighter
+  when  = self.SHOUTS
+  free  = true
+  takes = 0
+
+  input "target" {
+    select {
+      from = monster
+    }
+  }
+  input "how" {
+    label   = "How loud?"
+    options = ["quietly", "loudly"]
+  }
+
+  message = "${self.name} shouts ${input.how} at ${input.target.name}."
+}
+
+# Costs a Feint, one of the turn's budgets, and is listed once for each of
+# three foes, for the page's test of actions grouped by what they cost in a
+# turn (see Playing in docs/page/playing.md). It is free of the turn's one action, so the
+# turn goes on after it, as the turn of a game with several budgets does, and
+# a test sees the list after it (see A spent action keeps its place
+# in docs/page/playing.md)
+action "lunge" {
+  label = "Lunge at ${input.target.name}"
+  actor = fighter
+  when  = self.LUNGES
+  free  = true
+
+  input "target" {
+    select {
+      from = monster
+    }
+  }
+
+  costs {
+    FEINTS = 1
+  }
+
+  message = "${self.name} lunges at ${input.target.name}."
+}
+
+# Three which cost two Feints, when a turn gives one: they are listed, and
+# cannot be done now, for one reason
+action "sweep" {
+  label = "Sweep the legs"
+  actor = fighter
+  when  = self.DRILLS
+
+  costs {
+    FEINTS = 2
+  }
+
+  message = "${self.name} sweeps the legs."
+}
+
+action "thrust" {
+  label = "Thrust high"
+  actor = fighter
+  when  = self.DRILLS
+
+  costs {
+    FEINTS = 2
+  }
+
+  message = "${self.name} thrusts high."
+}
+
+action "spin" {
+  label = "Spin about"
+  actor = fighter
+  when  = self.DRILLS
+
+  costs {
+    FEINTS = 2
+  }
+
+  message = "${self.name} spins about."
+}
+
+# A purse, for the page's tests of rewards: gold a reward may be given to
+entity_type "purse" {
+  attribute "GOLD" {
+    type    = number
+    default = 0
+    label   = "Gold"
+  }
+
+  derived "RICH" {
+    label = "Rich"
+    value = self.GOLD >= 100
+  }
+}
+
+# Another kind of purse, which New... may make
+entity_type "hoard" {
+  extends = purse
+}
+
+# A purse the party holds together, as a fifth edition game's treasure is, for the page's
+# tests of giving to it from the Party tab (see The whole party in PAGE.md)
+entity_type "kitty" {
+  party_store = true
+
+  attribute "GOLD" {
+    type    = number
+    default = 0
+    label   = "Gold"
+  }
+}
+
+sheet "kitty" {
+  subject_type = kitty
+
+  card {
+    row "gold" {
+      label = "Gold"
+      value = subject.GOLD
+    }
+  }
+
+  page "main" {
+    label = "Kitty"
+    group "held" {
+      label = "Held together"
+      row {
+        label = "Gold"
+        value = subject.GOLD
+      }
+    }
+  }
+}
+
+# Rewards an ending may give, for the page's tests of endings (see
+# Procedures offered as rewards in docs/dsl/procedures.md)
+# The GM's commands are the same rules as the rewards
+command "award_fame" {
+  label    = "Award fame"
+  for      = fighter
+  party    = true
+  party_at = ["fight"]
+
+  # Starts from what the fight which ended was worth, or 1
+  param "amount" {
+    type    = number
+    label   = "Fame"
+    default = default(last_encounter_worth(), 1)
+  }
+
+  effect "award_fame" {
+    who    = self
+    amount = param.amount
+  }
+}
+
+# For the page's test of a long choice in a command, found in a picker (see
+# The GM at the table in docs/page/gm-screen.md)
+command "award_glory" {
+  label = "Award glory"
+  for   = fighter
+
+  param "amount" {
+    type    = number
+    label   = "Glory"
+    options = range(1, 13)
+  }
+
+  effect "change" {
+    attribute = self.FAME
+    by        = param.amount
+  }
+}
+
+# Run once, on the one the GM names (see `one` in Commands in docs/dsl/commands.md)
+command "speak_up" {
+  label   = "Speak up"
+  for     = fighter
+  one     = true
+  message = "${self.name} speaks up."
+
+  effect "change" {
+    attribute = self.FAME
+    by        = 1
+  }
+}
+
+# For the page's test of a choice which reads `self` (see Commands in
+# docs/dsl/commands.md): the hours of drill a fighter may do are up to its level
+command "drill" {
+  label = "Drill"
+  for   = fighter
+
+  param "hours" {
+    type    = number
+    label   = "Hours"
+    options = filter([1, 2, 3, 4], each <= self.LEVEL)
+    default = self.LEVEL
+  }
+
+  message = "${self.name} drills for ${param.hours} hours."
+
+  effect "change" {
+    attribute = self.FAME
+    by        = param.hours
+  }
+}
+
+# A sum shared between those chosen (see `share` in Commands in docs/dsl/commands.md)
+command "share_glory" {
+  label = "Share glory"
+  for   = fighter
+
+  param "amount" {
+    type  = number
+    label = "Glory to share between those chosen"
+    share = true
+  }
+
+  effect "change" {
+    attribute = self.FAME
+    by        = param.amount
+  }
+}
+
+# Gold into the party's kitty, marked for the party as a fifth edition game's Give gold is
+command "pay_into_kitty" {
+  label = "Pay into the kitty"
+  for   = kitty
+  party = true
+
+  param "amount" {
+    type  = number
+    label = "Gold pieces"
+  }
+
+  effect "change" {
+    attribute = self.GOLD
+    by        = param.amount
+  }
+}
+
+command "pay_into_purse" {
+  label = "Pay into the purse"
+  for   = purse
+
+  param "amount" {
+    type  = number
+    label = "Gold pieces"
+  }
+
+  # For the page's test of a command skipped, saying why
+  require {
+    condition = self.GOLD + param.amount >= 0
+    reason    = "${self.name} has ${self.GOLD} gold."
+  }
+
+  effect "pay_purse" {
+    to     = self
+    amount = param.amount
+  }
+}
+
+procedure "award_fame" {
+  label = "Fame"
+
+  param "who" {
+    type  = fighter
+    label = "Who"
+  }
+  param "amount" {
+    type    = number
+    label   = "Fame"
+    options = [1, 2, 3]
+    default = 1
+  }
+
+  effect "bump_fame" {
+    who    = param.who
+    amount = param.amount
+  }
+}
+
+# The game's own business: it has no label, so no ending is offered it
+procedure "bump_fame" {
+  param "who" {
+    type = fighter
+  }
+  param "amount" {
+    type = number
+  }
+
+  effect "change" {
+    attribute = param.who.FAME
+    by        = param.amount
+  }
+}
+
+procedure "pay_purse" {
+  label = "Gold"
+
+  param "to" {
+    type  = purse
+    label = "To"
+  }
+  param "amount" {
+    type  = number
+    label = "Gold pieces"
+  }
+
+  effect "change" {
+    attribute = param.to.GOLD
+    by        = param.amount
+  }
+}
+
+# A charm given as a reward, for the page's test of making one there: it
+# is a definition chosen from the game's, and one more may be made
+procedure "give_charm" {
+  label = "A charm"
+
+  param "to" {
+    type  = purse
+    label = "To"
+  }
+  param "charm" {
+    type  = definition(charm)
+    label = "Charm"
+  }
+  param "count" {
+    type    = number
+    label   = "How many"
+    default = 1
+  }
+
+  effect "change" {
+    attribute = param.to.GOLD
+    by        = param.count
+  }
+}
+
+command "give_a_charm" {
+  label = "Give a charm"
+  for   = hoard
+
+  param "charm" {
+    type  = definition(charm)
+    label = "Charm"
+  }
+
+  effect "give_charm" {
+    to    = self
+    charm = param.charm
+  }
+}
+
+# A choice of some of a type's definitions, worked out in the world: the
+# boons which are bright, for the page's test of a command's `options` on a
+# definition (see Commands in docs/dsl/commands.md)
+command "bestow_a_bright_boon" {
+  label = "Bestow a bright boon"
+  for   = hoard
+
+  param "boon" {
+    type    = definition(boon)
+    label   = "Bright boon"
+    options = filter(definitions(entity_type.boon), contains(["Brass boon", "Ember boon", "Lark boon"], each.name))
+  }
+
+  effect "change" {
+    attribute = self.GOLD
+    by        = 1
+  }
+}
+
+# A long choice of definitions, each drawn by its card, for the page's test
+# of a command's picker in a dialog, whose list scrolls alone (see The GM at
+# the table in docs/page/gm-screen.md)
+entity_type "boon" {}
+
+sheet "boon" {
+  subject_type = boon
+
+  card {
+    text "words" {
+      label = "What it does"
+      value = subject.description
+      when  = place.name == "option"
+    }
+  }
+
+  page "main" {
+    label = "Boon"
+    group "boon" {
+      label = "Boon"
+      row {
+        value = subject.name
+      }
+    }
+  }
+}
+
+definition "brass_boon" {
+  type        = boon
+  name        = "Brass boon"
+  description = "A boon of brass, for the page's tests of a picker."
+}
+
+definition "copper_boon" {
+  type        = boon
+  name        = "Copper boon"
+  description = "A boon of copper, for the page's tests of a picker."
+}
+
+definition "ember_boon" {
+  type        = boon
+  name        = "Ember boon"
+  description = "A boon of ember, for the page's tests of a picker."
+}
+
+definition "frost_boon" {
+  type        = boon
+  name        = "Frost boon"
+  description = "A boon of frost, for the page's tests of a picker."
+}
+
+definition "garnet_boon" {
+  type        = boon
+  name        = "Garnet boon"
+  description = "A boon of garnet, for the page's tests of a picker."
+}
+
+definition "hollow_boon" {
+  type        = boon
+  name        = "Hollow boon"
+  description = "A boon of hollow, for the page's tests of a picker."
+}
+
+definition "iron_boon" {
+  type        = boon
+  name        = "Iron boon"
+  description = "A boon of iron, for the page's tests of a picker."
+}
+
+definition "jade_boon" {
+  type        = boon
+  name        = "Jade boon"
+  description = "A boon of jade, for the page's tests of a picker."
+}
+
+definition "kestrel_boon" {
+  type        = boon
+  name        = "Kestrel boon"
+  description = "A boon of kestrel, for the page's tests of a picker."
+}
+
+definition "lark_boon" {
+  type        = boon
+  name        = "Lark boon"
+  description = "A boon of lark, for the page's tests of a picker."
+}
+
+command "bestow_a_boon" {
+  label = "Bestow a boon"
+  for   = fighter
+
+  param "boon" {
+    type  = definition(boon)
+    label = "Boon"
+  }
+
+  effect "change" {
+    attribute = self.FAME
+    by        = 1
+  }
+}
+
+# What the crowd shouts, for the GM's Roll on a table (see Random tables in
+# DSL.md)
+table "crowd" {
+  dice  = "1d6"
+  key   = "ROLL"
+  label = "What the crowd shouts"
+
+  rows = [
+    { ROLL = "1-2", SHOUT = "Boo!" },
+    { ROLL = "3-5", SHOUT = "Again!" },
+    { ROLL = "6", SHOUT = "Encore!" },
+  ]
+
+  column "ROLL" {
+    type = range
+  }
+  column "SHOUT" {
+    type = string
+  }
+}
+
+# How the workshop's Editor lists what a scenario may add: monsters and
+# charms first, a school and a trick under Everything else (see The
+# workshop block in docs/dsl/workshop.md)
+workshop "duel" {
+  group "creatures" {
+    kind "monster" {
+      help  = "Someone a duellist may fight, with their Life and blade."
+      often = true
+
+      # A kind within a kind: the monsters of grave dread, the troll
+      kind "grave" {
+        label = "Grave foe"
+        help  = "A monster whose dread is grave."
+        where = { DREAD = "Grave" }
+      }
+    }
+
+    kind "fighter" {
+      help = "One who fights the duel, as a player's character is."
+    }
+  }
+
+  group "things" {
+    label = "Things to carry"
+
+    kind "charm" {
+      help  = "Something a duellist carries for luck, which may give them a status."
+      often = true
+    }
+
+    kind "boon" {
+      help = "A boon a duellist is given, read by the game's rules."
+    }
+  }
+}

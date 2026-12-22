@@ -1,0 +1,36 @@
+# What a GM can make in the workshop
+
+recipe "lookout" {
+  label = "A lookout"
+  help  = "Someone who watches a place, and may be given a note."
+
+  ask "name" {
+    type  = string
+    label = "Who it is"
+  }
+  ask "kind" {
+    type    = string
+    label   = "What they watch for"
+    options = ["rats", "heroes"]
+    default = "rats"
+  }
+  ask "careful" {
+    type    = bool
+    label   = "Careful"
+    default = true
+  }
+  ask "friend" {
+    type  = hero
+    label = "Who they know"
+  }
+
+  make "entity" "post" {
+    type = foe
+    name = ask.name
+  }
+  make "entity" {
+    type     = foe
+    name     = "${ask.name} and friend"
+    location = make.post
+  }
+}

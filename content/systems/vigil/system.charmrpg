@@ -1,0 +1,105 @@
+# Vigil: a small game of concentration and weapon masteries, the third game
+# to use statuses, so the mechanism is not shaped by one (see Sustaining in
+# DSL.md). Watchers keep a vigil against what comes out of the dark. It has
+# turns, and no map.
+system "vigil" {
+  name        = "Vigil"
+  version     = "0.1.0"
+  kind        = "example"
+  description = "A small example game: watchers keep a vigil against what comes out of the dark, keeping their nerve and learning their weapons' tricks."
+
+  time {
+    unit   = "round"
+    event  = round_passes
+    action = 1
+  }
+
+  turns {
+    mode       = "always"
+    from       = fighter
+    event      = take_turn
+    group      = self.definition
+    difficulty = danger
+    roll "initiative" {
+      dice = "1d20"
+    }
+  }
+}
+
+event "round_passes" {}
+
+# A fighter nobody plays takes its turn
+event "take_turn" {}
+
+# A fighter lost Life to a blow
+event "hurt" {
+  param "amount" {}
+}
+
+entity_type "place" {}
+
+entity_type "fighter" {
+  attribute "SIDE" {
+    type    = string
+    default = "watch"
+    hidden  = true
+  }
+  attribute "LIF" {
+    type    = number
+    default = 10
+    label   = "Life"
+    logged  = true
+  }
+  attribute "ATTACK" {
+    type    = number
+    default = 4
+    label   = "Attack"
+  }
+  attribute "GUARD" {
+    type    = number
+    default = 13
+    label   = "Guard"
+  }
+  # Spent on rites, and given back at dawn
+  attribute "RESOLVE" {
+    type    = number
+    default = 3
+    label   = "Resolve"
+  }
+  attribute "DAMAGE" {
+    type    = number
+    default = 3
+    label   = "Damage"
+  }
+  # The weapon masteries a fighter has, each of which a hit applies
+  attribute "VEXES" {
+    type    = bool
+    default = false
+    label   = "Vex"
+  }
+  attribute "SAPS" {
+    type    = bool
+    default = false
+    label   = "Sap"
+  }
+  attribute "CUTS" {
+    type    = bool
+    default = false
+    label   = "Cut"
+  }
+
+  # The player's own notes, which only they and the GM read (see Notes in
+  # docs/engine/sheets.md)
+  attribute "NOTES" {
+    type       = string
+    default    = ""
+    label      = "Notes"
+    hidden     = true
+    written_by = "player"
+    visible    = viewer == self
+  }
+
+  slot "hand" {
+    holds = gear
+  }
+}

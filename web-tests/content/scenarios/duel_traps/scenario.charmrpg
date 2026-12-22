@@ -1,0 +1,105 @@
+# Duel Traps: the duel in a pit, with a cellar to go down to and an ambush to
+# start, for the page's tests of triggers chosen, not written
+
+scenario "duel_traps" {
+  name               = "Duel Traps"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "pit" {
+  type        = place
+  name        = "Trap Pit"
+  description = "Sand, and a low wall."
+  grid        = "square"
+  columns     = 12
+  rows        = 8
+  scale       = 5
+
+  region "door" {
+    label = "The door"
+    cells = [point(4, 1), point(5, 1)]
+  }
+
+  # A trap written, as Add a trigger would make it, in the far corner
+  trigger "tripwire" {
+    label = "The tripwire"
+    where = region.corner
+    on    = "enter"
+    who   = is_a(each, entity_type.fighter)
+
+    effect "emit" {
+      event  = trap_sprung
+      target = trigger.entity
+      args {
+        name = "A wire snaps"
+        harm = 2
+      }
+    }
+  }
+
+  region "corner" {
+    label = "The far corner"
+    cells = [point(11, 7)]
+  }
+}
+
+map "cellar" {
+  type        = place
+  name        = "The Cellar"
+  description = "Cold and dark."
+  grid        = "square"
+  columns     = 6
+  rows        = 6
+  scale       = 5
+
+  entry {
+    at = point(2, 2)
+  }
+}
+
+# What the trap does to whoever sets it off
+rule "trap_sprung" {
+  applies_to = fighter
+  on         = trap_sprung
+  message    = "${trigger.name}! ${self.name} takes ${trigger.harm}."
+
+  effect "change" {
+    attribute = self.LIF
+    by        = -trigger.harm
+  }
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = pit
+  at       = point(1, 1)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = pit
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = pit
+  at       = point(10, 6)
+}
+
+encounter "ambush" {
+  label      = "The ambush"
+  place      = entity.pit
+  read_aloud = "Goblins spring from behind the wall."
+  notes      = "They wait behind the far wall until someone comes near, then rush whoever is nearest, two at a time, and the last of them runs for the cellar rather than fall, where it is found later, hiding behind the barrels with what it took from the pit."
+
+  creature "goblin" {
+    definition = definition.goblin
+  }
+}

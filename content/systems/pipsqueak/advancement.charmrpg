@@ -1,0 +1,360 @@
+# Advancement (SRD l.479-510): experience, the levels, and gaining one.
+
+# Levels (SRD l.487-499). XP is the total needed for levels 1 to 4, and, in the row "5+" which a
+# level past 5 takes, what each level from the 5th adds ("+5000" in the SRD).
+table "levels" {
+  source     = "levels.csv"
+  key        = "LEVEL"
+  allow_gaps = true
+  column "LEVEL" {
+    type = range
+  }
+  column "HIT_DICE" {
+    type    = string
+    default = ""
+  }
+  column "GRIT" {
+    type = number
+  }
+  column "XP" {
+    type = number
+  }
+}
+
+# The XP a mouse needs in all to be at a level (l.487-499): the table's for the 4th and below, and
+# 5000 more for each level after it
+function "xp_for" {
+  param "level" {
+    type = number
+  }
+
+  value = param.level <= 4 ? lookup(table.levels, param.level).XP : lookup(table.levels, 4).XP + (param.level - 4) * lookup(table.levels, 5).XP
+}
+
+# What a mouse still needs for the next level, and none once it has it
+function "xp_to_next" {
+  param "who" {}
+
+  value = max(0, xp_for(param.who.LEVEL + 1) - param.who.XP)
+}
+
+# Whether a mouse has the XP for its next level (l.489)
+function "level_due" {
+  param "who" {}
+
+  value = param.who.XP >= xp_for(param.who.LEVEL + 1)
+}
+
+# Experience (l.479-485). Treasure brought home to a settlement earns 1 XP a pip of what it is
+# worth, each piece once, shared equally among the mice there (l.481-483): `bring_treasure_home`.
+# What the GM awards for any other reason, shared as a party shares pips, so 1000 among three is
+# 334, 333 and 333, is Award XP
+command "award_xp" {
+  label    = "Award XP"
+  for      = mouse
+  party    = true
+  party_at = ["time"]
+  help     = "Shared equally among the mice: what is left over goes to the first."
+
+  param "amount" {
+    type  = number
+    label = "XP"
+    share = true
+  }
+
+  message = "${self.name} earns ${param.amount} XP."
+
+  effect "gain_xp" {
+    who    = self
+    amount = param.amount
+  }
+}
+
+# Treasure brought home (l.481-483): "For every pip-worth of treasure brought to safety (divided
+# equally amongst the party), your mouse earns 1 XP." The party is the player mice in the
+# settlement: a hireling, hired or not, takes no share (it gains XP from the pips it is given,
+# l.600-603: Hireling share). The treasure is what the party and the hirelings it has hired carry
+# there, in the paws and on the body as well as in the pack (a ring worn is carried home), which
+# has not earned its XP before. A part left over when the XP is shared
+# goes to the one who brings it home, as Award XP's goes to the first. Pips found are not pieces
+# of treasure: they are not counted here, and the GM's Award XP gives those
+action "bring_treasure_home" {
+  label = "Bring treasure home (not pips)"
+  actor = mouse
+  when  = in_settlement(self)
+
+  let {
+    mice  = filter(contents(self.location), is_a(each, entity_type.mouse) && !is_a(each, entity_type.hireling))
+    bands = filter(contents(self.location), is_a(each, entity_type.mouse) && !(is_a(each, entity_type.hireling) && each.BOSS == null))
+    found = flatten([for m in let.bands : filter(concat(in_paws(m), on_body(m), m.pack), is_a(each, entity_type.treasure) && !each.HOMED)])
+    worth = sum([for i in let.found : i.PRICE])
+    share = floor(let.worth / length(let.mice))
+    extra = let.worth - let.share * length(let.mice)
+  }
+
+  require {
+    condition = length(let.found) > 0
+    reason    = "There is no treasure here which has not been brought home. Pips found earn no XP here: the GM's Award XP gives those."
+  }
+
+  message = "${self.name} brings ${length(let.found)} pieces of treasure home, worth ${let.worth}p: ${let.share} XP each, to ${and_list([for m in let.mice : m.name])}. (Pips found are not counted: the GM's Award XP gives those.)"
+
+  effect "gain_xp" {
+    for_each = let.mice
+    who      = each
+    amount   = let.share + (each == self ? let.extra : 0)
+  }
+  effect "set" {
+    for_each  = let.found
+    attribute = each.HOMED
+    value     = true
+  }
+}
+
+procedure "gain_xp" {
+  label = "XP"
+
+  param "who" {
+    type = mouse
+  }
+  param "amount" {
+    type = number
+  }
+
+  effect "change" {
+    attribute = param.who.XP
+    by        = param.amount
+  }
+}
+
+# Spending pips selflessly on improvements for the whole community (l.485): 10 pips are 1 XP, and
+# a part of 10 is not counted. The GM says what is selfless, as it is for the whole community
+command "spend_selflessly" {
+  label = "Spend pips selflessly"
+  for   = mouse
+  help  = "10 pips are 1 XP, for what is spent on improvements for the whole community."
+
+  param "pips" {
+    type    = number
+    label   = "Pips spent"
+    options = [10, 50, 100, 500, 1000]
+  }
+
+  require {
+    condition = self.PIPS >= param.pips
+    reason    = "${self.name} has only ${self.PIPS} pips."
+  }
+
+  message = "${self.name} spends ${param.pips} pips on the community, and earns ${floor(param.pips / 10)} XP."
+
+  effect "change" {
+    attribute = self.PIPS
+    by        = -param.pips
+  }
+  effect "gain_xp" {
+    who    = self
+    amount = floor(param.pips / 10)
+  }
+}
+
+# Gaining a level (l.500-504). Once a mouse has the XP for its next level, it rolls a d20 for each
+# of STR, DEX and WIL, and one over the attribute raises it by one; then it rolls the new level's
+# Hit Dice, and if they are more than its HP, that is its HP, and if not, its HP is 1 more.
+# The SRD says "current HP" (l.504), at a time its mice are whole: Pipsqueak reads it as the most
+# (MAX_HP), which a full rest brings HP back to, and what is added to the most is added to HP as
+# well, so a hurt mouse does not heal by gaining a level, and one at 0 is no better for it (the
+# SRD leaves it open, PLAN.md; for a mouse at full HP this is the SRD's rule). The GM's command and
+# the page's steps do the same. Grit comes with the level (l.506-510).
+#
+# It is an advancement with no class (see Advancement in docs/dsl/choice-processes.md): the mouse
+# itself gains the level, by the page's steps, each roll kept with the level and recorded on the
+# Timeline when the level is applied in a world. The level is a replay of the mouse's choices, so
+# it is for a mouse made by the page or by a scenario's `choices`; a mouse a scenario writes as
+# values has none, and the GM levels it with the command Gain a level, below
+choice_process "growing" {
+  label     = "Level up"
+  advances  = mouse
+  sheet     = mouse
+  available = level_due(self)
+
+  step "str_up" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "STR"
+    short     = "Roll a d20: higher than your STR, and it goes up by one."
+    dice      = "1d20"
+    attribute = self.LEVEL_STR
+  }
+
+  step "dex_up" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "DEX"
+    short     = "Roll a d20: higher than your DEX, and it goes up by one."
+    dice      = "1d20"
+    attribute = self.LEVEL_DEX
+  }
+
+  step "wil_up" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "WIL"
+    short     = "Roll a d20: higher than your WIL, and it goes up by one."
+    dice      = "1d20"
+    attribute = self.LEVEL_WIL
+  }
+
+  step "hit_dice" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hit Dice"
+    short     = "Roll the new level's Hit Dice: more than your HP, and that is your HP. If not, your HP goes up by one."
+    dice      = lookup(table.levels, self.LEVEL + 1).HIT_DICE
+    attribute = self.LEVEL_HP
+  }
+
+  # What the level gives: a raised attribute is raised in its most and in its current value, and a
+  # difference is what an edit adds, so a hurt mouse is not healed by a level
+  finish {
+    MAX_STR = self.MAX_STR + (self.LEVEL_STR > self.MAX_STR ? 1 : 0)
+    STR     = self.STR + (self.LEVEL_STR > self.MAX_STR ? 1 : 0)
+    MAX_DEX = self.MAX_DEX + (self.LEVEL_DEX > self.MAX_DEX ? 1 : 0)
+    DEX     = self.DEX + (self.LEVEL_DEX > self.MAX_DEX ? 1 : 0)
+    MAX_WIL = self.MAX_WIL + (self.LEVEL_WIL > self.MAX_WIL ? 1 : 0)
+    WIL     = self.WIL + (self.LEVEL_WIL > self.MAX_WIL ? 1 : 0)
+    MAX_HP  = max(self.LEVEL_HP, self.MAX_HP + 1)
+    HP      = self.HP + max(self.LEVEL_HP, self.MAX_HP + 1) - self.MAX_HP
+    LEVEL   = self.LEVEL + 1
+    GRIT    = lookup(table.levels, self.LEVEL + 1).GRIT
+  }
+}
+
+# A level for a mouse the page cannot level, the GM's: one a scenario writes as values has no
+# choices to replay, so the GM gains it a level, and its rolls are on the Timeline. The same rule
+# as the steps above. A mouse the GM levels needs no XP: the GM can give a level
+procedure "gain_level" {
+  label = "Gain a level"
+
+  roll "str" {
+    label = "STR increase"
+    dice  = "1d20"
+  }
+  roll "dex" {
+    label = "DEX increase"
+    dice  = "1d20"
+  }
+  roll "wil" {
+    label = "WIL increase"
+    dice  = "1d20"
+  }
+  roll "hit_dice" {
+    label = "Hit Dice"
+    dice  = lookup(table.levels, self.LEVEL + 1).HIT_DICE
+  }
+
+  # Read before any effect changes them
+  let {
+    str_up = roll.str.total > self.MAX_STR
+    dex_up = roll.dex.total > self.MAX_DEX
+    wil_up = roll.wil.total > self.MAX_WIL
+    hp_by  = roll.hit_dice.total > self.MAX_HP ? roll.hit_dice.total - self.MAX_HP : 1
+  }
+
+  effect "change" {
+    when      = let.str_up
+    attribute = self.MAX_STR
+    by        = 1
+  }
+  effect "change" {
+    when      = let.str_up
+    attribute = self.STR
+    by        = 1
+  }
+  effect "change" {
+    when      = let.dex_up
+    attribute = self.MAX_DEX
+    by        = 1
+  }
+  effect "change" {
+    when      = let.dex_up
+    attribute = self.DEX
+    by        = 1
+  }
+  effect "change" {
+    when      = let.wil_up
+    attribute = self.MAX_WIL
+    by        = 1
+  }
+  effect "change" {
+    when      = let.wil_up
+    attribute = self.WIL
+    by        = 1
+  }
+  # The Hit Dice replace the most HP if they are higher, and add 1 if not: the most first, so
+  # that HP is not held to the old one
+  effect "change" {
+    attribute = self.MAX_HP
+    by        = let.hp_by
+  }
+  effect "change" {
+    attribute = self.HP
+    by        = let.hp_by
+  }
+  effect "change" {
+    attribute = self.LEVEL
+    by        = 1
+  }
+  effect "set" {
+    attribute = self.GRIT
+    value     = lookup(table.levels, self.LEVEL + 1).GRIT
+  }
+
+  # What the level made them, which the message says: the values after the effects
+  result {
+    level  = self.LEVEL + 1
+    max_hp = self.MAX_HP + let.hp_by
+    grit   = lookup(table.levels, self.LEVEL + 1).GRIT
+    # The dice and what each had to beat, which the message shows
+    str_d20 = roll.str.total
+    dex_d20 = roll.dex.total
+    wil_d20 = roll.wil.total
+    hit     = roll.hit_dice.total
+    str_was = self.MAX_STR
+    dex_was = self.MAX_DEX
+    wil_was = self.MAX_WIL
+    hp_was  = self.MAX_HP
+    str_up  = let.str_up
+    dex_up  = let.dex_up
+    wil_up  = let.wil_up
+  }
+}
+
+# What a level's dice said, for the GM's command and the player's action alike (l.500-504)
+function "level_dice_text" {
+  param "gained" {}
+
+  value = "Rolled a d20 for STR, ${param.gained.str_d20} against ${param.gained.str_was}${param.gained.str_up ? ": up by 1" : ""}; DEX, ${param.gained.dex_d20} against ${param.gained.dex_was}${param.gained.dex_up ? ": up by 1" : ""}; WIL, ${param.gained.wil_d20} against ${param.gained.wil_was}${param.gained.wil_up ? ": up by 1" : ""}. Hit Dice ${param.gained.hit} against HP ${param.gained.hp_was}: ${param.gained.hit > param.gained.hp_was ? "the Hit Dice are the new HP" : "HP goes up by 1"}."
+}
+
+command "gain_level" {
+  label = "Gain a level"
+  for   = mouse
+  help  = "For a mouse the page cannot level, as a scenario writes it as values: the d20s and Hit Dice are rolled for it. A mouse made by the page levels itself."
+
+  message = "${self.name} is now level ${call.gained.level}, with ${call.gained.max_hp} HP most and Grit ${call.gained.grit}. ${level_dice_text(call.gained)}"
+
+  effect "gain_level" "gained" {}
+}
+
+# The same for a mouse's player, for a mouse the page cannot level (no rolled scores kept: the
+# page's wizard replays what a mouse made by it rolled). A mouse made by the page levels by the
+# sheet's own steps, which show each roll as it is made, so it is not offered this as well
+action "gain_level" {
+  label = "Gain a level"
+  actor = mouse
+  when  = level_due(self) && !is_a(self, entity_type.hireling) && length(self.ROLLED) == 0
+
+  message = "${self.name} is now level ${call.gained.level}, with ${call.gained.max_hp} HP most and Grit ${call.gained.grit}. ${level_dice_text(call.gained)}"
+
+  effect "gain_level" "gained" {}
+}

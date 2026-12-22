@@ -1,0 +1,23 @@
+# How Duel Night can end, for the page's tests of endings (see Endings in
+# DSL.md)
+
+# Red stands alone: likely once Blue is down
+ending "red_wins" {
+  label      = "Red wins"
+  read_aloud = "The crowd roars for ${entity.red.name}."
+  notes      = "${entity.blue.name}'s backers will want a rematch."
+  rewards    = "Fame for both"
+  likely     = entity.blue.LIF <= 0
+
+  effect "change" {
+    for_each  = seated()
+    attribute = each.FAME
+    by        = 1
+  }
+}
+
+# Nobody wins, and the crowd goes home
+ending "a_draw" {
+  label   = "A draw"
+  rewards = "Nothing"
+}

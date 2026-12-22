@@ -1,0 +1,10 @@
+# A mouse made a sound. The game system does not know who hears it: each
+# scenario says (see cheese_run)
+event "noise" {}
+
+event "woke" {
+  message = "${trigger.target.name} wakes up!"
+}
+
+# Emitted by the engine each time a minute passes (see system.charmrpg)
+event "minute_passes" {}

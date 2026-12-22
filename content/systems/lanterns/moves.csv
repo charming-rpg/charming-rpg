@@ -1,0 +1,29 @@
+id,name,description,GROUP,ONLY
+read_the_swell,Read the swell,"When you read the swell, roll with Salt.",Sea,
+hold_your_breath,Hold your breath,"When you hold your breath, roll with Salt.",Sea,
+cut_the_line,Cut the line,"When you cut the line, roll with Salt.",Sea,
+row_against_it,Row against it,"When you row against it, roll with Salt.",Sea,
+name_the_wreck,Name the wreck,"When you name the wreck, roll with Salt.",Sea,
+sound_the_bottom,Sound the bottom,"When you sound the bottom, roll with Salt.",Sea,
+lash_it_down,Lash it down,"When you lash it down, roll with Salt.",Sea,
+ride_the_bore,Ride the bore,"When you ride the bore, roll with Salt.",Sea,
+follow_the_gulls,Follow the gulls,"When you follow the gulls, roll with Salt.",Sea,
+bring_them_up,Bring them up,"When you bring them up, roll with Salt.",Sea,diver
+know_a_door,Know a door,"When you know a door, roll with Shadow.",Shore,
+vanish_in_a_crowd,Vanish in a crowd,"When you vanish in a crowd, roll with Shadow.",Shore,
+pick_the_lock,Pick the lock,"When you pick the lock, roll with Shadow.",Shore,
+sleep_anywhere,Sleep anywhere,"When you sleep anywhere, roll with Shadow.",Shore,
+hear_it_first,Hear it first,"When you hear it first, roll with Shadow.",Shore,
+stay_unseen,Stay unseen,"When you stay unseen, roll with Shadow.",Shore,
+run_the_roofs,Run the roofs,"When you run the roofs, roll with Shadow.",Shore,
+read_the_room,Read the room,"When you read the room, roll with Shadow.",Shore,
+lie_with_your_hands,Lie with your hands,"When you lie with your hands, roll with Shadow.",Shore,
+call_in_a_favour,Call in a favour,"When you call in a favour, roll with Heart.",Trade,
+set_the_bone,Set the bone,"When you set the bone, roll with Heart.",Trade,medic
+stop_the_bleeding,Stop the bleeding,"When you stop the bleeding, roll with Heart.",Trade,medic
+fence_the_goods,Fence the goods,"When you fence the goods, roll with Heart.",Trade,smuggler
+light_the_way,Light the way,"When you light the way, roll with Heart.",Trade,lamplighter
+mend_the_net,Mend the net,"When you mend the net, roll with Heart.",Trade,
+keep_the_ledger,Keep the ledger,"When you keep the ledger, roll with Heart.",Trade,
+name_your_price,Name your price,"When you name your price, roll with Heart.",Trade,
+owe_nobody,Owe nobody,"When you owe nobody, roll with Heart.",Trade,

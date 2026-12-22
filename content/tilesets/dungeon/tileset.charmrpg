@@ -1,0 +1,67 @@
+# Dungeon: grounds and walls for maps, made by scripts/tile-art.py from art/prompts.json
+# (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "dungeon" {
+  label   = "Dungeon"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "cave" {
+    label = "Cave floor"
+    image = ["cave.webp", "cave_2.webp"]
+    span  = 6
+    turn  = false
+    color = "#7d6e60"
+  }
+  ground "flagstone" {
+    label = "Flagstones"
+    image = ["flagstone.webp", "flagstone_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#6a6561"
+  }
+  ground "mossy_flagstone" {
+    label = "Mossy flagstones"
+    image = ["mossy_flagstone.webp", "mossy_flagstone_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#53573e"
+  }
+  ground "wet_stone" {
+    label = "Wet stone"
+    image = ["wet_stone.webp", "wet_stone_2.webp"]
+    span  = 4
+    turn  = false
+    color = "#2a2a28"
+  }
+  ground "dais" {
+    label = "Dais"
+    image = ["dais.webp"]
+    span  = 4
+    turn  = false
+    color = "#9ea496"
+  }
+  ground "rubble" {
+    label = "Rubble"
+    image = ["rubble.webp"]
+    span  = 4
+    turn  = false
+    color = "#605750"
+  }
+
+  ground "bones" {
+    label = "Bones"
+    image = ["bones.webp", "bones_2.webp"]
+    span  = 3
+    turn  = false
+    color = "#5f462d"
+  }
+
+  order = ["cave", "flagstone", "mossy_flagstone", "wet_stone", "dais", "rubble", "bones"]
+
+  wall "hewn" {
+    label = "Hewn rock"
+    image = "hewn_wall.webp"
+    width = 0.25
+    span  = 2
+  }
+}

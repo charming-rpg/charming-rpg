@@ -1,0 +1,93 @@
+# The Cheese Run: a mouse, from the mousehole to the cheese in the kitchen
+
+scenario "cheese_run" {
+  name    = "The Cheese Run"
+  version = "0.1.0"
+  system  = whiskers
+  player  = pip
+}
+
+entity "mousehole" {
+  type        = place
+  name        = "Mousehole"
+  description = "Warm, dark and safe."
+  EXITS       = [kitchen]
+}
+
+entity "kitchen" {
+  type        = place
+  name        = "Kitchen floor"
+  description = "Cold tiles. A cat snores by the stove."
+  EXITS       = [mousehole, table]
+  CREAKY      = 7
+}
+
+entity "table" {
+  type        = place
+  name        = "Table top"
+  description = "High up, and smelling wonderful."
+  EXITS       = [kitchen]
+  CREAKY      = 9
+}
+
+entity "pip" {
+  type     = mouse
+  name     = "Pip"
+  location = mousehole
+  QUIET    = 2
+}
+
+entity "biscuit" {
+  type     = cat
+  name     = "Biscuit"
+  location = kitchen
+  SLEEP    = 3
+}
+
+entity "crumb" {
+  definition = crumb
+  location   = kitchen
+}
+
+entity "cheese" {
+  definition = cheese
+  location   = table
+}
+
+# Biscuit hears every noise in the house
+rule "biscuit_hears" {
+  on = noise
+
+  effect "change" {
+    attribute = entity.biscuit.SLEEP
+    by        = -1
+  }
+}
+
+# Each minute Pip is at home, Biscuit settles, up to three noises' worth
+rule "biscuit_settles" {
+  on   = minute_passes
+  when = entity.biscuit.SLEEP > 0 && entity.biscuit.SLEEP < 3 && entity.pip.location == entity.mousehole
+
+  effect "change" {
+    attribute = entity.biscuit.SLEEP
+    by        = 1
+  }
+}
+
+rule "home_with_cheese" {
+  applies_to = mouse
+  becomes    = self.location == entity.mousehole && is_a(self.mouth, definition.cheese)
+
+  effect "end_scenario" {
+    message = "${self.name} is home with the cheese!"
+  }
+}
+
+rule "caught" {
+  on = woke
+
+  effect "end_scenario" {
+    message = "${entity.pip.location == entity.mousehole ? "Pip is safe, but the cheese will have to wait." : "Biscuit pounces. Pip runs home with nothing."}"
+  }
+}

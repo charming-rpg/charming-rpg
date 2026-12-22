@@ -1,0 +1,11 @@
+# The cat wakes when its sleep runs out
+
+rule "wake" {
+  applies_to = cat
+  becomes    = self.SLEEP <= 0
+
+  effect "emit" {
+    event  = woke
+    target = self
+  }
+}

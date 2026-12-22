@@ -1,0 +1,90 @@
+# Callings, held in a slot, which grant sparks by level, and the sparks
+
+entity_type "calling" {
+  attribute "KEY" {
+    type    = string
+    default = ""
+  }
+}
+
+definition "spark_a" {
+  type        = spark
+  name        = "First Spark"
+  description = "First Spark."
+  USES        = 3
+
+  recharge {
+    recovery = night
+    gives    = "1d2"
+  }
+}
+
+definition "spark_b" {
+  type        = spark
+  name        = "Second Spark"
+  description = "Second Spark."
+
+  recharge {
+    on    = each_turn
+    roll  = "1d6"
+    needs = 5
+  }
+}
+
+# Sparks by level, read by a calling's progression
+table "warden" {
+  key  = "LEVEL"
+  rows = [
+    { LEVEL = 1, FEATURES = [spark_a] },
+    { LEVEL = 2, FEATURES = [spark_b] },
+  ]
+
+  column "LEVEL" {
+    type = number
+  }
+  column "FEATURES" {
+    type    = list(definition(spark))
+    default = []
+    help    = "The sparks this level grants."
+  }
+}
+
+definition "warden" {
+  type        = calling
+  name        = "Warden"
+  description = "Warden."
+  KEY         = "warden"
+
+  # A calling held is at least 1st level
+  progression {
+    table  = table.warden
+    level  = max(1, self.location.LEVEL)
+    grants = row.FEATURES
+  }
+}
+
+definition "rover" {
+  type        = calling
+  name        = "Rover"
+  description = "Rover."
+  KEY         = "rover"
+}
+
+definition "club" {
+  type        = item
+  name        = "Club"
+  description = "Club."
+  WEIGHT      = 2
+}
+
+definition "rope" {
+  type        = item
+  name        = "Rope"
+  description = "Rope."
+  WEIGHT      = 1
+}
+
+definition "pest" {
+  type = foe
+  name = "Pest"
+}

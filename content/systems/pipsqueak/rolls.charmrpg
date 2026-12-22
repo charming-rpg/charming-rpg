@@ -1,0 +1,404 @@
+# Rolls (SRD l.405-419, l.852-854): saves, opposed saves and luck rolls.
+# Lower is better: a save is a d20 at or under the attribute, as "Uugh!"'s
+# checks are at or under a skill, so advantage keeps the lower of two dice.
+
+# The kinds of roll, which roll modifiers and rules answer by name (see Roll
+# tags and flags in docs/dsl/rolls.md)
+roll_tag "save" {
+  label = "Save"
+}
+roll_tag "luck" {
+  label = "Luck roll"
+}
+roll_tag "initiative" {
+  label = "Initiative"
+}
+roll_tag "usage" {
+  label = "Usage roll"
+}
+roll_tag "damage" {
+  label = "Damage"
+}
+
+# What a roll modifier can give a roll. Pipsqueak's own reading, as the SRD
+# says nothing of both: advantage and disadvantage cancel out, as in a fifth edition game
+roll_flag "advantage" {
+  label = "Advantage"
+}
+roll_flag "disadvantage" {
+  label = "Disadvantage"
+}
+
+# Which edge a roll has (l.415-419): from the flags its roll modifiers set,
+# and what the GM said when asking, "Normal", "Advantage" or "Disadvantage".
+# "advantage", "disadvantage", or "" for neither. Both cancel out
+function "edge" {
+  param "flags" {}
+  param "given" {
+    type    = string
+    default = "Normal"
+  }
+
+  let {
+    with    = param.flags.advantage + (param.given == "Advantage" ? 1 : 0)
+    against = param.flags.disadvantage + (param.given == "Disadvantage" ? 1 : 0)
+  }
+
+  value = let.with > 0 && let.against == 0 ? "advantage" : (
+    let.against > 0 && let.with == 0 ? "disadvantage" : "")
+}
+
+# The dice for a save with that edge: "Roll 2d20 and take the lowest result"
+# with Advantage, "the highest" with Disadvantage (l.417-419)
+function "edge_dice" {
+  param "flags" {}
+  param "given" {
+    type    = string
+    default = "Normal"
+  }
+  param "sides" {
+    type    = number
+    default = 20
+  }
+
+  value = switch(edge(param.flags, param.given), { advantage = "2d${param.sides}kl1", disadvantage = "2d${param.sides}kh1" }, "1d${param.sides}")
+}
+
+# The dice an opponent rolls, who has only what the GM said
+function "given_dice" {
+  param "given" {
+    type    = string
+    default = "Normal"
+  }
+
+  value = switch(param.given, { Advantage = "2d20kl1", Disadvantage = "2d20kh1" }, "1d20")
+}
+
+# For labels, e.g. ", with advantage"
+function "edge_text" {
+  param "given" {
+    type = string
+  }
+
+  value = param.given == "Advantage" ? ", with advantage" : (param.given == "Disadvantage" ? ", with disadvantage" : "")
+}
+
+# An attribute's score, by its name: "STR", "DEX" or "WIL"
+function "score" {
+  param "who" {
+    type = being
+  }
+  param "attribute" {
+    type = string
+  }
+
+  value = switch(param.attribute, { STR = param.who.STR, DEX = param.who.DEX, WIL = param.who.WIL }, 0)
+}
+
+# The dice a roll was made with, for a message: "17", or "4 and 17, keep 4"
+function "dice_said" {
+  param "rolled" {}
+  param "natural" {
+    type = number
+  }
+
+  value = length(param.rolled) > 1 ? "${join(param.rolled, " and ")}, keep ${param.natural}" : "${param.natural}"
+}
+
+# A save (l.405-409): roll a d20; at or under the attribute the mouse
+# succeeds, over it fails. The roll is its own, and `self` makes it
+procedure "save" {
+  param "attribute" {
+    type = string
+  }
+  # What the GM said when asking: "Normal", "Advantage" or "Disadvantage"
+  param "edge" {
+    type    = string
+    default = "Normal"
+  }
+
+  roll "save" {
+    label    = "your save"
+    dice     = edge_dice(this.flags, param.edge)
+    tags     = [save]
+    succeeds = this.total <= score(self, param.attribute)
+  }
+
+  # What was needed and how it went, in the Log for whoever may see the one who saved
+  effect "emit" {
+    event  = save_made
+    target = self
+    args {
+      attribute = param.attribute
+      said      = dice_said(roll.save.rolled, roll.save.natural)
+      score     = score(self, param.attribute)
+      held      = roll.save.succeeded
+    }
+  }
+
+  result {
+    held  = roll.save.succeeded
+    total = roll.save.total
+    score = score(self, param.attribute)
+    said  = dice_said(roll.save.rolled, roll.save.natural)
+  }
+}
+
+event "save_made" {
+  param "attribute" {
+    type = string
+  }
+  param "said" {
+    type = string
+  }
+  param "score" {
+    type = number
+  }
+  param "held" {
+    type = bool
+  }
+  message = "${trigger.target.name} makes a ${trigger.attribute} save: ${trigger.said}, needing ${trigger.score} or less. ${trigger.held ? "It holds." : "It fails."}"
+}
+
+# Opposed saves (l.411-413): both make a save, and the lowest successful roll
+# wins. A tie, which neither wins, is rolled again (see tied_contest below).
+# `self` and the opponent each roll with the edge the GM gave. Their roll
+# modifiers count as they would on a roll of their own
+procedure "opposed_save" {
+  param "opponent" {
+    type = being
+  }
+  param "attribute" {
+    type = string
+  }
+  # The opponent's attribute, which need not be the same
+  param "their_attribute" {
+    type = string
+  }
+  param "edge" {
+    type    = string
+    default = "Normal"
+  }
+  param "their_edge" {
+    type    = string
+    default = "Normal"
+  }
+
+  roll "contest" {
+    label        = "your save"
+    dice         = edge_dice(this.flags, param.edge)
+    opposed_by   = param.opponent
+    opposed_dice = given_dice(param.their_edge)
+    tags         = [save]
+    succeeds     = this.total <= score(self, param.attribute) && (this.opposed.total > score(param.opponent, param.their_attribute) || this.total < this.opposed.total)
+  }
+
+  let {
+    mine_ok   = roll.contest.total <= score(self, param.attribute)
+    theirs_ok = roll.contest.opposed.total <= score(param.opponent, param.their_attribute)
+    tied      = let.mine_ok && let.theirs_ok && roll.contest.total == roll.contest.opposed.total
+  }
+
+  result {
+    won    = roll.contest.succeeded
+    tied   = let.tied
+    lost   = !roll.contest.succeeded && !let.tied && let.theirs_ok
+    mine   = roll.contest.total
+    theirs = roll.contest.opposed.total
+  }
+
+  effect "emit" {
+    when   = let.tied
+    event  = tied_contest
+    target = self
+    args {
+      opponent        = param.opponent
+      attribute       = param.attribute
+      their_attribute = param.their_attribute
+      edge            = param.edge
+      their_edge      = param.their_edge
+    }
+  }
+}
+
+# A tie is rolled again, by whoever it was rolled for (l.411-413). Rules
+# which set each other off are the language's one way to repeat
+event "tied_contest" {
+  param "opponent" {
+    type = being
+  }
+  param "attribute" {
+    type = string
+  }
+  param "their_attribute" {
+    type = string
+  }
+  param "edge" {
+    type = string
+  }
+  param "their_edge" {
+    type = string
+  }
+  message = "A tie: ${trigger.target.name} and ${trigger.opponent.name} roll again."
+}
+
+rule "roll_again" {
+  applies_to = being
+  on         = tied_contest
+
+  effect "opposed_save" {
+    opponent        = trigger.opponent
+    attribute       = trigger.attribute
+    their_attribute = trigger.their_attribute
+    edge            = trigger.edge
+    their_edge      = trigger.their_edge
+  }
+}
+
+# A luck roll (l.852-854): for an event with an unpredictable outcome which is
+# no save. The GM gives an X-in-6 chance, low for unlikely and high for likely;
+# a d6 at or under it, and it happens
+procedure "luck" {
+  param "chance" {
+    type = number
+  }
+
+  roll "luck" {
+    label    = "your luck"
+    dice     = "1d6"
+    tags     = [luck]
+    succeeds = this.total <= param.chance
+  }
+
+  result {
+    happens = roll.luck.succeeded
+    total   = roll.luck.total
+  }
+}
+
+# What the GM can ask of a mouse, which its player answers as their own
+# decision. A consequence is the GM's own words in the SRD (l.840-850): it
+# is a list of what the SRD offers, which the ask applies when the save fails,
+# so the GM edits no sheet by hand (see The SRD leaves to the GM in PLAN.md, 2)
+ask "save" {
+  label    = "Save"
+  for      = being
+  question = "${param.attribute} save (${score(self, param.attribute)} or less)${edge_text(param.edge)}${param.consequence == "none" ? "" : ", or ${lower(table.consequences[param.consequence].name)}"}"
+
+  param "attribute" {
+    type    = string
+    label   = "Save against"
+    options = ["STR", "DEX", "WIL"]
+  }
+  param "edge" {
+    type    = string
+    label   = "Roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+  param "consequence" {
+    type    = string
+    label   = "If it fails"
+    options = [for r in table.consequences : r.key]
+    # The GM reads "d4 damage", and the ask is given `damage_d4`
+    option_label = table.consequences[each].name
+    default      = "none"
+  }
+  # The attribute a damage consequence goes to, after HP (l.439)
+  param "damages" {
+    type    = string
+    label   = "Damage goes to"
+    options = ["STR", "DEX", "WIL"]
+    default = "STR"
+  }
+
+  message = "${self.name} is asked for a ${param.attribute} save${edge_text(param.edge)}."
+
+  effect "save" "save" {
+    attribute = param.attribute
+    edge      = param.edge
+  }
+  effect "apply_consequence" {
+    when        = !call.save.held
+    target      = self
+    consequence = param.consequence
+    damages     = param.damages
+  }
+
+  result {
+    held = call.save.held
+  }
+}
+
+# A contest between two who compete: both make a save, and the lowest
+# successful roll wins (l.411)
+ask "opposed_save" {
+  label    = "Opposed save"
+  for      = being
+  question = "${param.attribute} save against ${param.opponent.name}'s ${param.their_attribute}${edge_text(param.edge)}"
+
+  param "opponent" {
+    type  = being
+    label = "Against"
+  }
+  param "attribute" {
+    type    = string
+    label   = "Save against"
+    options = ["STR", "DEX", "WIL"]
+  }
+  param "their_attribute" {
+    type    = string
+    label   = "Their save against"
+    options = ["STR", "DEX", "WIL"]
+  }
+  param "edge" {
+    type    = string
+    label   = "Roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+  param "their_edge" {
+    type    = string
+    label   = "They roll with"
+    options = ["Normal", "Advantage", "Disadvantage"]
+    default = "Normal"
+  }
+
+  message = "${self.name} and ${param.opponent.name} compete: ${call.contest.won ? "${self.name} wins" : (call.contest.lost ? "${param.opponent.name} wins" : "a tie, rolled again")} (${call.contest.mine} to ${call.contest.theirs})."
+
+  effect "opposed_save" "contest" {
+    opponent        = param.opponent
+    attribute       = param.attribute
+    their_attribute = param.their_attribute
+    edge            = param.edge
+    their_edge      = param.their_edge
+  }
+
+  result {
+    won = call.contest.won
+  }
+}
+
+# A luck roll (l.852-854)
+ask "luck" {
+  label    = "Luck roll"
+  for      = being
+  question = "${param.chance} in 6 chance"
+
+  param "chance" {
+    type    = number
+    label   = "Chance, in 6"
+    options = [1, 2, 3, 4, 5]
+    default = 3
+  }
+
+  message = "${self.name} rolls a luck roll, ${param.chance} in 6: ${call.luck.total}. ${call.luck.happens ? "It happens." : "It does not."}"
+
+  effect "luck" "luck" {
+    chance = param.chance
+  }
+
+  result {
+    happens = call.luck.happens
+  }
+}

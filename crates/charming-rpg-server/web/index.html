@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <title>Charming</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <meta name="charming-model" content="model.js">
+  <meta name="charming-previews" content="previews.js">
+  <script src="model.js" defer></script>
+  <script type="importmap"></script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="announced" class="announced" role="status"></div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <header>
+      <h2 id="dialog-title"></h2>
+      <button id="dialog-close" type="button">Close</button>
+    </header>
+    <div id="dialog-body"></div>
+  </dialog>
+  <dialog id="ask-dialog" role="alertdialog" aria-label="Are you sure?">
+    <div id="ask-body"></div>
+  </dialog>
+  <noscript>Charming needs JavaScript in this browser.</noscript>
+</body>
+</html>

@@ -1,0 +1,286 @@
+# Rules of a turn and a run: reaching spots and the end, losing your cool, and a run which is over
+
+rule "new_turn" {
+  applies_to = runner
+  on         = turn_passes
+  when       = self.RUNNING && !self.OUT
+
+  effect "change" {
+    attribute = self.RUN_TURN
+    by        = 1
+  }
+  effect "set" {
+    values {
+      STEPS  = 4
+      PLAYED = false
+    }
+  }
+  effect "emit" {
+    when   = self.FOE != null
+    event  = battle_round
+    target = self
+  }
+  # The bell goes at turn 7, and each turn after costs 1 Cool. This reads
+  # RUN_TURN from before it goes up, as all of a rule's values are.
+  effect "change" {
+    when      = self.RUN_TURN >= 6
+    attribute = self.COOL
+    by        = -1
+  }
+}
+
+# Entering a spot stops a runner, who has to resolve what is on it
+rule "reach_spot" {
+  applies_to = runner
+  on         = engine.entered
+  let {
+    obstacle = obstacle_on(contents(self.map), trigger.region, self.PASSED)
+  }
+  when = let.obstacle != null
+
+  message = "${self.name} reaches ${let.obstacle.name}."
+
+  effect "stop_walk" {
+    entity = self
+  }
+  effect "set" {
+    attribute = self.FACING
+    value     = let.obstacle
+  }
+}
+
+rule "reach_the_end" {
+  applies_to = runner
+  on         = engine.entered
+  when       = trigger.region == region.finish
+
+  effect "stop_walk" {
+    entity = self
+  }
+  effect "emit" {
+    event  = finished
+    target = self
+  }
+}
+
+rule "finish_run" {
+  applies_to = runner
+  on         = finished
+
+  message = "${self.name} makes it across campus.%{ if !self.FAILED_ONE } A clean run!%{ endif }"
+
+  effect "set" {
+    when      = !self.FAILED_ONE
+    attribute = self.COOL
+    value     = self.COOL + 2
+  }
+  # A parkour run pays Moxie. A quest pays by its size, and in Course Credit
+  effect "change" {
+    when      = self.QUEST == null
+    attribute = self.MOXIE
+    by        = 4
+  }
+  effect "emit" {
+    when   = self.QUEST != null && self.CARRYING
+    event  = quest_done
+    target = self
+  }
+  effect "set" {
+    attribute = self.OUT
+    value     = true
+  }
+}
+
+# Cool of exactly 0 is safe. A player who loses leaves, and the rest go on.
+rule "lost_your_cool" {
+  applies_to = runner
+  becomes    = self.COOL < 0
+
+  message = "${self.name} has lost all their Cool, and walks home."
+
+  effect "set" {
+    attribute = self.OUT
+    value     = true
+  }
+}
+
+rule "run_over" {
+  applies_to = runner
+  becomes    = all_out(contents(self.map))
+
+  effect "end_scenario" {
+    message = "The run is over: ${standings(contents(self.map))}."
+  }
+}
+
+# Once everyone is ready, each runner starts with a new hand
+rule "everyone_ready" {
+  applies_to = runner
+  becomes    = all_ready(contents(self.map))
+
+  effect "set" {
+    values {
+      RUNNING = true
+      STEPS   = 4
+    }
+  }
+  # Sitting out means no run, and nothing to be caught at
+  effect "set" {
+    attribute = self.OUT
+    value     = self.SITTING_OUT
+  }
+  effect "emit" {
+    event   = run_started
+    targets = concat(filter(contents(self.map), is_a(each, entity_type.spot) || is_a(each, entity_type.table_deck)), compact([self.OBSTACLES, self.TRAPS]))
+  }
+  effect "shuffle" {
+    container = self.deck
+    gather    = [self.hand, self.discard, self.tricks, self.lead]
+  }
+  effect "draw" {
+    from  = self.deck
+    to    = self.hand
+    until = 5
+  }
+}
+
+# What is left of the draw goes back to the table
+rule "clear_the_draft" {
+  applies_to = runner
+  on         = clear_draft
+
+  effect "draw" {
+    from  = self.drafted
+    to    = self.OBSTACLES.discard
+    count = length(self.drafted)
+  }
+  effect "draw" {
+    from  = self.drafted_traps
+    to    = self.TRAPS.discard
+    count = length(self.drafted_traps)
+  }
+}
+
+# Spots nobody filled get their stock obstacle
+rule "fill_spot" {
+  applies_to = spot
+  on         = run_started
+  when       = !self.FILLED
+
+  effect "set" {
+    attribute = self.FILLED
+    value     = true
+  }
+  effect "create" {
+    definition = self.STOCK
+    to         = self.map
+    at         = self.position
+    then       = stock_placed
+    values {
+      SPOT = self.REGION
+    }
+  }
+}
+
+# A `becomes` does not fire for what is true of a new entity from the start,
+# so one made in plain sight has to be told
+rule "stock_seen_at_once" {
+  applies_to = obstacle
+  on         = stock_placed
+  when       = seen_by_a_runner(self, contents(self.map))
+
+  effect "set" {
+    attribute = self.FACE_UP
+    value     = true
+  }
+}
+
+rule "turn_over" {
+  applies_to = obstacle
+  becomes    = !self.FACE_UP && self.SPOT != null && seen_by_a_runner(self, contents(self.map))
+
+  effect "set" {
+    attribute = self.FACE_UP
+    value     = true
+  }
+}
+
+rule "trap_noticed" {
+  applies_to = trap
+  becomes    = !self.NOTICED && self.location != null && is_a(self.location, entity_type.obstacle) && noticed_by_someone(self, contents(self.map))
+
+  message = "${self.name} is spotted on ${self.location.name}!"
+
+  effect "set" {
+    attribute = self.NOTICED
+    value     = true
+  }
+}
+
+# Every table deck starts a run shuffled
+rule "shuffle_the_table" {
+  applies_to = table_deck
+  on         = run_started
+
+  effect "shuffle" {
+    container = self.cards
+    gather    = self.discard
+  }
+}
+
+rule "pick_up" {
+  applies_to = runner
+  on         = engine.entered
+  when       = self.QUEST != null && !self.CARRYING && trigger.region == self.QUEST.PICKUP
+
+  message = "${self.name} has what they came for."
+
+  effect "set" {
+    attribute = self.CARRYING
+    value     = true
+  }
+}
+
+procedure "chance_of_being_found_out" {
+  param "risk" {
+    type = number
+  }
+
+  roll "found_out" {
+    dice     = "1d100"
+    tags     = [risk]
+    succeeds = this.total <= param.risk
+  }
+
+  result {
+    caught = roll.found_out.succeeded
+  }
+}
+
+rule "quest_paid" {
+  applies_to = runner
+  on         = quest_done
+
+  effect "chance_of_being_found_out" "risk" {
+    risk = self.QUEST.RISK
+  }
+
+  message = "${self.name} completes ${self.QUEST.name}.%{ if call.risk.caught } And is Caught Cheating!%{ endif }"
+
+  effect "change" {
+    values {
+      CREDIT = table.quests[self.QUEST.SIZE].CREDIT
+      MOXIE  = table.quests[self.QUEST.SIZE].MOXIE
+    }
+  }
+  effect "change" {
+    when      = call.risk.caught
+    attribute = self.PROBATION
+    by        = 1
+  }
+  effect "set" {
+    when      = call.risk.caught
+    attribute = self.CREDIT
+    value     = max(self.CREDIT + table.quests[self.QUEST.SIZE].CREDIT - 1, 0)
+  }
+}

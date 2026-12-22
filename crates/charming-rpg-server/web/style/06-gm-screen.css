@@ -1,0 +1,702 @@
+/* The GM's screen. */
+.table {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr) minmax(14rem, 1.2fr);
+  gap: 1rem;
+  padding: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The GM's first window in tabs (see The GM's screen in tabs in docs/page/gm-screen.md):
+   the tabs, what is to hand, then the tab shown, the map as big as fits. */
+.table.tabbed {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.gm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.gm-tab-wrap {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: var(--panel);
+}
+
+.gm-tab-wrap.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.gm-tab-wrap button {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.gm-tab {
+  padding: 0.35rem 0.8rem;
+  font-weight: 600;
+}
+
+.gm-tab-out {
+  padding: 0.35rem 0.45rem;
+  color: var(--quiet);
+}
+
+.gm-tab-wrap.on button {
+  color: var(--on-accent);
+}
+
+/* To hand, held at the foot of the GM's screen (see toHand in windows.js).
+   What is pressed again and again stays where it is, whatever it holds: its
+   foot is one row of one height with End turn first, the chosen one's actions
+   are a frame of a fixed height above it, which scrolls inside, and the
+   reminders a card above it all, so neither moves a button. It is held over
+   the page, out of the page's length, with its room kept at the page's foot
+   and the map's frame ending above it, so its height, whichever creature is
+   chosen, moves nothing, and it covers neither the map nor its bar */
+:root {
+  --to-hand-room: 10.85rem;
+  --tray-room: 4.5rem;
+  --tabs-room: 3.4rem;
+  --pane-rows: 11.8rem;
+}
+
+.to-hand {
+  position: fixed;
+  right: 1rem;
+  bottom: 0;
+  left: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: var(--panel);
+}
+
+.to-hand-foot {
+  display: flex;
+  height: 4.5rem;
+  align-items: flex-end;
+  gap: 0.4rem 1.2rem;
+  min-width: 0;
+}
+
+/* Where the chosen one and its actions are not shown, on any tab but the
+   Map, the foot is one row, so To hand is not a band half empty over the
+   page's last lines; it is bottom-anchored, so End turn stays where it was */
+.to-hand-short .to-hand-foot {
+  height: 2.4rem;
+}
+
+.table.tabbed:has(> .to-hand-short) {
+  padding-bottom: 3.8rem;
+}
+
+.to-hand-turn,
+.to-hand-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.to-hand-turn {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+/* Of one width, so what comes after it does not move as the turn passes; a
+   wide screen has room for the names of two groups, "Up: Temple guards ·
+   next: Cultists", and the title says it whole where one is cut */
+.to-hand-up {
+  width: 16rem;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 80rem) {
+  .to-hand-up {
+    width: 22rem;
+  }
+}
+
+@media (min-width: 100rem) {
+  .to-hand-up {
+    width: 26rem;
+  }
+}
+
+/* One row, the name beside its line, which scrolls inside past the foot's
+   height, so a long one never makes To hand taller */
+.to-hand-chosen {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.to-hand-chosen > button {
+  flex: none;
+}
+
+.to-hand-chosen > :not(button) {
+  min-width: 0;
+}
+
+/* Last, so it moves nothing, and at the right of what is said: Tray (n), where
+   something waits in it, then Add..., which is always there */
+.to-hand-tools {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.to-hand-down + .to-hand-tools {
+  margin-left: 0;
+}
+
+.to-hand-down {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0 0 0 auto;
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--error) 12%, var(--panel));
+  color: var(--error);
+}
+
+@media (max-width: 54rem) {
+  .to-hand-foot {
+    flex-wrap: wrap;
+  }
+}
+
+/* While the rules take every turn nobody plays (see autoGmNote) */
+.auto-gm {
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--waiting);
+  color: var(--waiting-ink);
+}
+
+.to-hand .sheet-form {
+  margin: 0;
+}
+
+/* The chosen one's quick buttons and numbers, as Damage and its hit points,
+   targets of 24px at least */
+.to-hand .sheet-act {
+  min-height: 1.5rem;
+}
+
+.to-hand .sheet-value.why {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+}
+
+/* Room at the page's foot for To hand, held over it, which is there
+   whether or not To hand is, so it coming or going moves nothing */
+.table.tabbed {
+  padding-bottom: var(--to-hand-room);
+}
+
+/* The GM's table reaches the screen's foot, the tab shown taking what is
+   left, so To hand is there on a short tab as on the map, End turn in the
+   same place on every tab */
+.table.tabbed:has(> .to-hand) {
+  min-height: calc(100dvh - var(--bar-height, 0px));
+}
+
+/* The Map tab is as long as the window, and never scrolls: its frame, bar
+   and tray end where the window does, To hand covering the tray's room,
+   and the page has the whole of it, to scroll the tray into sight above To
+   hand, only while Tray (n) has asked (see showTray in map.js) */
+.table.tabbed:has(> .gm-tab-body.tab-map) {
+  padding-bottom: calc(var(--to-hand-room) - var(--tray-room));
+}
+
+body.tray-asked .table.tabbed:has(> .gm-tab-body.tab-map) {
+  padding-bottom: var(--to-hand-room);
+}
+
+.table.tabbed:has(> .to-hand) > .gm-tab-body {
+  flex: 1 0 auto;
+}
+
+.prepared-starts {
+  margin: 0.2rem 0;
+  font-style: italic;
+}
+
+/* Three rows of the chosen one's actions, whatever it has (two hid actions
+   as likely as the first, the table of 2026-12-20), the rest a scroll away
+   inside */
+.to-hand-acts {
+  height: calc(3 * 1.5rem + 2 * 0.25rem);
+  overflow-y: auto;
+  align-content: flex-start;
+  gap: 0.25rem;
+  /* A shadow at the edge where more is out of sight, as a 9px scroll bar
+     says it too little (the table of 2026-12-20); the covers move with the
+     scroll, the shadows stay */
+  background:
+    linear-gradient(var(--panel) 30%, transparent) top / 100% 1.2rem no-repeat local,
+    linear-gradient(transparent, var(--panel) 70%) bottom / 100% 1.2rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 35%), transparent) top / 100% 0.6rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 35%), transparent) bottom / 100% 0.6rem no-repeat scroll;
+}
+
+.to-hand-acts button,
+.to-hand-acts .act-group > summary {
+  min-height: 0;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.9em;
+}
+
+/* One taken, or no longer open to them, kept in its place through the turn */
+.to-hand-acts button.act-gone {
+  border-style: dashed;
+}
+
+/* An action's options open above To hand, as the frame they are in scrolls
+   and would cut them off (see actGroup) */
+.to-hand .act-group {
+  position: static;
+}
+
+.to-hand .act-group-list {
+  top: auto;
+  bottom: calc(100% + 0.2rem);
+  left: var(--group-left, 0.6rem);
+}
+
+/* An action's many options, e.g. wielding each weapon carried, as one
+   button which opens them in a list over what is below, so the map does not
+   move (see statuses.js, actGroup) */
+.act-group {
+  position: relative;
+  display: inline-block;
+}
+
+.act-group > summary {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+  list-style: none;
+}
+
+.act-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.act-group > summary::after {
+  content: " \25BE";
+}
+
+.act-group > summary:hover {
+  border-color: var(--accent);
+}
+
+.act-group[open] > summary {
+  border-color: var(--accent);
+}
+
+.act-group-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.2rem);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  min-width: 14rem;
+  max-height: 60vh;
+  padding: 0.35rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+
+.act-group-list button {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.to-hand-last {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.9em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gm-tab-body {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+
+/* A tab of several parts, as Log and Time are, lays them side by side, as
+   many as fit; one of a single part, as Turns or Chosen, has the width */
+.gm-tab-body.tab-log,
+.gm-tab-body.tab-time {
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+}
+
+/* A tab with no map has room at its foot for the card of what waits, held over
+   the page, so its last row can be scrolled clear of it (see keepNoticesOffTokens
+   in play.js) */
+.gm-tab-body:not(.tab-map) {
+  padding-bottom: var(--notices-room, 0px);
+}
+
+/* The tracker in a tab is not pinned or cut short, as in a column */
+.gm-tab-body .turns-panel {
+  position: static;
+  max-height: none;
+}
+
+/* The party's cards side by side, as many as fit */
+.gm-tab-body .party-cards,
+.gm-tab-body .party-others {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+/* What goes with a character, under its card: a line each */
+.party-companions {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.party-companion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+/* The world list's places in a grid, as many columns as fit, each place and
+   each thing in it where it is, so opening a fold moves only what is below
+   it: columns balanced their content again, and things above the fold moved
+   as it opened (see The world in The GM's table on the page in docs/page/gm-screen.md) */
+.gm-tab-body .world-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  align-items: start;
+  gap: 0 1.5rem;
+}
+
+.gm-tab-body .world-places > .list-label,
+.gm-tab-body .world-places > ul {
+  grid-column: 1 / -1;
+}
+
+.gm-tab-body .world-places > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  align-items: start;
+  gap: 0 1.5rem;
+}
+
+/* The map's frame and its bar end above To hand at the top of the page: its
+   frame is the window's height less the header, the tabs, the pane's own
+   rows and To hand's room, so the tools beside the map scroll in it, and a
+   tool's rows under the map, which take room of their own, grow the page and
+   not the frame. Its tray, the last row, of a height of its own up to
+   --tray-room, is what To hand may cover there, a press of Tray (n) in To
+   hand bringing it into sight (see toHand in windows.js) */
+.gm-tab-body.tab-map .map-pane {
+  min-height: 0;
+  grid-template-rows: auto max(14rem, calc(100dvh - var(--bar-height, 3.4rem) - var(--tabs-room) - var(--to-hand-room) + var(--tray-room) - var(--pane-rows))) auto auto;
+}
+
+/* On a short window, a laptop's 768px, the rows round the map are tighter,
+   so the map is 440px or more of it where it was 390: the header, the tabs
+   and the map's own rows take less of the height, which To hand's 150px
+   leaves little of. Nothing is left out, only less padding about it (see
+   The map's frame in docs/page/gm-screen.md) */
+@media (max-height: 820px) and (min-width: 1000px) {
+  :root {
+    --tabs-room: 2.5rem;
+    --pane-rows: 9.2rem;
+    --to-hand-room: 10.65rem;
+  }
+
+  .bar {
+    padding-block: 0.25rem;
+  }
+
+  .table.tabbed {
+    gap: 0.25rem;
+    padding-top: 0.25rem;
+  }
+
+  .bar button,
+  .bar .bar-link,
+  .bar-more > summary {
+    padding-block: 0.15rem;
+  }
+
+  .gm-tab,
+  .gm-tab-out {
+    padding-block: 0.15rem;
+  }
+
+  .gm-tab-body.tab-map .map-pane {
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  /* The tools beside the map: the design tools, a dozen, in two columns,
+     under their heading, so every one, Undo among them, is in reach with no
+     scrolling of the column, in a fight or out of one */
+  .gm-tab-body.tab-map .map-tool-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .gm-tab-body.tab-map .map-tool-heading {
+    grid-column: 1 / -1;
+  }
+
+  .gm-tab-body.tab-map .map-tool {
+    min-width: 0;
+    padding-inline: 0.35rem;
+  }
+
+  .gm-tab-body.tab-map .map-head button,
+  .gm-tab-body.tab-map .map-head select,
+  .gm-tab-body.tab-map .map-bar button {
+    padding-block: 0.15rem;
+  }
+}
+
+.gm-tab-body.tab-map .map-tray {
+  max-height: var(--tray-room);
+  overflow-y: auto;
+}
+
+.table-list ul {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.table-list li button {
+  width: 100%;
+  text-align: left;
+}
+
+/* But what a line's form draws, which is as wide as it says */
+.table-list li .sheet button {
+  width: auto;
+}
+
+/* A tick box beside each thing, for the GM's selection (see The GM in docs/engine/gm.md). */
+li.pick, label.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* A prepared encounter's creature in its Start dialog, ticked, with how
+   many come beside it (see The `encounter` block in MVP44.md). */
+div.pick.how-many-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+div.pick.how-many-line > label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+input.how-many {
+  width: 5em;
+}
+
+/* An ending to choose, with its rewards, notes and read-aloud below its
+   name (see Endings in docs/dsl/scenarios.md). */
+label.pick.session-player {
+  display: block;
+}
+
+label.pick.ending {
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-bottom: 0.6rem;
+}
+
+label.pick.ending > p,
+label.pick.ending > figure {
+  flex-basis: 100%;
+  margin: 0.2rem 0 0 1.6rem;
+}
+
+.table-list .list-label button.small,
+.order button.small {
+  width: auto;
+  padding: 0.05rem 0.4rem;
+  /* A target of at least 24px, whatever the type's size */
+  min-height: 1.5rem;
+  font-size: 0.85em;
+}
+
+.selection {
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.order li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+ol.undo li {
+  margin-bottom: 0.3rem;
+}
+
+.table-list li button[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.detail table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+}
+
+.detail th {
+  text-align: left;
+  font-weight: normal;
+  color: var(--quiet);
+}
+
+.detail td, .detail th {
+  padding: 0.15rem 0.5rem 0.15rem 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.detail > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 0.25rem;
+}
+
+li.now {
+  font-weight: bold;
+}
+
+form.edit {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.15rem;
+}
+
+/* Choosing an action's inputs (see Several inputs in docs/dsl/actions.md): one option on each line, with
+   its box or number first. */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.choice input[type="number"] {
+  width: 4rem;
+}
+
+/* The Timeline's bar: To the end, and how many entries are new below */
+.timeline-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  background: var(--panel);
+}
+
+.timeline-new {
+  font-weight: 600;
+}
+
+/* What the game offers on a creature in a fight, beside its name, as Yield */
+.fight-commands {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.end-fight-commands {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+
+.end-fight-commands li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}

@@ -1,0 +1,83 @@
+/* Kinetic Campus: index cards pinned to a cork board. Served inside the
+ * selector of the sheets which use it. */
+
+--paper: #c9a26b;
+--panel: #fffef6;
+--ink: #1f2a44;
+--quiet: #5a6378;
+--line: #9fb6d8;
+--accent: #d2452f;
+--tape: rgba(244, 226, 140, 0.8);
+background: var(--paper);
+padding: 0.9rem;
+border-radius: 4px;
+font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+
+@media (prefers-color-scheme: dark) {
+  --paper: #3b2d1d;
+  --panel: #23283a;
+  --ink: #e9ecf5;
+  --quiet: #a6aec4;
+  --line: #44557a;
+  --accent: #ff7a5c;
+  --tape: rgba(150, 130, 60, 0.7);
+}
+
+.sheet-title {
+  color: var(--panel);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.sheet-group {
+  position: relative;
+  border: none;
+  border-radius: 2px;
+  background: repeating-linear-gradient(var(--panel) 0 1.45rem, var(--line) 1.45rem calc(1.45rem + 1px));
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  transform: rotate(-0.4deg);
+}
+
+.sheet-column:nth-child(even) .sheet-group {
+  transform: rotate(0.4deg);
+}
+
+.sheet-group::before {
+  content: "";
+  position: absolute;
+  top: -0.5rem;
+  left: calc(50% - 2.5rem);
+  width: 5rem;
+  height: 1.1rem;
+  background: var(--tape);
+}
+
+.sheet-group-title {
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
+.sheet-stat {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.sheet-meter {
+  accent-color: var(--accent);
+}
+
+.sheet-mark {
+  border-radius: 50%;
+  transform: none;
+}
+
+.mark-uncommon > .sheet-mark,
+.sheet-mark.mark-uncommon {
+  background: #3d7dd8;
+  border-color: #3d7dd8;
+}
+
+.mark-rare > .sheet-mark,
+.sheet-mark.mark-rare {
+  background: #c89b1e;
+  border-color: #c89b1e;
+}

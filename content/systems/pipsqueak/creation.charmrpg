@@ -1,0 +1,726 @@
+# Making a mouse (SRD l.56-216): the tables. The steps of making one are stage 3 of PLAN.md.
+
+# Backgrounds (SRD l.101-140): cross-reference HP with pips. ITEM_A and ITEM_B are the SRD's words;
+# DEFINITION_A and DEFINITION_B are the definition each is made from. Dried mushroom is a travel
+# ration. Where the SRD gives no price or size for an item (a Cartographer's Compass), the item is
+# Pipsqueak's own (OWN in items.csv, P-2 in LICENCE.md); so are the Loyal beetle's numbers.
+table "backgrounds" {
+  source = "backgrounds.csv"
+  key    = "CROSS"
+  # HP and pips read across: 10 times HP, and pips (the HP is the tens, as a d66 is)
+  column "CROSS" {
+    type = number
+  }
+  column "id" {
+    type = string
+  }
+  column "HP" {
+    type = number
+  }
+  column "PIPS" {
+    type = number
+  }
+  column "BACKGROUND" {
+    type    = string
+    default = ""
+  }
+  column "ITEM_A" {
+    type    = string
+    default = ""
+  }
+  column "ITEM_B" {
+    type    = string
+    default = ""
+  }
+  column "DEFINITION_A" {
+    type    = definition
+    default = null
+  }
+  column "DEFINITION_B" {
+    type    = definition
+    default = null
+  }
+  # The hireling a background gives (l.112, 113, 122), made with the mouse as its companion
+  column "HIRELING" {
+    type    = definition(hireling)
+    default = null
+  }
+}
+
+# Birthsign (SRD l.142-151; the same table is the birthsign of a non-player mouse, l.2050-2059).
+table "birthsigns" {
+  source = "birthsigns.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Birthsign"
+  said   = "${row.SIGN} (${row.DISPOSITION})"
+  column "id" {
+    type = string
+  }
+  column "ROLL" {
+    type = range
+  }
+  column "SIGN" {
+    type    = string
+    default = ""
+  }
+  column "DISPOSITION" {
+    type    = string
+    default = ""
+  }
+}
+
+# Coat, colour (SRD l.153-164; spelt Color there).
+table "coat_colours" {
+  source = "coat_colours.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Coat colour"
+  said   = "${row.COLOUR}"
+  column "id" {
+    type = string
+  }
+  column "ROLL" {
+    type = range
+  }
+  column "COLOUR" {
+    type    = string
+    default = ""
+  }
+}
+
+# Coat, pattern (SRD l.166-175).
+table "coat_patterns" {
+  source = "coat_patterns.csv"
+  key    = "ROLL"
+  dice   = "1d6"
+  label  = "Coat pattern"
+  said   = "${row.PATTERN}"
+  column "id" {
+    type = string
+  }
+  column "ROLL" {
+    type = range
+  }
+  column "PATTERN" {
+    type    = string
+    default = ""
+  }
+}
+
+# Roll or choose (l.97): the birthsign, the coat and the detail are each a roll step, then a choose
+# step which has chosen the option the roll found until the player chooses another (see Rolled or
+# chosen in docs/dsl/choice-processes.md). So each option is a definition, with the roll which finds
+# it as ROLL, made from the same file as the table the GM rolls on: that table is keyed by the roll,
+# and these by `id`, as a definition is named by a name
+entity_type "birthsign" {
+  label = "Birthsign"
+
+  attribute "ROLL" {
+    type    = number
+    label   = "Roll"
+    default = 0
+  }
+}
+
+table "birthsign_options" {
+  source = "birthsigns.csv"
+  key    = "id"
+  type   = birthsign
+
+  column "id" {
+    type = string
+  }
+  column "SIGN" {
+    type = string
+  }
+  column "DISPOSITION" {
+    type = string
+  }
+}
+
+definition "birthsign" {
+  for_each    = table.birthsign_options
+  type        = birthsign
+  name        = row.SIGN
+  description = row.DISPOSITION
+  ROLL        = row.ROLL
+}
+
+entity_type "coat_colour" {
+  label = "Coat colour"
+
+  attribute "ROLL" {
+    type    = number
+    label   = "Roll"
+    default = 0
+  }
+}
+
+table "coat_colour_options" {
+  source = "coat_colours.csv"
+  key    = "id"
+  type   = coat_colour
+
+  column "id" {
+    type = string
+  }
+  column "COLOUR" {
+    type = string
+  }
+}
+
+definition "coat_colour" {
+  for_each    = table.coat_colour_options
+  type        = coat_colour
+  name        = row.COLOUR
+  description = "A ${lower(row.COLOUR)} coat (a roll of ${row.ROLL})."
+  ROLL        = row.ROLL
+}
+
+entity_type "coat_pattern" {
+  label = "Coat pattern"
+
+  attribute "ROLL" {
+    type    = number
+    label   = "Roll"
+    default = 0
+  }
+}
+
+table "coat_pattern_options" {
+  source = "coat_patterns.csv"
+  key    = "id"
+  type   = coat_pattern
+
+  column "id" {
+    type = string
+  }
+  column "PATTERN" {
+    type = string
+  }
+}
+
+definition "coat_pattern" {
+  for_each    = table.coat_pattern_options
+  type        = coat_pattern
+  name        = row.PATTERN
+  description = "A ${lower(row.PATTERN)} coat (a roll of ${row.ROLL})."
+  ROLL        = row.ROLL
+}
+
+# A d66 (l.179, l.2090): two d6, the first the tens, 11 to 16, 21 to 26 and so on to 66. The
+# detail (l.177-216) and the adventure seeds (tables.charmrpg) roll it
+die "d66" {
+  faces = [11, 12, 13, 14, 15, 16, 21, 22, 23, 24, 25, 26, 31, 32, 33, 34, 35, 36,
+    41, 42, 43, 44, 45, 46, 51, 52, 53, 54, 55, 56, 61, 62, 63, 64, 65, 66]
+}
+
+table "details" {
+  source = "details.csv"
+  key    = "ROLL"
+  dice   = "1d[d66]"
+  label  = "Detail"
+  said   = "${row.DETAIL}"
+  column "id" {
+    type = string
+  }
+  column "ROLL" {
+    type = range
+  }
+  column "DETAIL" {
+    type    = string
+    default = ""
+  }
+}
+
+entity_type "detail" {
+  label = "Detail"
+
+  attribute "ROLL" {
+    type    = number
+    label   = "Roll"
+    default = 0
+  }
+}
+
+table "detail_options" {
+  source = "details.csv"
+  key    = "id"
+  type   = detail
+
+  column "id" {
+    type = string
+  }
+  column "DETAIL" {
+    type = string
+  }
+}
+
+definition "detail" {
+  for_each    = table.detail_options
+  type        = detail
+  name        = row.DETAIL
+  description = "A d66 roll of ${row.ROLL}."
+  ROLL        = row.ROLL
+}
+
+# What its background is: the row where the HP and pips of a roll cross (l.101-140)
+function "background_row" {
+  param "hp" {
+    type = number
+  }
+  param "pips" {
+    type = number
+  }
+
+  value = try(table.backgrounds[default(param.hp, 0) * 10 + default(param.pips, 0)], null)
+}
+
+# What a step says of the background a roll found, before anything is rolled too
+function "background_says" {
+  param "hp" {}
+  param "pips" {}
+
+  value = background_row(param.hp, param.pips) == null ? "Roll HP and pips first." : "A ${background_row(param.hp, param.pips).BACKGROUND}: Item A, ${background_row(param.hp, param.pips).ITEM_A}, and Item B, ${background_row(param.hp, param.pips).ITEM_B}."
+}
+
+# The hireling a background row gives, or null: Beetleherd, Ale brewer and Merchant give one in
+# place of Item A (l.112, 113, 122). It is made with the mouse as its companion, not carried
+function "background_hireling" {
+  param "hp" {}
+  param "pips" {}
+
+  value = try(background_row(param.hp, param.pips).HIRELING, null)
+}
+
+# How many of the extra background's hireling the mouse has made so far: the companions of its
+# name, less the one its own background gave, if it is the same
+function "extra_hirelings_made" {
+  param "who" {}
+
+  value = background_hireling(param.who.EXTRA_HP, param.who.EXTRA_PIPS) == null ? 0 : count(commanding(param.who), each.name == background_hireling(param.who.EXTRA_HP, param.who.EXTRA_PIPS).name) - (background_hireling(param.who.MAX_HP, param.who.PIPS) != null && background_hireling(param.who.MAX_HP, param.who.PIPS).name == background_hireling(param.who.EXTRA_HP, param.who.EXTRA_PIPS).name ? 1 : 0)
+}
+
+# Whether an item is one of the two a background row gives (l.101-140), by its name
+function "of_background" {
+  param "item" {}
+  param "hp" {}
+  param "pips" {}
+
+  value = background_row(param.hp, param.pips) != null && (param.item.name == try(background_row(param.hp, param.pips).DEFINITION_A.name, null) || param.item.name == try(background_row(param.hp, param.pips).DEFINITION_B.name, null))
+}
+
+# The highest of a mouse's three attributes (l.89-91): 9 or less gives an extra item, 7 or less two
+function "highest_attribute" {
+  param "who" {}
+
+  value = max(default(param.who.MAX_STR, 0), max(default(param.who.MAX_DEX, 0), default(param.who.MAX_WIL, 0)))
+}
+
+# How many of STR, DEX and WIL, as given now, are not what was rolled for them: a swap of two moves
+# two, and a rotation of three moves all three (l.89-91). One not given yet has not moved
+function "moved" {
+  param "who" {}
+  param "str" {}
+  param "dex" {}
+  param "wil" {}
+
+  value = length(param.who.ROLLED) < 3 ? 0 : (param.str != null && param.str != param.who.ROLLED[0] ? 1 : 0) + (param.dex != null && param.dex != param.who.ROLLED[1] ? 1 : 0) + (param.wil != null && param.wil != param.who.ROLLED[2] ? 1 : 0)
+}
+
+# How a mouse is made (SRD l.56-99). Each step says what it is in the SRD's words.
+choice_process "creation" {
+  label   = "Make a mouse"
+  creates = mouse
+  sheet   = mouse
+
+  step "roll_scores" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Roll attributes"
+    short     = "Roll 3d6 three times, keeping the two highest dice each time: STR, then DEX, then WIL, each between 2 and 12."
+    help      = "Strength and resilience, speed and agility, strength of will and charisma. They are kept in the order you rolled them. What you roll stays, however often you come back."
+    dice      = "3d6kh2"
+    times     = 3
+    order     = "rolled"
+    attribute = self.ROLLED
+  }
+
+  # The SRD: "You may swap any two attributes" (l.89-91). An assign step gives each total to an
+  # attribute, and a value given which another holds swaps them; each option is refused if it would
+  # move all three from where they were rolled, as a rotation does, so one swap is all there is
+  step "scores" {
+    kind    = "assign"
+    label   = "Swap"
+    short   = length(self.ROLLED) < 3 ? "You may swap any two attributes." : "Rolled: STR ${self.ROLLED[0]}, DEX ${self.ROLLED[1]}, WIL ${self.ROLLED[2]}. You may swap any two attributes. Choose for me keeps them as rolled."
+    suggest = { MAX_STR = default(first(self.ROLLED), 2), MAX_DEX = default(try(self.ROLLED[1], null), 2), MAX_WIL = default(try(self.ROLLED[2], null), 2) }
+    values  = self.ROLLED
+    min     = 2
+    max     = 12
+
+    option "MAX_STR" {
+      label = "STR"
+      short = "Physical strength and resilience."
+      require {
+        condition = moved(self, self.MAX_STR, self.MAX_DEX, self.MAX_WIL) <= 2
+        reason    = "Swap only two: STR, DEX and WIL can't all move."
+      }
+    }
+    option "MAX_DEX" {
+      label = "DEX"
+      short = "Speed and agility."
+      require {
+        condition = moved(self, self.MAX_STR, self.MAX_DEX, self.MAX_WIL) <= 2
+        reason    = "Swap only two: STR, DEX and WIL can't all move."
+      }
+    }
+    option "MAX_WIL" {
+      label = "WIL"
+      short = "Strength of will and charisma."
+      require {
+        condition = moved(self, self.MAX_STR, self.MAX_DEX, self.MAX_WIL) <= 2
+        reason    = "Swap only two: STR, DEX and WIL can't all move."
+      }
+    }
+  }
+
+  step "roll_hp" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "HP"
+    short     = "Hit Protection: the damage your mouse can shrug off before taking serious harm. Roll a d6."
+    dice      = "1d6"
+    attribute = self.MAX_HP
+  }
+
+  step "roll_pips" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Pips"
+    short     = "The basic currency of the mouse kingdom. Roll a d6 for your mouse's starting pips."
+    dice      = "1d6"
+    attribute = self.PIPS
+  }
+
+  # Cross-referencing HP with pips on the Background table: what your mouse was before becoming an
+  # adventurer, and two items from it (l.101-140). Armour is worn, and the rest carried in the pack
+  step "background_armour" {
+    kind  = "choose"
+    when  = self.PIPS > 0 && default(self.MAX_HP, 0) > 0
+    label = "Background: armour"
+    short = background_says(self.MAX_HP, self.PIPS)
+    from  = armour
+    to    = self.body_1
+    all   = true
+    where = of_background(this.option, self.MAX_HP, self.PIPS)
+  }
+
+  step "background_items" {
+    kind  = "choose"
+    when  = self.PIPS > 0 && default(self.MAX_HP, 0) > 0
+    label = "Background: items"
+    short = background_says(self.MAX_HP, self.PIPS)
+    from  = item
+    to    = self.pack
+    all   = true
+    where = !is_a(this.option, entity_type.armour) && of_background(this.option, self.MAX_HP, self.PIPS)
+  }
+
+  step "torches" {
+    kind  = "choose"
+    when  = self.PIPS > 0 && default(self.MAX_HP, 0) > 0
+    label = "Torches"
+    short = "Your mouse starts with torches."
+    from  = light_source
+    to    = self.pack
+    all   = true
+    where = this.option.name == definition.torches.name
+  }
+
+  step "rations" {
+    kind  = "choose"
+    when  = self.PIPS > 0 && default(self.MAX_HP, 0) > 0
+    label = "Rations"
+    short = "Your mouse starts with rations."
+    from  = item
+    to    = self.pack
+    all   = true
+    where = this.option.name == definition.travel_rations.name
+  }
+
+  step "weapon" {
+    kind  = "choose"
+    when  = self.PIPS > 0 && default(self.MAX_HP, 0) > 0
+    label = "Weapon"
+    short = "A weapon of your choice: Light, d6 in either paw, Medium, d6 or d8 in both, Heavy, d10 in both, or a ranged one."
+    from  = weapon
+    to    = self.main_paw
+    min   = 1
+    max   = 1
+    # Light armour and a shield fill the off paw (l.346), so a weapon of both paws has no room
+    where = this.option.EXAMPLE != "" && (this.option.WIELDED != "Both paws" || !contains(body_spans(self.body_1, "body_2"), "off_paw"))
+  }
+
+  # A background's hireling (l.112, 113, 122): a companion of the mouse, made with it, its HP and its
+  # STR, DEX and WIL rolled as a typical hireling's are (l.577: d6 HP, 2d6 for each). The SRD gives
+  # the Loyal beetle and the Pack rat no numbers of their own, so these are typical (LICENCE.md).
+  # It is chosen until it is not, as the one option the background offers
+  step "hireling" {
+    kind      = "choose"
+    when      = background_hireling(self.MAX_HP, self.PIPS) != null
+    label     = "Background: hireling"
+    short     = background_says(self.MAX_HP, self.PIPS)
+    from      = hireling
+    companion = true
+    min       = 1
+    max       = 1
+    where     = background_hireling(self.MAX_HP, self.PIPS) != null && this.option.name == background_hireling(self.MAX_HP, self.PIPS).name
+  }
+
+  step "hireling_hp" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling HP"
+    short     = "Roll 1d6 for your hireling's HP, as a typical hireling's."
+    on        = "hireling"
+    dice      = "1d6"
+    attribute = self.HP
+    also      = [self.MAX_HP]
+  }
+
+  step "hireling_str" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling STR"
+    short     = "Roll 2d6 for your hireling's STR, as a typical hireling's."
+    on        = "hireling"
+    dice      = "2d6"
+    attribute = self.STR
+    also      = [self.MAX_STR]
+  }
+
+  step "hireling_dex" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling DEX"
+    short     = "Roll 2d6 for your hireling's DEX, as a typical hireling's."
+    on        = "hireling"
+    dice      = "2d6"
+    attribute = self.DEX
+    also      = [self.MAX_DEX]
+  }
+
+  step "hireling_wil" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling WIL"
+    short     = "Roll 2d6 for your hireling's WIL, as a typical hireling's."
+    on        = "hireling"
+    dice      = "2d6"
+    attribute = self.WIL
+    also      = [self.MAX_WIL]
+  }
+
+  # A mouse whose highest attribute is 9 or less rolls on the Background table again, and takes
+  # Item A or B; if it is 7 or less, both (l.91-93)
+  step "extra_hp" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Another background: HP"
+    short     = "Your highest attribute is ${highest_attribute(self)}, which is 9 or less: roll the Background table again, a d6 for HP."
+    when      = highest_attribute(self) <= 9
+    dice      = "1d6"
+    attribute = self.EXTRA_HP
+  }
+
+  step "extra_pips" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Another background: pips"
+    short     = "A d6 for the pips of the other background. They are not yours, and only find its items."
+    when      = highest_attribute(self) <= 9
+    dice      = "1d6"
+    attribute = self.EXTRA_PIPS
+  }
+
+  # The other background's hireling, where it gives one: both of its two, at 7 or less, and one of
+  # them, the hireling or Item B, at 8 or 9
+  step "extra_hireling" {
+    kind      = "choose"
+    label     = "Another background: the hireling"
+    short     = "${background_says(self.EXTRA_HP, self.EXTRA_PIPS)} ${highest_attribute(self) <= 7 ? "Take both." : "Take one of them."}"
+    when      = highest_attribute(self) <= 9 && background_hireling(self.EXTRA_HP, self.EXTRA_PIPS) != null
+    from      = hireling
+    companion = true
+    min       = highest_attribute(self) <= 7 ? 1 : 0
+    max       = 1
+    where     = background_hireling(self.EXTRA_HP, self.EXTRA_PIPS) != null && this.option.name == background_hireling(self.EXTRA_HP, self.EXTRA_PIPS).name
+  }
+
+  step "extra_hireling_hp" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling HP"
+    short     = "Roll 1d6 for your hireling's HP, as a typical hireling's."
+    on        = "extra_hireling"
+    dice      = "1d6"
+    attribute = self.HP
+    also      = [self.MAX_HP]
+  }
+
+  step "extra_hireling_str" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling STR"
+    short     = "Roll 2d6 for your hireling's STR, as a typical hireling's."
+    on        = "extra_hireling"
+    dice      = "2d6"
+    attribute = self.STR
+    also      = [self.MAX_STR]
+  }
+
+  step "extra_hireling_dex" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling DEX"
+    short     = "Roll 2d6 for your hireling's DEX, as a typical hireling's."
+    on        = "extra_hireling"
+    dice      = "2d6"
+    attribute = self.DEX
+    also      = [self.MAX_DEX]
+  }
+
+  step "extra_hireling_wil" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Hireling WIL"
+    short     = "Roll 2d6 for your hireling's WIL, as a typical hireling's."
+    on        = "extra_hireling"
+    dice      = "2d6"
+    attribute = self.WIL
+    also      = [self.MAX_WIL]
+  }
+
+  step "extra_item" {
+    kind  = "choose"
+    label = "Another background: an item"
+    short = "${background_says(self.EXTRA_HP, self.EXTRA_PIPS)} Take one of them."
+    when  = highest_attribute(self) <= 9 && highest_attribute(self) > 7
+    from  = item
+    to    = self.pack
+    # One of the hireling and Item B, where the row has a hireling: the hireling taken is the one
+    min   = 1 - min(1, extra_hirelings_made(self))
+    max   = 1 - min(1, extra_hirelings_made(self))
+    where = of_background(this.option, self.EXTRA_HP, self.EXTRA_PIPS)
+  }
+
+  step "extra_items" {
+    kind  = "choose"
+    label = "Another background: both items"
+    short = "Your highest attribute is ${highest_attribute(self)}, which is 7 or less. ${background_says(self.EXTRA_HP, self.EXTRA_PIPS)} Take both."
+    when  = highest_attribute(self) <= 7
+    from  = item
+    to    = self.pack
+    all   = true
+    where = of_background(this.option, self.EXTRA_HP, self.EXTRA_PIPS)
+  }
+
+  # Birthsign, coat and a detail: roll or choose (l.97, l.142-216). Each is rolled, and the option
+  # the roll found is chosen until the player chooses another. The roll stays shown on its own step
+  step "birthsign_roll" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Birthsign roll"
+    short     = "Roll a d6 for your birthsign, and its disposition. You may choose another."
+    dice      = "1d6"
+    attribute = self.SIGN_ROLL
+  }
+
+  step "birthsign" {
+    kind    = "choose"
+    label   = "Birthsign"
+    short   = "Roll or choose: the roll's is chosen until you choose another."
+    from    = birthsign
+    to      = self.birthsign
+    min     = 1
+    max     = 1
+    default = this.option.ROLL == self.SIGN_ROLL
+  }
+
+  step "colour_roll" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Coat colour roll"
+    short     = "Roll a d6 for the colour of your coat. You may choose another."
+    dice      = "1d6"
+    attribute = self.COLOUR_ROLL
+  }
+
+  step "coat_colour" {
+    kind    = "choose"
+    label   = "Coat colour"
+    short   = "Roll or choose: the roll's is chosen until you choose another."
+    from    = coat_colour
+    to      = self.coat_colour
+    min     = 1
+    max     = 1
+    default = this.option.ROLL == self.COLOUR_ROLL
+  }
+
+  step "pattern_roll" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Coat pattern roll"
+    short     = "Roll a d6 for the pattern of your coat. You may choose another."
+    dice      = "1d6"
+    attribute = self.PATTERN_ROLL
+  }
+
+  step "coat_pattern" {
+    kind    = "choose"
+    label   = "Coat pattern"
+    short   = "Roll or choose: the roll's is chosen until you choose another."
+    from    = coat_pattern
+    to      = self.coat_pattern
+    min     = 1
+    max     = 1
+    default = this.option.ROLL == self.PATTERN_ROLL
+  }
+
+  step "detail_roll" {
+    kind      = "roll"
+    revisit   = "never"
+    label     = "Detail roll"
+    short     = "Roll two d6 for a physical detail, the first the tens: a d66. You may choose another."
+    dice      = "1d[d66]"
+    attribute = self.DETAIL_ROLL
+  }
+
+  step "detail" {
+    kind    = "choose"
+    label   = "Detail"
+    short   = "Roll or choose: the roll's is chosen until you choose another."
+    from    = detail
+    to      = self.detail
+    min     = 1
+    max     = 1
+    default = this.option.ROLL == self.DETAIL_ROLL
+  }
+
+  step "name" {
+    kind       = "text"
+    label      = "Name"
+    short      = "Choose a name appropriate for a brave mouse."
+    attribute  = self.name
+    max_length = 60
+  }
+
+  finish {
+    STR        = self.MAX_STR
+    DEX        = self.MAX_DEX
+    WIL        = self.MAX_WIL
+    HP         = self.MAX_HP
+    BACKGROUND = background_row(self.MAX_HP, self.PIPS).BACKGROUND
+  }
+}

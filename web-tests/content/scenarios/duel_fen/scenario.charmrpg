@@ -1,0 +1,78 @@
+# Duel Fen: Red and Blue against four foes on a map as large as The Drowned
+# the fen, 44 by 36, for the page's test that nothing which arrives
+# moves the map, at a laptop's size and a phone's (see Playing and The GM's
+# screen in PAGE.md). The page's other tests of it are on maps of 12 by 8
+
+scenario "duel_fen" {
+  name               = "Duel Fen"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "fen" {
+  type        = place
+  name        = "The Wide Fen"
+  description = "Reeds, black water and a hut on a hummock."
+  grid        = "square"
+  columns     = 44
+  rows        = 36
+  scale       = 5
+
+  region "hut" {
+    label = "The hut"
+    cells = [point(8, 4), point(9, 4)]
+  }
+
+  # Only reminds the GM, as a scenario's note on a place does
+  trigger "at_the_hut" {
+    label  = "The hut"
+    where  = region.hut
+    on     = "enter"
+    remind = "Read the sign on the hut's door."
+  }
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = fen
+  at       = point(4, 4)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = fen
+  at       = point(4, 6)
+}
+
+entity "ogre" {
+  type     = monster
+  name     = "Ogre"
+  location = fen
+  at       = point(30, 28)
+}
+
+entity "troll" {
+  type     = monster
+  name     = "Troll"
+  location = fen
+  at       = point(32, 30)
+}
+
+entity "imp" {
+  type     = monster
+  name     = "Imp"
+  location = fen
+  at       = point(36, 26)
+}
+
+entity "hag" {
+  type     = monster
+  name     = "Hag"
+  location = fen
+  at       = point(40, 33)
+}

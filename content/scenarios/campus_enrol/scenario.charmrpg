@@ -1,0 +1,266 @@
+# A run across campus for a character made with "Enrol", who collects their
+# deck in the break. The seat has no In-Group or cards, as what a slot holds
+# stays there, and a character brought here would lose theirs.
+scenario "campus_enrol" {
+  name               = "Campus Enrol"
+  version            = "0.1.0"
+  system             = kinetic_campus
+  min_system_version = "0.1.0"
+  player             = fresher
+}
+
+map "campus" {
+  type    = campus
+  name    = "Campus"
+  grid    = "square"
+  columns = 22
+  rows    = 3
+  scale   = 1
+
+  # The paths run side by side, with a wall between them. Rooftops to Theatre
+  # joins early, at column 5, and Theatre to Library halfway, at column 10.
+  # Library to Rooftops is a tunnel, late, at column 15.
+  wall {
+    points = [point(1, 1), point(5, 1)]
+  }
+  wall {
+    points = [point(6, 1), point(21, 1)]
+  }
+  wall {
+    points = [point(1, 2), point(10, 2)]
+  }
+  wall {
+    points = [point(11, 2), point(21, 2)]
+  }
+
+  region "tunnel_top" {
+    label = "Tunnel"
+    cells = [point(15, 0)]
+  }
+  region "tunnel_bottom" {
+    label = "Tunnel"
+    cells = [point(15, 2)]
+  }
+  region "finish" {
+    label = "The far gate"
+    cells = [point(21, 0), point(21, 1), point(21, 2)]
+  }
+
+  region "roof_1" {
+    cells = [point(3, 0)]
+  }
+
+  region "roof_2" {
+    cells = [point(8, 0)]
+  }
+
+  region "roof_3" {
+    cells = [point(13, 0)]
+  }
+
+  region "roof_4" {
+    cells = [point(18, 0)]
+  }
+
+  region "stage_1" {
+    cells = [point(3, 1)]
+  }
+
+  region "stage_2" {
+    cells = [point(8, 1)]
+  }
+
+  region "stage_3" {
+    cells = [point(13, 1)]
+  }
+
+  region "stage_4" {
+    cells = [point(18, 1)]
+  }
+
+  region "books_1" {
+    cells = [point(3, 2)]
+  }
+
+  region "books_2" {
+    cells = [point(8, 2)]
+  }
+
+  region "books_3" {
+    cells = [point(13, 2)]
+  }
+
+  region "books_4" {
+    cells = [point(18, 2)]
+  }
+}
+
+entity "roof_obstacle_1" {
+  definition = low_wall
+  location   = campus
+  at         = point(3, 0)
+  SPOT       = region.roof_1
+}
+
+entity "roof_obstacle_2" {
+  definition = pop_quiz
+  location   = campus
+  at         = point(8, 0)
+  SPOT       = region.roof_2
+}
+
+entity "roof_obstacle_3" {
+  definition = skylight
+  location   = campus
+  at         = point(13, 0)
+  SPOT       = region.roof_3
+}
+
+entity "roof_obstacle_4" {
+  definition = stage_fright
+  location   = campus
+  at         = point(18, 0)
+  SPOT       = region.roof_4
+}
+
+entity "stage_obstacle_1" {
+  definition = stage_fright
+  location   = campus
+  at         = point(3, 1)
+  SPOT       = region.stage_1
+}
+
+entity "stage_obstacle_2" {
+  definition = locked_stacks
+  location   = campus
+  at         = point(8, 1)
+  SPOT       = region.stage_2
+}
+
+entity "stage_obstacle_3" {
+  definition = dress_rehearsal
+  location   = campus
+  at         = point(13, 1)
+  SPOT       = region.stage_3
+}
+
+entity "stage_obstacle_4" {
+  definition = skylight
+  location   = campus
+  at         = point(18, 1)
+  SPOT       = region.stage_4
+}
+
+entity "books_obstacle_1" {
+  definition = pop_quiz
+  location   = campus
+  at         = point(3, 2)
+  SPOT       = region.books_1
+}
+
+entity "books_obstacle_2" {
+  definition = low_wall
+  location   = campus
+  at         = point(8, 2)
+  SPOT       = region.books_2
+}
+
+entity "books_obstacle_3" {
+  definition = locked_stacks
+  location   = campus
+  at         = point(13, 2)
+  SPOT       = region.books_3
+}
+
+entity "books_obstacle_4" {
+  definition = dress_rehearsal
+  location   = campus
+  at         = point(18, 2)
+  SPOT       = region.books_4
+}
+
+# The central path pays for its junctions with a patrol on it
+entity "hall_monitor" {
+  definition = minor_bully
+  location   = campus
+  at         = point(14, 1)
+  WAYPOINTS  = [point(14, 1), point(6, 1)]
+  ATTACKS    = entity.minor_attacks
+}
+
+# What the minor bullies fight with
+entity "minor_attacks" {
+  type     = table_deck
+  name     = "Minor attacks"
+  location = campus
+}
+
+entity "ms_ward" {
+  definition = strict_teacher
+  location   = campus
+  at         = point(16, 2)
+  WAYPOINTS  = [point(16, 2), point(4, 2)]
+  ATTACKS    = entity.minor_attacks
+}
+
+entity "fresher" {
+  type      = runner
+  name      = "Ren"
+  location  = campus
+  at        = point(0, 1)
+  PENALTIES = entity.penalties
+}
+
+entity "attack_1" {
+  definition = shove
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_2" {
+  definition = shove
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_3" {
+  definition = trip
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_4" {
+  definition = trip
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_5" {
+  definition = put_down
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_6" {
+  definition = smart_remark
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "penalties" {
+  type     = table_deck
+  name     = "Penalties"
+  location = campus
+}
+
+entity "penalty_1" {
+  definition = caught_cheating
+  location   = penalties
+  holder     = "cards"
+}
+
+entity "penalty_2" {
+  definition = item_confiscated
+  location   = penalties
+  holder     = "cards"
+}

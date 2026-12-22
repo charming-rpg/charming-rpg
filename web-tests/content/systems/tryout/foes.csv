@@ -1,0 +1,3 @@
+id,name,description,HP,SKILLS,ATTACKS
+wolf,Wolf,A grey hunter.,11,Perception,wolf_bite
+marsh_hag,Marsh hag,Lives in the reeds.,30,Stealth;Swimming,hag_bite;hag_claw

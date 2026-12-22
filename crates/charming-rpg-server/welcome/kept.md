@@ -1,0 +1,6 @@
+- **Your account**: your name and email, as your sign-in provider gives them; when you first signed in and were last seen; and when you read this page. Charming never sees your password: your sign-in provider keeps it.
+- **What you make**: your characters, unfinished characters, designs, saved dice pools, pictures and sounds, and what you do in worlds, which is kept in each world's history.
+- **Cookies**: three, only to keep you signed in. None tracks you or shows you adverts.
+- **The server's own records**: how long its work takes, by world and seat, to find faults. They hold no email, name or password.
+
+To remove your account, press **Remove my account…** on your first screen. That asks the server's operator, who removes it when they have seen the request: it is not done at once, and they may turn it down, which your first screen then says. You can take the request back while it waits. [operator contact] When it is done, your library, unfinished characters, designs, dice pools, pictures and sounds go with it, and so do your places in worlds and anything you signed there. What your characters did stays in each world's history, and a character of yours seated in a world stays there for its GM.

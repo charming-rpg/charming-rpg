@@ -1,0 +1,716 @@
+# Two rivals on one run. In the break each fills four of the twelve spots,
+# with a Trap on one of them, and stock obstacles fill the rest.
+scenario "campus_rivals" {
+  name               = "Campus Rivals"
+  version            = "0.1.0"
+  system             = kinetic_campus
+  min_system_version = "0.1.0"
+  players            = [ren, sam]
+}
+
+map "campus" {
+  type    = campus
+  name    = "Campus"
+  grid    = "square"
+  columns = 22
+  rows    = 3
+  scale   = 1
+
+  # The paths run side by side, with a wall between them. Rooftops to Theatre
+  # joins early, at column 5, and Theatre to Library halfway, at column 10.
+  # Library to Rooftops is a tunnel, late, at column 15.
+  wall {
+    points = [point(1, 1), point(5, 1)]
+  }
+  wall {
+    points = [point(6, 1), point(21, 1)]
+  }
+  wall {
+    points = [point(1, 2), point(10, 2)]
+  }
+  wall {
+    points = [point(11, 2), point(21, 2)]
+  }
+
+  region "tunnel_top" {
+    label = "Tunnel"
+    cells = [point(15, 0)]
+  }
+  region "tunnel_bottom" {
+    label = "Tunnel"
+    cells = [point(15, 2)]
+  }
+  region "finish" {
+    label = "The far gate"
+    cells = [point(21, 0), point(21, 1), point(21, 2)]
+  }
+
+  region "roof_1" {
+    cells = [point(3, 0)]
+  }
+
+  region "roof_2" {
+    cells = [point(8, 0)]
+  }
+
+  region "roof_3" {
+    cells = [point(13, 0)]
+  }
+
+  region "roof_4" {
+    cells = [point(18, 0)]
+  }
+
+  region "stage_1" {
+    cells = [point(3, 1)]
+  }
+
+  region "stage_2" {
+    cells = [point(8, 1)]
+  }
+
+  region "stage_3" {
+    cells = [point(13, 1)]
+  }
+
+  region "stage_4" {
+    cells = [point(18, 1)]
+  }
+
+  region "books_1" {
+    cells = [point(3, 2)]
+  }
+
+  region "books_2" {
+    cells = [point(8, 2)]
+  }
+
+  region "books_3" {
+    cells = [point(13, 2)]
+  }
+
+  region "books_4" {
+    cells = [point(18, 2)]
+  }
+}
+
+# The twelve spots, an entity made from each row: where on the map, its
+# region, the tag a card placed there must have, and its stock obstacle
+table "spots" {
+  key  = "KEY"
+  rows = [
+    { KEY = "roof_spot_1", NAME = "the rooftops, spot 1", X = 3, Y = 0, REGION = region.roof_1, TAG = "Physical", STOCK = low_wall },
+    { KEY = "roof_spot_2", NAME = "the rooftops, spot 2", X = 8, Y = 0, REGION = region.roof_2, TAG = "Academic", STOCK = pop_quiz },
+    { KEY = "roof_spot_3", NAME = "the rooftops, spot 3", X = 13, Y = 0, REGION = region.roof_3, TAG = "Physical", STOCK = skylight },
+    { KEY = "roof_spot_4", NAME = "the rooftops, spot 4", X = 18, Y = 0, REGION = region.roof_4, TAG = "Extracurricular", STOCK = stage_fright },
+    { KEY = "stage_spot_1", NAME = "the theatre, spot 1", X = 3, Y = 1, REGION = region.stage_1, TAG = "Extracurricular", STOCK = stage_fright },
+    { KEY = "stage_spot_2", NAME = "the theatre, spot 2", X = 8, Y = 1, REGION = region.stage_2, TAG = "Academic", STOCK = locked_stacks },
+    { KEY = "stage_spot_3", NAME = "the theatre, spot 3", X = 13, Y = 1, REGION = region.stage_3, TAG = "Extracurricular", STOCK = dress_rehearsal },
+    { KEY = "stage_spot_4", NAME = "the theatre, spot 4", X = 18, Y = 1, REGION = region.stage_4, TAG = "Physical", STOCK = skylight },
+    { KEY = "books_spot_1", NAME = "the library, spot 1", X = 3, Y = 2, REGION = region.books_1, TAG = "Academic", STOCK = pop_quiz },
+    { KEY = "books_spot_2", NAME = "the library, spot 2", X = 8, Y = 2, REGION = region.books_2, TAG = "Physical", STOCK = low_wall },
+    { KEY = "books_spot_3", NAME = "the library, spot 3", X = 13, Y = 2, REGION = region.books_3, TAG = "Academic", STOCK = locked_stacks },
+    { KEY = "books_spot_4", NAME = "the library, spot 4", X = 18, Y = 2, REGION = region.books_4, TAG = "Extracurricular", STOCK = dress_rehearsal },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+
+  column "NAME" {
+    type = string
+  }
+
+  column "X" {
+    type = number
+  }
+
+  column "Y" {
+    type = number
+  }
+
+  column "REGION" {
+    type = region
+  }
+
+  column "TAG" {
+    type = string
+  }
+
+  column "STOCK" {
+    type = definition(obstacle)
+  }
+}
+
+entity "spot" {
+  for_each   = table.spots
+  type       = spot
+  name       = row.NAME
+  location   = campus
+  at         = point(row.X, row.Y)
+  attributes = row
+  ignore     = ["NAME", "X", "Y"]
+}
+
+entity "ren" {
+  type       = runner
+  name       = "Ren"
+  location   = campus
+  at         = point(0, 0)
+  START      = point(0, 0)
+  CHAIN_SIZE = 4
+  SKILLS     = ["Track and Field"]
+  CHAIN      = 4
+  OBSTACLES  = entity.obstacle_table
+  TRAPS      = entity.trap_table
+}
+
+entity "ren_card_1" {
+  definition = sprint
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_2" {
+  definition = sprint
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_3" {
+  definition = leap
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_4" {
+  definition = wall_run
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_5" {
+  definition = shortcut
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_6" {
+  definition = study
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_7" {
+  definition = cram
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_8" {
+  definition = improvise
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_9" {
+  definition = somersault
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_10" {
+  definition = somersault
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_11" {
+  definition = footnote
+  location   = ren
+  holder     = "deck"
+}
+
+entity "ren_card_12" {
+  definition = double_twist
+  location   = ren
+  holder     = "deck"
+}
+
+entity "sam" {
+  type       = runner
+  name       = "Sam"
+  location   = campus
+  at         = point(0, 2)
+  START      = point(0, 2)
+  CHAIN_SIZE = 4
+  SKILLS     = ["Acrobatics"]
+  CHAIN      = 4
+  OBSTACLES  = entity.obstacle_table
+  TRAPS      = entity.trap_table
+}
+
+entity "sam_card_1" {
+  definition = study
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_2" {
+  definition = study
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_3" {
+  definition = cram
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_4" {
+  definition = cram
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_5" {
+  definition = shortcut
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_6" {
+  definition = sprint
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_7" {
+  definition = leap
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_8" {
+  definition = improvise
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_9" {
+  definition = somersault
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_10" {
+  definition = somersault
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_11" {
+  definition = footnote
+  location   = sam
+  holder     = "deck"
+}
+
+entity "sam_card_12" {
+  definition = double_twist
+  location   = sam
+  holder     = "deck"
+}
+
+entity "obstacle_table" {
+  type     = table_deck
+  name     = "Obstacles"
+  location = shop
+}
+
+entity "trap_table" {
+  type     = table_deck
+  name     = "Traps"
+  location = shop
+}
+
+entity "table_obstacle_1" {
+  definition = low_wall
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_2" {
+  definition = skylight
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_3" {
+  definition = roof_gap
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_4" {
+  definition = low_wall
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_5" {
+  definition = skylight
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_6" {
+  definition = roof_gap
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_7" {
+  definition = low_wall
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_8" {
+  definition = skylight
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_9" {
+  definition = roof_gap
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_10" {
+  definition = pop_quiz
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_11" {
+  definition = locked_stacks
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_12" {
+  definition = stern_librarian
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_13" {
+  definition = pop_quiz
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_14" {
+  definition = locked_stacks
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_15" {
+  definition = stern_librarian
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_16" {
+  definition = pop_quiz
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_17" {
+  definition = locked_stacks
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_18" {
+  definition = stern_librarian
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_19" {
+  definition = stage_fright
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_20" {
+  definition = dress_rehearsal
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_21" {
+  definition = opening_night
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_22" {
+  definition = stage_fright
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_23" {
+  definition = dress_rehearsal
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_24" {
+  definition = opening_night
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_25" {
+  definition = stage_fright
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_26" {
+  definition = dress_rehearsal
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_obstacle_27" {
+  definition = opening_night
+  location   = obstacle_table
+  holder     = "cards"
+}
+
+entity "table_trap_1" {
+  definition = tripwire
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "table_trap_2" {
+  definition = oiled
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "table_trap_3" {
+  definition = tripwire
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "table_trap_4" {
+  definition = oiled
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "table_trap_5" {
+  definition = tripwire
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "table_trap_6" {
+  definition = oiled
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "table_trap_7" {
+  definition = tripwire
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "table_trap_8" {
+  definition = oiled
+  location   = trap_table
+  holder     = "cards"
+}
+
+entity "hall_monitor" {
+  definition = minor_bully
+  location   = campus
+  at         = point(14, 1)
+  WAYPOINTS  = [point(14, 1), point(6, 1)]
+  ATTACKS    = entity.minor_attacks
+  TRAP_LEG   = 1
+  TRAPS      = entity.trap_table
+}
+
+entity "minor_attacks" {
+  type     = table_deck
+  name     = "Minor attacks"
+  location = campus
+}
+
+entity "attack_1" {
+  definition = shove
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_2" {
+  definition = shove
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_3" {
+  definition = trip
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_4" {
+  definition = trip
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_5" {
+  definition = put_down
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+entity "attack_6" {
+  definition = smart_remark
+  location   = minor_attacks
+  holder     = "cards"
+}
+
+# What can be bought in a break. It is a place of its own: anything on a map
+# with no position is in the GM's tray, where a player cannot choose it.
+entity "shop" {
+  type = shop
+  name = "Campus Store"
+}
+
+# The shop, an offer made from each row: a card, clothing or a skill
+table "offers" {
+  key  = "KEY"
+  rows = [
+    { KEY = "offer_sprint", NAME = "Sprint", KIND = "card", ITEM = sprint, SKILL = "", RARITY = "common", PRICE = 0, PIECE = "" },
+    { KEY = "offer_wall_run", NAME = "Wall Run", KIND = "card", ITEM = wall_run, SKILL = "", RARITY = "uncommon", PRICE = 0, PIECE = "" },
+    { KEY = "offer_cram", NAME = "Cram", KIND = "card", ITEM = cram, SKILL = "", RARITY = "common", PRICE = 0, PIECE = "" },
+    { KEY = "offer_double_twist", NAME = "Double Twist", KIND = "card", ITEM = double_twist, SKILL = "", RARITY = "rare", PRICE = 0, PIECE = "" },
+    { KEY = "offer_cap", NAME = "Lucky Cap", KIND = "clothing", ITEM = lucky_cap, SKILL = "", RARITY = "common", PRICE = 8, PIECE = "head" },
+    { KEY = "offer_jacket", NAME = "Varsity Jacket", KIND = "clothing", ITEM = varsity_jacket, SKILL = "", RARITY = "common", PRICE = 12, PIECE = "body" },
+    { KEY = "offer_shoes", NAME = "Orthopaedic Shoes", KIND = "clothing", ITEM = orthopaedic_shoes, SKILL = "", RARITY = "common", PRICE = 2, PIECE = "feet" },
+    { KEY = "offer_acrobatics", NAME = "Acrobatics", KIND = "skill", ITEM = null, SKILL = "Acrobatics", RARITY = "common", PRICE = 0, PIECE = "" },
+    { KEY = "offer_track", NAME = "Track and Field", KIND = "skill", ITEM = null, SKILL = "Track and Field", RARITY = "common", PRICE = 0, PIECE = "" },
+  ]
+
+  column "KEY" {
+    type = string
+  }
+
+  column "NAME" {
+    type = string
+  }
+
+  column "KIND" {
+    type = string
+  }
+
+  column "ITEM" {
+    type    = definition
+    default = null
+  }
+
+  column "SKILL" {
+    type    = string
+    default = ""
+  }
+
+  column "RARITY" {
+    type = string
+  }
+
+  column "PRICE" {
+    type = number
+  }
+
+  column "PIECE" {
+    type = string
+  }
+}
+
+entity "offer" {
+  for_each   = table.offers
+  type       = offer
+  name       = row.NAME
+  location   = shop
+  attributes = row
+  ignore     = ["NAME"]
+}
+
+entity "ren_group" {
+  definition = jock
+  location   = ren
+  holder     = "group"
+}
+
+entity "sam_group" {
+  definition = swot
+  location   = sam
+  holder     = "group"
+}
+
+entity "penalties" {
+  type     = table_deck
+  name     = "Penalties"
+  location = campus
+}
+
+entity "penalty_1" {
+  definition = caught_cheating
+  location   = penalties
+  holder     = "cards"
+}
+
+entity "penalty_2" {
+  definition = item_confiscated
+  location   = penalties
+  holder     = "cards"
+}
+
+entity "penalty_3" {
+  definition = double_special_probation
+  location   = penalties
+  holder     = "cards"
+}
+
+entity "deliver_homework" {
+  type     = quest
+  name     = "Deliver Homework"
+  location = shop
+  PICKUP   = region.tunnel_top
+  SIZE     = "small"
+}
+
+entity "steal_test_key" {
+  type     = quest
+  name     = "Steal Test Key"
+  location = shop
+  PICKUP   = region.tunnel_bottom
+  SIZE     = "big"
+  RISK     = 30
+}

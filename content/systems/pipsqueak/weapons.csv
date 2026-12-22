@@ -1,0 +1,14 @@
+id,name,WEAPON_CLASS,DIE_ONE,DIE_BOTH,RANGED,WIELDED,SPECIAL,EXAMPLE,PRICE,SLOTS,ALWAYS_MARK
+improvised_weapon,Improvised,Improvised,6,6,false,Main paw/both paws,Always mark usage after a fight.,"twig, rock, etc.",1,1,true
+light_weapon,Light,Light,6,0,false,Main paw/off paw,"If attacking with two weapons, roll both dice and use the best result.","Needle, dagger, hatchet",10,1,false
+medium_weapon,Medium,Medium,6,8,false,Main paw/both paws,"Does d6 damage in one paw, d8 wielded in both.","Sword, axe, staff",20,1,false
+heavy_weapon,Heavy,Heavy,0,10,false,Both paws,,"Trashhook, spear, heavy hammer",40,2,false
+light_ranged,Light ranged,Light ranged,6,0,true,Main paw,,"Sling, light crossbow",10,1,false
+heavy_ranged,Heavy ranged,Heavy ranged,0,8,true,Both paws,,"Bow, heavy crossbow",40,2,false
+dagger,Dagger,Light,6,0,false,Main paw/off paw,"If attacking with two weapons, roll both dice and use the best result.",,10,1,false
+needle_weapon,Needle,Light,6,0,false,Main paw/off paw,"If attacking with two weapons, roll both dice and use the best result.",,10,1,false
+hammer_weapon,Hammer,Medium,6,8,false,Main paw/both paws,"Does d6 damage in one paw, d8 wielded in both.",,20,1,false
+axe,Axe,Medium,6,8,false,Main paw/both paws,"Does d6 damage in one paw, d8 wielded in both.",,20,1,false
+pickaxe,Pickaxe,Medium,6,8,false,Main paw/both paws,"Does d6 damage in one paw, d8 wielded in both.",,20,1,false
+trashhook,Trashhook,Heavy,0,10,false,Both paws,,,40,2,false
+spear,Spear,Heavy,0,10,false,Both paws,,,40,2,false

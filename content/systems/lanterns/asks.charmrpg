@@ -1,0 +1,35 @@
+# What the GM asks of the crew: the GM says what comes and how much a miss
+# hurts, and the player chooses the stat to meet it with (see Asks in docs/dsl/asks.md)
+ask "weather_it" {
+  label    = "Weather it"
+  for      = crew
+  question = "${param.what} comes. Weather it?"
+
+  param "what" {
+    type    = string
+    label   = "What comes"
+    default = "The storm"
+  }
+  param "hurt" {
+    type    = number
+    label   = "Hurt on a miss"
+    options = [1, 2]
+    default = 1
+  }
+
+  input "with" {
+    label   = "With what?"
+    options = ["Salt", "Heart"]
+  }
+
+  effect "roll_move" "weather" {
+    stat = input.with == "Salt" ? self.SALT : self.HEART
+  }
+  effect "change" {
+    when      = call.weather.grade == outcome.move.miss
+    attribute = self.HURT
+    by        = param.hurt
+  }
+
+  message = "${self.name} weathers it with ${input.with}: ${call.weather.total}. %{ if call.weather.grade == outcome.move.full }It passes.%{ else }%{ if call.weather.grade == outcome.move.partial }It passes, at a cost.%{ else }It hurts.%{ endif }%{ endif }"
+}

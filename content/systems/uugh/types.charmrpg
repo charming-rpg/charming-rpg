@@ -1,0 +1,195 @@
+# Anything which can bonk and be bonked
+entity_type "being" {
+  abstract = true
+
+  attribute "STR" {
+    type  = number
+    label = "Strength"
+  }
+  attribute "INT" {
+    type  = number
+    label = "Intelligence"
+  }
+  attribute "BNK" {
+    type  = number
+    label = "Bonk"
+  }
+  attribute "LIF" {
+    type   = number
+    label  = "Life"
+    logged = true
+  }
+  # Bonked beings cannot do anything (see become_bonked in rules.charmrpg)
+  attribute "BONKED" {
+    type    = bool
+    default = false
+    label   = "Bonked"
+  }
+  # Bonked at least once, so no longer caught unaware (see modifiers.charmrpg)
+  attribute "WARY" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+
+  slot "hand" {
+    holds = item
+  }
+  container "inventory" {
+    holds = item
+  }
+}
+
+entity_type "character" {
+  extends = being
+
+  # Skills, from 1 to 100: the chance of success, before modifiers
+  attribute "THROW" {
+    type    = number
+    label   = "Throw"
+    default = 1
+    logged  = true
+  }
+  attribute "SNEAK" {
+    type    = number
+    label   = "Sneak"
+    default = 1
+    logged  = true
+  }
+
+  attribute "AWAKE" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # One reaction each round, e.g. to Duck (see reactions.charmrpg), back as the
+  # round passes, before anything acts in it
+  attribute "REACTIONS" {
+    type    = number
+    default = 1
+    label   = "Reactions"
+    refill {
+      on = round_passes
+    }
+  }
+
+  # How hard Uugh bonks; an empty hand adds nothing
+  derived "HIT_BONK" {
+    label = "Hit Bonk (with what is in hand)"
+    value = self.STR + bonk_of(self.hand, "weapon")
+  }
+  derived "THROW_BONK" {
+    label = "Throw Bonk (with what is in hand)"
+    value = self.BNK + bonk_of(self.hand, "throwable")
+  }
+}
+
+entity_type "creature" {
+  extends = being
+
+  attribute "DISTANCE" {
+    type    = enum
+    values  = ["near", "far"]
+    default = "near"
+    label   = "Distance"
+  }
+  # Each miss or noisy sneak startles a creature (see startle in
+  # procedures.charmrpg). Not logged: the messages say how it reacts, and its Mood
+  # shows how scared it is
+  attribute "STARTLED" {
+    type    = number
+    default = 0
+    label   = "Startled"
+  }
+  # How many scares a creature takes before it runs away (see run_away in
+  # rules.charmrpg)
+  attribute "MORALE" {
+    type    = number
+    default = 2
+    label   = "Morale"
+  }
+
+  # One more scare and it runs away
+  derived "NERVOUS" {
+    hidden = true
+    value  = self.STARTLED + 1 >= self.MORALE && !self.BONKED
+  }
+  # Close by, and has not noticed Uugh: easy to hit (see modifiers.charmrpg)
+  derived "UNAWARE" {
+    hidden = true
+    value  = self.DISTANCE == "near" && self.STARTLED == 0 && !self.WARY
+  }
+  # Beasts bite back (see bite_back in rules.charmrpg)
+  derived "BITES_BACK" {
+    hidden = true
+    value  = is_a(self, entity_type.beast)
+  }
+
+  # How the creature feels, so the player can see what a miss would do
+  derived "MOOD" {
+    label = "Mood"
+    value = self.BONKED ? "bonked" : (
+      self.BITES_BACK ? "fierce: it bite back!" : (
+      self.NERVOUS ? "nervous: one more scare and it runs!" : (
+      self.UNAWARE ? "unaware: easy to hit" : "calm")))
+  }
+}
+
+# A fierce creature, which bites back (see bite_back in rules.charmrpg), and is
+# usually brave, with a high Morale. Bite is a skill, like Throw and Sneak
+# (see The Skill Rule in GAME.md).
+entity_type "beast" {
+  extends = creature
+
+  attribute "BITE" {
+    type    = number
+    label   = "Bite"
+    default = 1
+    logged  = true
+  }
+  # Rounds of anger left, and who it is angry with (see bite_back in
+  # rules.charmrpg)
+  attribute "ANGER" {
+    type    = number
+    default = 0
+    label   = "Anger"
+  }
+  attribute "QUARRY" {
+    type    = being
+    default = null
+    hidden  = true
+  }
+
+  derived "ANGRY" {
+    hidden = true
+    value  = self.ANGER > 0 && self.QUARRY != null && !self.BONKED
+  }
+}
+
+entity_type "item" {
+  attribute "TAGS" {
+    type    = set(string)
+    default = []
+    label   = "Tags"
+  }
+  attribute "BONK" {
+    type    = number
+    label   = "Bonk"
+    default = 0
+  }
+  attribute "THROW_MOD" {
+    type    = number
+    label   = "Throw modifier"
+    default = 0
+  }
+}
+
+entity_type "place" {
+  is_map = true
+
+  attribute "EXITS" {
+    type    = list(place)
+    default = []
+    label   = "Exits"
+  }
+}

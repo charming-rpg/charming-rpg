@@ -1,0 +1,33 @@
+# Two heroes made with the character maker, as a scenario's ready-made party
+# is, for testing "Take a ready-made one" in Make a character (see Make a
+# character in PAGE.md)
+scenario "tryout_party" {
+  name               = "Tryout Party"
+  version            = "0.1.0"
+  system             = tryout
+  min_system_version = "0.1.0"
+  players            = [pip, quill]
+  gm                 = "manual"
+}
+
+entity "pip" {
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Pip" }
+    step "roll" { rolled = [4, 3, 3] }
+    step "scores" { values = { MIGHT = 4, GRACE = 3, WITS = 3 } }
+    step "wares" { chosen = [rope] }
+  }
+}
+
+entity "quill" {
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Quill" }
+    step "roll" { rolled = [4, 3, 2] }
+    step "scores" { values = { MIGHT = 2, GRACE = 3, WITS = 4 } }
+    step "wares" { chosen = [lamp] }
+  }
+}

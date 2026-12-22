@@ -1,0 +1,10 @@
+id,name,TAG,DIFFICULTY
+low_wall,Low Wall,Physical,10
+skylight,Skylight,Physical,20
+roof_gap,Gap Between Roofs,Physical,30
+pop_quiz,Pop Quiz,Academic,10
+locked_stacks,Locked Stacks,Academic,20
+stern_librarian,Stern Librarian,Academic,30
+stage_fright,Stage Fright,Extracurricular,10
+dress_rehearsal,Dress Rehearsal,Extracurricular,20
+opening_night,Opening Night,Extracurricular,30

@@ -1,0 +1,140 @@
+# Foes and the attacks they make, for the page's tests of the Editor's form
+# for an attack (see Forms derived from the game system in MVP44.md): an
+# attack is a row of its own table, listed by the foe's row, with its key
+# for its own `ATTACK`, its numbers in sections, its rare ones folded, and
+# its stat block line for a card.
+entity_type "foe" {
+  attribute "HP" {
+    type    = number
+    default = 5
+    label   = "Hit points"
+  }
+  # Skills by name, from a fixed list: a name the game does not have is
+  # refused (see Fixed values in docs/dsl/entity-types.md)
+  attribute "SKILLS" {
+    type    = set(string)
+    values  = ["Climbing", "Perception", "Stealth", "Swimming"]
+    default = []
+    label   = "Skills"
+    section = "Skills"
+  }
+}
+
+entity_type "foe_attack" {
+  ability {
+    holder = foe
+    label  = "Attacks"
+  }
+
+  attribute "REACH" {
+    type    = number
+    default = 5
+    label   = "Reach (feet)"
+    section = "Attack"
+  }
+  attribute "DICE_COUNT" {
+    type    = number
+    default = 0
+    label   = "Number of dice"
+    section = "Damage"
+  }
+  attribute "DICE_SIDES" {
+    type    = number
+    default = 0
+    label   = "Sides on each die"
+    section = "Damage"
+  }
+  attribute "VENOM" {
+    type    = string
+    default = ""
+    label   = "Venom it carries"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+  attribute "VENOM_DC" {
+    type    = number
+    default = 0
+    label   = "Save against the venom"
+    section = "Riders and rare cases"
+    folded  = true
+  }
+}
+
+table "foes" {
+  source = "foes.csv"
+  key    = "id"
+  type   = foe
+
+  column "ATTACKS" {
+    type    = list(definition)
+    default = []
+    label   = "Attacks"
+    section = "Actions"
+  }
+}
+
+definition "foe" {
+  for_each   = table.foes
+  type       = foe
+  attributes = row
+  ignore     = ["ATTACKS"]
+  abilities  = row.ATTACKS
+}
+
+table "foe_attacks" {
+  source = "foe_attacks.csv"
+  key    = "id"
+  type   = foe_attack
+
+  # Empty where the row gives none, so the attack says it from its numbers
+  column "description" {
+    type       = string
+    default    = ""
+    not_copied = true
+  }
+
+  # The attack's own key, so a new row, or a copy, needs none typed
+  column "ATTACK" {
+    type    = definition(foe_attack)
+    default = key
+  }
+}
+
+definition "foe_attack" {
+  for_each    = table.foe_attacks
+  type        = foe_attack
+  attributes  = row
+  ignore      = ["ATTACK"]
+  description = row.description != "" ? row.description : foe_attack_text(self)
+}
+
+# What an attack says of itself where its row gives no words
+function "foe_attack_text" {
+  param "attack" {}
+
+  value = "Reach ${param.attack.REACH} ft. Hit: ${param.attack.DICE_COUNT}d${param.attack.DICE_SIDES}."
+}
+
+sheet "foe_attack" {
+  subject_type = foe_attack
+
+  card {
+    text "line" {
+      label = ""
+      value = "***${subject.name}.*** ${subject.description}"
+    }
+  }
+
+  page "attack" {
+    label = "Attack"
+
+    group "attack" {
+      label = "Attack"
+
+      text "line" {
+        label = ""
+        value = "***${subject.name}.*** ${subject.description}"
+      }
+    }
+  }
+}

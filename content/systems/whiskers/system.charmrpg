@@ -1,0 +1,14 @@
+# The game docs/TUTORIAL.md builds, a step at a time
+system "whiskers" {
+  name        = "Whiskers"
+  version     = "0.1.0"
+  kind        = "example"
+  description = "A small example game: mice on a mission for cheese and crumbs, with a cat who must not wake."
+
+  # Every action takes a minute, unless it says otherwise
+  time {
+    unit   = "minute"
+    event  = minute_passes
+    action = 1
+  }
+}

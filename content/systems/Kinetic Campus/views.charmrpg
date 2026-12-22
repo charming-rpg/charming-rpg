@@ -1,0 +1,117 @@
+# Panels and views: the campus map, the standing, the hand, what a runner is up against, the draft and the deck
+
+panel "campus_map" {
+  kind = "map"
+  map  = subject.map
+}
+
+panel "standing" {
+  kind  = "summary"
+  title = subject.name
+  text  = "Cool ${subject.COOL} of ${subject.MAX_COOL}. Moxie ${subject.MOXIE}.%{ if !subject.RUNNING } You draw 5 cards when the run starts.%{ endif }%{ if subject.QUEST != null } On a quest: ${subject.QUEST.name}%{ if subject.CARRYING }, and carrying it%{ endif }.%{ endif } Turn ${subject.RUN_TURN + 1}%{ if subject.RUN_TURN >= 6 }, and the bell has gone%{ endif }.%{ if subject.PLAYED } You have played your card this turn.%{ endif }"
+}
+
+panel "hand" {
+  kind  = "entity_list"
+  title = "Hand"
+
+  list "In hand" {
+    items = subject.hand
+  }
+}
+
+# What is being decided now, over the map, where it cannot be missed
+panel "up_against" {
+  kind      = "summary"
+  title     = "Up against ${subject.AGAINST.name}"
+  visible   = subject.AGAINST != null
+  above_map = true
+
+  list "Against" {
+    items = compact([subject.AGAINST])
+  }
+  list "Playing" {
+    items = compact(concat([subject.lead], subject.tricks))
+  }
+  text = "%{ if subject.FOE != null }In a battle with ${subject.FOE.name}, Nerve ${subject.FOE.NERVE}. %{ endif }${subject.AGAINST.TAG}, Difficulty ${subject.AGAINST.KNOWN_DIFFICULTY}%{ if subject.incoming != null }, Hit ${subject.incoming.HIT}%{ endif }. %{ if subject.lead != null }Playing ${subject.lead.name}%{ if length(subject.tricks) > 0 } with ${join([for t in subject.tricks : t.name], " and ")}%{ endif }: ${stunt_chance(subject.lead, subject.AGAINST.TAG, subject.AGAINST.KNOWN_DIFFICULTY, subject.GROUP_TAG, subject.SKILLS, length(subject.tricks))}%.%{ else }%{ if subject.PLAYED }You have played your card this turn.%{ else }Choose a stunt from your hand.%{ endif }%{ endif }"
+}
+
+panel "draft" {
+  kind    = "entity_list"
+  title   = "Drawn in the break"
+  visible = length(subject.drafted) + length(subject.drafted_traps) > 0
+
+  list "To place" {
+    items = concat(subject.drafted, subject.drafted_traps)
+  }
+}
+
+# By name, as the deck's own order is secret
+panel "deck" {
+  kind    = "entity_list"
+  title   = "Your deck"
+  visible = subject.HAS_CARDS
+
+  list "In the deck" {
+    select {
+      from     = card
+      in       = subject
+      where    = contains(subject.deck, each)
+      order_by = each.name
+    }
+  }
+}
+
+panel "outfit" {
+  kind    = "entity_list"
+  title   = "Wearing"
+  visible = length(subject.outfit) > 0
+
+  list "Outfit" {
+    items = subject.outfit
+  }
+}
+
+panel "piles" {
+  kind  = "summary"
+  title = "Piles"
+  text  = "${length(subject.deck)} in the deck, ${length(subject.discard)} discarded."
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 8
+}
+
+view "play" {
+  subject = viewer
+  panels  = [campus_map, up_against, standing, hand, draft, deck, outfit, piles, actions, event_log]
+}
+
+panel "sheet" {
+  kind = "attributes"
+}
+
+view "character_sheet" {
+  subject = viewer
+  sheet   = runner
+}
+
+panel "about" {
+  kind = "attributes"
+}
+
+view "about_a_card" {
+  subject_type = card
+  panels       = [about]
+}
+
+view "about_a_patrol" {
+  subject_type = patroller
+  panels       = [about]
+}

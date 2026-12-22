@@ -1,0 +1,890 @@
+/* The workshop: a GM's designs, and each file as text and structure (see
+   The workshop in MVP44.md) */
+.workshop-panel .designs {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+}
+
+/* A design a row: its name, its game system and files, and Open, each in
+ * its column, so Open is in one place down the list. */
+.workshop-panel .designs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.workshop-panel .designs .design-notes {
+  grid-column: 1 / -1;
+  font-size: 0.9em;
+}
+
+.workshop-panel .designs li.hint {
+  display: block;
+  border: none;
+}
+
+/* Each design's Open and Remove, together in the last column */
+.workshop-panel .designs .design-do {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* The designs still being read: waiting, not the answer */
+.workshop-panel .designs li.loading, .characters p.loading {
+  cursor: progress;
+  animation: designs-loading 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes designs-loading {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workshop-panel .designs li.loading, .characters p.loading {
+    animation: none;
+  }
+}
+
+/* On a phone, a design's name and its Open on one line, and what it is on
+   the next, so a long name does not push the row past the screen */
+.workshop-panel .designs .design-name {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  .workshop-panel .designs li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .workshop-panel .designs li > .hint {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+.workshop-panel .design-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.workshop {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 100vh;
+  /* Centred on a very large screen, not kept to its left edge */
+  max-width: 140rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* What the workshop says, at the foot of the screen, over the work, so it
+ * never moves it; clicks go through it to what is under */
+.workshop > .said {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 20;
+  transform: translateX(-50%);
+  max-width: min(48rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+  pointer-events: none;
+}
+
+.workshop > .said:empty {
+  display: none;
+}
+
+.workshop > .said.error {
+  border-color: var(--error);
+}
+
+.ws-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.ws-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.ws-header .buttons {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* The buttons which make a world, set apart from the rest */
+.ws-makes-world {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--line);
+}
+
+.ws-makes-world .hint {
+  font-size: 0.85rem;
+}
+
+/* A world drawn in and left, offered back above the test worlds */
+.ws-drawn-left {
+  border-left: 3px solid var(--accent);
+  padding: 0.3rem 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.ws-drawn-left p {
+  margin: 0 0 0.3rem;
+}
+
+/* Remove design's choice to take its test worlds with it */
+.ws-with-tests {
+  display: block;
+  margin: 0.6rem 0;
+}
+
+/* The workshop's text boxes for words, such as read-aloud and notes, read
+ * as words, as tall as what is in them, not as code */
+.workshop textarea:not(.ws-text) {
+  width: 100%;
+  min-height: 4.5em;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font: inherit;
+  line-height: 1.4;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.ws-header .kept {
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.file-button input[type="file"] {
+  max-width: 14rem;
+}
+
+.ws-more {
+  position: relative;
+}
+
+.ws-more summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.ws-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.ws-more summary::after {
+  content: " ▾";
+}
+
+.ws-more-list {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  padding: 0.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  min-width: 12rem;
+}
+
+.ws-more-list .danger {
+  margin-top: 0.4rem;
+  color: var(--error);
+  border-color: var(--error);
+}
+
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* On a phone, the header's buttons in one row, smaller */
+@media (max-width: 760px) {
+  .ws-header {
+    gap: 0.3rem 0.6rem;
+  }
+
+  .ws-header h1 {
+    font-size: 1.1rem;
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .ws-header .kept {
+    order: 2;
+  }
+
+  .ws-header .buttons {
+    order: 3;
+    margin-left: 0;
+    gap: 0.3rem;
+  }
+
+  .ws-header .buttons button,
+  .ws-more summary {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+.ws-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .ws-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ws-side h2,
+.ws-check h2,
+.ws-file-bar h2 {
+  font-size: 1rem;
+  margin: 0 0 0.4rem;
+}
+
+.ws-files {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.5rem;
+}
+
+.ws-files button {
+  width: 100%;
+  text-align: left;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  background: none;
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
+}
+
+.ws-files li.chosen button {
+  border-color: var(--line);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.ws-check {
+  margin-top: 1rem;
+}
+
+.ws-check .ok {
+  color: var(--info);
+}
+
+.ws-problems {
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+
+.ws-problems li {
+  margin-bottom: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.ws-problems li.error::marker {
+  color: var(--error);
+}
+
+/* An error is said in the error colour, its help quieter */
+.ws-check p.error, .ws-problems li.error {
+  color: var(--error);
+}
+
+.ws-problems li.error .hint {
+  color: var(--quiet);
+}
+
+.party-first {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin: 0.5rem 0;
+}
+
+.ws-problems li.warning::marker {
+  color: var(--waiting-ink);
+}
+
+.ws-problems button:not(.problem-place, .problem-show) {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  padding: 0 0.3rem;
+}
+
+.ws-file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.ws-file-bar h2 {
+  margin: 0 auto 0 0;
+  font-family: ui-monospace, monospace;
+}
+
+.ws-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.ws-panes[hidden] {
+  display: none;
+}
+
+.ws-panes[data-view="text"] .ws-pane-structure,
+.ws-panes[data-view="structure"] .ws-pane-text,
+.ws-panes[data-view="text-blocks"] .ws-pane-structure,
+.ws-panes[data-view="blocks"] .ws-pane-text,
+.ws-panes[data-view="blocks"] .ws-pane-structure,
+.ws-panes[data-view="blocks-maps"] .ws-pane-text,
+.ws-panes[data-view="blocks-maps"] .ws-pane-structure,
+.ws-panes:not([data-view*="blocks"]) .ws-pane-blocks {
+  display: none;
+}
+
+/* The blocks, with the file's maps beside them, narrower */
+.ws-panes[data-view="blocks-maps"] {
+  grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+}
+
+/* One pane, the width of both (a review found Text and Structure blank:
+ * their selectors had run into the rule above, hiding the panes) */
+.ws-panes[data-view="text"],
+.ws-panes[data-view="structure"],
+.ws-panes[data-view="blocks"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1000px) {
+  .ws-panes,
+  .ws-panes[data-view="blocks-maps"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One column: the maps first, as the blocks run on for screens */
+  .ws-pane-maps {
+    position: static;
+    max-height: none;
+    order: -1;
+  }
+}
+
+/* The maps stay in sight while the blocks, often several screens long,
+ * scroll past them */
+.ws-pane-maps {
+  position: sticky;
+  top: 0.5rem;
+  align-self: start;
+  max-height: calc(100vh - 1rem);
+  overflow-y: auto;
+}
+
+.ws-maps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ws-map {
+  margin: 0;
+}
+
+.ws-map-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--map-back);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.ws-map-open:hover,
+.ws-map-open:focus-visible {
+  border-color: var(--accent);
+}
+
+.ws-map-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ws-map figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.3rem;
+}
+
+/* The Places and maps tab: each place in words, its map's picture
+ * beside it, under it on a narrow screen */
+.pl-places > li {
+  margin-bottom: 0.75rem;
+}
+
+.pl-places > li.pl-pictured {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 20rem);
+  gap: 0.5rem 1rem;
+  align-items: start;
+  /* The picture near its words on a wide screen */
+  max-width: 48rem;
+}
+
+@media (max-width: 700px) {
+  .pl-places > li.pl-pictured {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ws-text {
+  width: 100%;
+  min-height: 70vh;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  tab-size: 2;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  resize: vertical;
+}
+
+.ws-structure {
+  max-height: 75vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.ws-structure.stale {
+  opacity: 0.5;
+}
+
+.ws-block {
+  border-left: 3px solid var(--line);
+  padding: 0.2rem 0 0.2rem 0.6rem;
+  margin: 0.3rem 0;
+}
+
+.ws-block > summary {
+  cursor: pointer;
+  font-family: ui-monospace, monospace;
+}
+
+.ws-ident {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ws-body {
+  margin-left: 0.3rem;
+  /* Keys, values and tools each in a column, as wide as the widest key, so
+     an attribute added with a long name lines up with the ones before it */
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  gap: 0.2rem 0.5rem;
+  align-items: center;
+}
+
+.ws-body.ws-root {
+  margin-left: 0;
+}
+
+.ws-body > :not(.ws-attribute) {
+  grid-column: 1 / -1;
+}
+
+.ws-comment {
+  margin: 0.1rem 0;
+  color: var(--quiet);
+  font-style: italic;
+  font-size: 0.85rem;
+  white-space: pre-line;
+}
+
+.ws-attribute {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  margin: 0.15rem 0;
+}
+
+.ws-attribute .ws-comment {
+  grid-column: 1 / -1;
+}
+
+/* Its key and its value are cells of the block's columns */
+.ws-attribute label {
+  display: contents;
+}
+
+.ws-key {
+  font-family: ui-monospace, monospace;
+  min-width: 7rem;
+}
+
+.ws-attribute input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ws-attribute input,
+.ws-grid input {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.ws-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.ws-tools button,
+.ws-add button {
+  font-size: 0.75rem;
+  padding: 0.05rem 0.4rem;
+}
+
+.ws-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.3rem 0;
+}
+
+.ws-add input {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+
+.ws-add label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--quiet);
+}
+
+.ws-menu {
+  display: inline-block;
+  position: relative;
+}
+
+.ws-menu summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+.ws-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.ws-menu[open] {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ws-menu[open] .ws-menu-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-left: 0.2rem;
+}
+
+.ws-text-value {
+  font-family: inherit;
+}
+
+.ws-add-top {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.ws-grid-scroll {
+  overflow-x: auto;
+}
+
+.ws-grid {
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.ws-grid th {
+  font-family: ui-monospace, monospace;
+  text-align: left;
+  padding: 0.1rem 0.3rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.ws-grid td {
+  padding: 0.05rem 0.15rem;
+}
+
+.ws-grid input {
+  width: 8rem;
+}
+
+.ws-versions {
+  padding-left: 1.1rem;
+}
+
+.ws-versions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+}
+
+/* What a version is, on one line with its buttons: the change it made is
+   cut short with an ellipsis, whole in the tooltip */
+.ws-version-label {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.ws-version-label > * {
+  flex: none;
+}
+
+.ws-version-label > .ws-version-said {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.ws-versions li.named {
+  border-left: 3px solid var(--accent);
+  padding-left: 0.4rem;
+  margin-left: -0.7rem;
+}
+
+.ws-version-name {
+  display: flex;
+  flex-basis: 100%;
+  gap: 0.3rem;
+}
+
+.ws-version-name[hidden] {
+  display: none;
+}
+
+.ws-version-name input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A failure which offers a way forward, as a save refused as stale does,
+ * can be clicked */
+.workshop > .said button {
+  pointer-events: auto;
+}
+
+/* The test worlds: each name whole, on a line of its own, its buttons
+ * under it; a name too long for the column breaks only then */
+.ws-tests li {
+  margin-bottom: 0.5rem;
+}
+
+.ws-tests .ws-test-name {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.ws-tests .ws-replaced {
+  display: block;
+}
+
+/* What the header says of the design is a state, not a button: no
+ * border, a tick, and the page's own ink */
+.ws-header .ws-published:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--info);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ws-header .ws-published:not(:empty):not(.ws-changed)::before {
+  content: "\2713";
+}
+
+/* Said at the foot of the screen, which is easy to miss: the accent edge
+ * and a stronger shadow draw the eye */
+.workshop > .said:not(:empty):not(.error) {
+  border-left: 5px solid var(--info);
+  font-weight: 600;
+}
+
+/* Add a place's part for a site on another map, and the sites a place's
+   map has, in the Places and maps tab (see Adding a place in docs/page/gm-screen.md) */
+.gd-site-on {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem;
+  margin: 0.4rem 0;
+}
+.pl-sites {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+.pl-sites li::before {
+  content: "↳ ";
+  color: var(--quiet);
+}
+
+/* The errors beside "Saved, with errors": how many, and the way to them */
+.ws-header .kept-errors {
+  color: var(--error);
+}
+
+@media (max-width: 760px) {
+  .ws-header .kept-errors {
+    order: 2;
+  }
+}
+
+/* The map tools in the Places and maps tab, on a map with no world behind
+ * it: the picture, with a drawing laid over it for the pointer */
+.dd-panel {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.dd-tools,
+.dd-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.dd-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  background: var(--map-back);
+  line-height: 0;
+}
+
+.dd-stage > .dom {
+  display: block;
+}
+
+.dd-stage > .dom:last-child {
+  position: absolute;
+  inset: 0;
+}
+
+.dd-surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.dd-wall-hit {
+  pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+.dd-surface[data-tool="walls"] .dd-wall-hit {
+  cursor: pointer;
+}
+
+.dd-run {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.dd-run-start {
+  fill: var(--accent);
+  pointer-events: none;
+}
+
+.dd-covered {
+  fill: var(--accent);
+  fill-opacity: 0.35;
+  pointer-events: none;
+}

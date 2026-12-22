@@ -1,0 +1,529 @@
+/* The Graph view: a scenario's blocks and wires (see The graph in MVP44.md) */
+.graph-view {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 100vh;
+}
+
+/* In the workshop's Graph tab, under its header, not a page of its own */
+.ws-graph .graph-view {
+  padding: 0;
+  min-height: 0;
+}
+
+.graph-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.graph-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.graph-tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.graph-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.graph-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+}
+
+.graph-ask label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.graph-ask input[type="number"] {
+  width: 4.5rem;
+}
+
+.graph-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26rem;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.graph-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.graph-tools {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.graph-canvas {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  height: 62vh;
+  overflow: hidden;
+}
+
+.graph-drawing {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.graph-wire {
+  fill: none;
+  stroke: var(--quiet);
+  stroke-width: 2;
+}
+
+.graph-wire.reads {
+  stroke-dasharray: 6 4;
+}
+
+.graph-wire.changes {
+  stroke: var(--error);
+  stroke-width: 3;
+}
+
+.graph-wire.emits,
+.graph-wire.hears {
+  stroke: var(--info);
+}
+
+/* Three groups by colour, each kind in one by its dashes: what a
+   definition gives, what a status does, and what a roll meets */
+.graph-wire.grants,
+.graph-wire.holds,
+.graph-wire.offers,
+.graph-wire.makes {
+  stroke: var(--accent);
+}
+
+.graph-wire.starts,
+.graph-wire.ends,
+.graph-wire.has {
+  stroke: var(--map-zone);
+}
+
+.graph-wire.modifies,
+.graph-wire.rolls,
+.graph-wire.grades {
+  stroke: var(--info);
+}
+
+.graph-wire.grants,
+.graph-wire.starts,
+.graph-wire.modifies {
+  stroke-dasharray: 2 3;
+}
+
+.graph-wire.holds,
+.graph-wire.ends,
+.graph-wire.rolls {
+  stroke-dasharray: 9 4;
+}
+
+.graph-wire.offers,
+.graph-wire.has,
+.graph-wire.grades {
+  stroke-dasharray: 9 3 2 3;
+}
+
+.graph-wire.makes {
+  stroke-dasharray: 1 2;
+}
+
+.graph-node {
+  cursor: pointer;
+}
+
+/* A wire is pointed at by a wider line over it, which is not seen */
+.graph-wire-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.graph-wire-at:hover .graph-wire,
+.graph-wire-at:focus .graph-wire,
+.graph-wire-at.chosen .graph-wire {
+  stroke-width: 4;
+  filter: drop-shadow(0 0 2px var(--accent));
+}
+
+.graph-wire-at:focus {
+  outline: none;
+}
+
+.graph-source.marked {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(0.5rem + var(--mark) * 1.35em),
+    var(--waiting) calc(0.5rem + var(--mark) * 1.35em),
+    var(--waiting) calc(0.5rem + (var(--mark) + 1) * 1.35em),
+    transparent calc(0.5rem + (var(--mark) + 1) * 1.35em)
+  );
+  background-attachment: local;
+}
+
+.graph-places {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.4rem;
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.graph-place {
+  width: 100%;
+  text-align: left;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.graph-place[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.graph-key-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid transparent;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.graph-key-item:hover,
+.graph-key-item:focus-visible {
+  border-color: var(--line);
+}
+
+.graph-key-item.off {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+/* Each kind its own light colour, with dark text, in either scheme */
+.graph-node rect {
+  fill: #eeeeee;
+  stroke: #777777;
+}
+
+.graph-node text {
+  fill: #222222;
+}
+
+.graph-node text.kind {
+  font-size: 10px;
+  fill: #555555;
+}
+
+.graph-node.k-attribute rect { fill: var(--kind-attribute); }
+.graph-node.k-derived rect { fill: var(--kind-derived); }
+.graph-node.k-event rect { fill: var(--kind-event); }
+.graph-node.k-action rect { fill: var(--kind-action); }
+.graph-node.k-command rect { fill: var(--kind-command); }
+.graph-node.k-ask rect { fill: var(--kind-ask); }
+.graph-node.k-rule rect { fill: var(--kind-rule); }
+.graph-node.k-watcher rect { fill: var(--kind-watcher); }
+.graph-node.k-reaction rect { fill: var(--kind-reaction); }
+.graph-node.k-procedure rect { fill: var(--kind-procedure); }
+.graph-node.k-function rect { fill: var(--kind-function); }
+.graph-node.k-definition rect { fill: var(--kind-definition); }
+.graph-node.k-status rect { fill: var(--kind-status); }
+.graph-node.k-roll_modifier rect { fill: var(--kind-roll-modifier); }
+.graph-node.k-roll_tag rect { fill: var(--kind-roll-tag); }
+.graph-node.k-outcome rect { fill: var(--kind-outcome); }
+.graph-node.k-encounter rect { fill: var(--kind-encounter); }
+
+.graph-node rect.behind {
+  opacity: 0.75;
+}
+
+/* A design's own blocks, apart from its game system's: a heavy edge */
+.graph-node.own rect {
+  stroke: #222222;
+  stroke-width: 2.5;
+}
+
+.graph-node:hover rect,
+.graph-node:focus rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.graph-node:focus {
+  outline: none;
+}
+
+.graph-node.chosen rect {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.graph-side h3 {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+.graph-side dd {
+  margin: 0 0 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.graph-offers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.graph-key {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.graph-key summary {
+  cursor: pointer;
+}
+
+.graph-key-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0 1.5rem;
+}
+
+.graph-key h4 {
+  margin: 0.4rem 0 0.2rem;
+}
+
+.graph-key ul {
+  list-style: none;
+  margin: 0 0 0.3rem;
+  padding: 0;
+}
+
+.graph-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.5rem;
+}
+
+.graph-key li svg {
+  flex: none;
+}
+
+.graph-key-how {
+  margin-left: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+
+.graph-key-all {
+  margin-left: 0.6rem;
+  padding: 0 0.4rem;
+  font-size: 0.8rem;
+}
+
+.graph-key-times {
+  font-family: ui-monospace, monospace;
+  min-width: 34px;
+  text-align: center;
+}
+
+/* A block's HCL, highlighted, in either scheme */
+.hcl-comment { color: var(--quiet); font-style: italic; }
+.hcl-string { color: #2e7d32; }
+.hcl-interp { color: #6a1b9a; }
+.hcl-number { color: #b45309; }
+.hcl-keyword { color: #1d4ed8; font-weight: 600; }
+.hcl-block { color: var(--accent); font-weight: 600; }
+.hcl-attr { color: var(--info); }
+
+@media (prefers-color-scheme: dark) {
+  .hcl-string { color: #9ccc65; }
+  .hcl-interp { color: #ce93d8; }
+  .hcl-number { color: #fbbf24; }
+  .hcl-keyword { color: #93c5fd; }
+}
+
+.graph-file-header {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.85rem;
+  white-space: pre-line;
+}
+
+.graph-pop {
+  margin-bottom: 0.3rem;
+}
+
+dialog.with-source {
+  width: min(70rem, calc(100vw - 2rem));
+}
+
+dialog.with-source .graph-source {
+  max-height: calc(100vh - 9rem);
+  font-size: 0.85rem;
+}
+
+.graph-written h4 {
+  margin: 0.8rem 0 0.2rem;
+}
+
+.graph-source {
+  margin: 0;
+  padding: 0.5rem;
+  max-height: 40vh;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.graph-row {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  width: 100%;
+}
+
+.graph-row th,
+.graph-row td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.15rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.graph-row th {
+  font-family: ui-monospace, monospace;
+  font-weight: normal;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.graph-stack {
+  padding-left: 1.1rem;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+/* A design's own blocks, each a way in */
+.graph-own h4 {
+  margin: 0.6rem 0 0.2rem;
+}
+
+.graph-own ul {
+  padding-left: 1.1rem;
+  margin: 0;
+}
+
+.graph-list ul {
+  padding-left: 1.2rem;
+}
+
+.graph-list li {
+  margin-bottom: 0.8rem;
+}
+
+.graph-machine {
+  border-top: 1px solid var(--line);
+  padding: 0.4rem 0;
+}
+
+.graph-machine h3 {
+  margin: 0.2rem 0;
+  font-size: 1rem;
+}
+
+.no-way-out {
+  color: var(--error);
+}
+
+@media (max-width: 760px) {
+  .graph-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The graph around one block, beside its form in the Editor (see The local
+ * graph in the Editor in PAGE.md): a drawing and what is chosen, wrapping
+ * where the form is narrow */
+.ed-local-graph {
+  flex-basis: 100%;
+}
+
+.graph-local {
+  padding: 0;
+  min-height: 0;
+  gap: 0.4rem;
+}
+
+.graph-local-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.graph-local-bar .said {
+  margin: 0;
+}
+
+.graph-local-bar button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.graph-local .graph-body {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.graph-local .graph-main {
+  flex: 3 1 24rem;
+}
+
+.graph-local .graph-side {
+  flex: 1 1 16rem;
+  min-width: 0;
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.graph-local .graph-canvas {
+  height: 22rem;
+}

@@ -1,0 +1,34 @@
+# The quay at dusk, with room for two of the crew
+scenario "lanterns_quay" {
+  name               = "Lanterns Quay"
+  version            = "0.1.0"
+  system             = lanterns
+  min_system_version = "0.1.0"
+  players            = [first_crew, second_crew]
+}
+
+entity "quay" {
+  type        = place
+  name        = "The quay"
+  description = "Wet stone, and the first lamps lit."
+}
+
+entity "first_crew" {
+  type     = crew
+  name     = "First on the quay"
+  location = quay
+  SALT     = 0
+  SHADOW   = 0
+  HEART    = 0
+  SENSE    = 0
+}
+
+entity "second_crew" {
+  type     = crew
+  name     = "Second on the quay"
+  location = quay
+  SALT     = 0
+  SHADOW   = 0
+  HEART    = 0
+  SENSE    = 0
+}

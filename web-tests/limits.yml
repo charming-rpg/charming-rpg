@@ -1,0 +1,14 @@
+# The page's tests make many worlds and characters as the same few users,
+# several at once, so the server's limits for one user are off here (0 is no
+# limit, see Limits for those signed in in docs/server/api-server.md), as is the lock on a
+# user in no world, whose fresh sign-ins would meet it at once. The page's own
+# handling of a refusal is tested by limits.spec.js, which stands in for the
+# server's answer.
+services:
+  charming:
+    environment:
+      CHARMING_MAX_WORLDS: "0"
+      CHARMING_MAX_CHARACTERS: "0"
+      CHARMING_MAX_STREAMS: "0"
+      CHARMING_MAX_MAKES_A_MINUTE: "0"
+      CHARMING_MAX_CHARACTERS_BEFORE_A_WORLD: "0"

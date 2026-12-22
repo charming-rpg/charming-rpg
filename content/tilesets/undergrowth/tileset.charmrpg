@@ -1,0 +1,114 @@
+# Undergrowth: grounds and walls at a mouse's scale, seen straight down, for
+# maps in inches (a cell is an inch), made by scripts/tile-art.py from
+# art/prompts.json (see content/tilesets/README.md). See Tile sets in
+# docs/dsl/maps.md.
+tileset "undergrowth" {
+  label   = "Undergrowth"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "packed_earth" {
+    label = "Packed earth"
+    image = ["packed_earth.webp"]
+    span  = 4
+    turn  = false
+    color = "#503323"
+  }
+  ground "rooty_soil" {
+    label = "Rooty soil"
+    image = ["rooty_soil.webp"]
+    span  = 4
+    turn  = false
+    color = "#372921"
+  }
+  ground "leaf_litter" {
+    label = "Leaf litter"
+    image = ["leaf_litter.webp"]
+    span  = 8
+    turn  = false
+    color = "#74381a"
+  }
+  ground "moss" {
+    label = "Moss"
+    image = ["moss.webp"]
+    span  = 3
+    turn  = false
+    color = "#5f651d"
+  }
+  ground "pebbles" {
+    label = "Pebbles"
+    image = ["pebbles.webp", "pebbles_2.webp"]
+    span  = 8
+    turn  = false
+    color = "#918070"
+  }
+  ground "puddle" {
+    label = "Puddle"
+    image = ["puddle.webp"]
+    span  = 4
+    turn  = false
+    color = "#464237"
+  }
+  ground "bark" {
+    label = "Bark"
+    image = ["bark.webp"]
+    span  = 6
+    turn  = false
+    color = "#615446"
+  }
+  ground "floorboards" {
+    label = "Floorboards"
+    image = ["floorboards.webp"]
+    span  = 16
+    turn  = false
+    color = "#bd966d"
+  }
+  ground "linoleum" {
+    label = "Linoleum"
+    image = ["linoleum.webp"]
+    span  = 16
+    turn  = false
+    color = "#978d6e"
+  }
+  ground "concrete" {
+    label = "Concrete"
+    image = ["concrete.webp"]
+    span  = 6
+    turn  = false
+    color = "#928b88"
+  }
+  ground "straw" {
+    label = "Straw and husks"
+    image = ["straw.webp"]
+    span  = 4
+    turn  = false
+    color = "#ce9b67"
+  }
+
+  order = ["packed_earth", "rooty_soil", "leaf_litter", "moss", "pebbles", "puddle", "bark", "floorboards", "linoleum", "concrete", "straw"]
+
+  wall "earth" {
+    label = "Packed earth"
+    image = "earth_wall.webp"
+    width = 0.25
+    span  = 4
+  }
+  wall "root" {
+    label = "Roots"
+    image = "root_wall.webp"
+    width = 0.25
+    span  = 4
+  }
+  wall "brick" {
+    label = "Brick"
+    image = "brick_wall.webp"
+    width = 0.25
+    span  = 8
+  }
+  wall "skirting" {
+    label = "Skirting board"
+    image = "skirting_wall.webp"
+    width = 0.25
+    span  = 4
+  }
+}

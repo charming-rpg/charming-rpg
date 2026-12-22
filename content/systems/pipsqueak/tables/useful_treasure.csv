@@ -1,0 +1,7 @@
+ROLL,TREASURE,KIND,NEXT
+1,"d6 packs of rations, well preserved",rations,ration_packs
+2,d6 bundles of torches,torches,torch_bundles
+3,Mundane weapon,weapon,
+4,Mundane armour,armour,
+5,Mundane utility item,utility,
+6,"Lost mouse, willing to help",mouse,

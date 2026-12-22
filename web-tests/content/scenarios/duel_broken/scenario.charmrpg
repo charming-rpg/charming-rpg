@@ -1,0 +1,51 @@
+# Duel Broken: the duel in the arena, with one action whose rules have an
+# error, for the page's tests of what a player is told of it (the GM is shown
+# the error and where it is; a player is told to ask the GM)
+
+scenario "duel_broken" {
+  name               = "Duel Broken"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}
+
+# Its `when` reads a place in a list which is not there, so it cannot be worked out
+action "cast_broken_spell" {
+  label = "Cast a broken spell"
+  actor = fighter
+  when  = [1, 2][5] > 1
+}
+
+# A command whose `require` cannot be worked out, so the GM running it is told the sentence, and
+# the place of the rule in a fold for the author
+command "break_it" {
+  label = "Break it"
+  for   = fighter
+
+  require {
+    condition = [1, 2][5] > 1
+    reason    = "It cannot be broken."
+  }
+
+  message = "${self.name} is broken."
+}

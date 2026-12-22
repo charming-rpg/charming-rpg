@@ -1,0 +1,12 @@
+{{/* Dex's error page (dexidp/dex v2.41.1, web/templates/error.html, Apache
+   License 2.0), with the way back in its footer: mounted over Dex's own by
+   docker-compose.yml. */}}
+{{ template "header.html" . }}
+
+<div class="theme-panel">
+  <h2 class="theme-heading">{{ .ErrType }}</h2>
+  <p>{{ .ErrMsg }}</p>
+  <p class="theme-who">Nothing was changed. Go back to Charming and try signing in again.</p>
+</div>
+
+{{ template "footer.html" . }}

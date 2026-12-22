@@ -1,0 +1,10 @@
+.git
+web-tests
+.env
+target
+worlds
+deploy
+*.db
+.art
+**/.art
+.claude

@@ -1,0 +1,107 @@
+{
+  "style": "Seen straight down from directly above, orthographic, flat even daylight, a hand-painted tabletop battle map texture, fills the whole frame edge to edge, every feature evenly spread across the whole picture, no large shapes, no horizon, no sky, no border, no text, no grid lines",
+  "negative": "perspective, horizon, sky, vignette, border, frame, text, letters, watermark, grid, people, creatures, animals, buildings, isometric, 3d render, one large central object",
+  "grounds": {
+    "flagstone": {
+      "subject": "Dungeon floor of large grey rectangular flagstones in rows, each slab about 3 feet long, about seven slabs across the picture, worn edges, dark mortar joints, dust",
+      "seeds": [
+        801,
+        802,
+        803,
+        804
+      ],
+      "keep": [
+        801,
+        803
+      ]
+    },
+    "cave": {
+      "subject": "Natural cave floor of flat grey-brown stone with small loose pebbles and grit spread evenly, faint damp patches, the same texture everywhere, no boulders, no ridges, no cracks, no large stones",
+      "seeds": [
+        821,
+        822,
+        823,
+        824
+      ],
+      "keep": [
+        823,
+        821
+      ]
+    },
+    "rubble": {
+      "subject": "Fallen rubble of broken grey stone blocks and dust on a dungeon floor",
+      "seeds": [
+        809,
+        810
+      ],
+      "keep": [
+        809
+      ]
+    },
+    "mossy_flagstone": {
+      "subject": "Old square grey-green flagstones of a drowned temple's floor, about eight slabs across the picture, set close, dark joints filled with bright green moss and algae, slimy green stains spreading over the stone, damp and dark, every slab clearly visible",
+      "seeds": [
+        825,
+        826,
+        827,
+        828
+      ],
+      "keep": [
+        825,
+        826
+      ]
+    },
+    "wet_stone": {
+      "subject": "Dark wet stone floor of a flooded undercroft, worn grey flagstones about eight across the picture under a thin film of standing water, shallow dark puddles in the hollows, glistening wet surface, dark joints, every slab visible",
+      "seeds": [
+        829,
+        830,
+        831,
+        832
+      ],
+      "keep": [
+        831,
+        832
+      ]
+    },
+    "bones": {
+      "subject": "Floor of an ossuary covered evenly with old brown and ivory bones, skulls, long bones and ribs lying jumbled across the whole picture, about thirty skulls, grey dust between them, no floor visible",
+      "seeds": [
+        833,
+        834,
+        835,
+        836
+      ],
+      "keep": [
+        834,
+        835
+      ]
+    },
+    "dais": {
+      "subject": "Large smooth dressed slabs of pale grey-green stone, the top of an altar platform, about four big slabs across the picture with fine straight joints and faint worn carved lines, the same everywhere",
+      "seeds": [
+        837,
+        838,
+        839,
+        840
+      ],
+      "keep": [
+        838
+      ]
+    }
+  },
+  "walls": {
+    "hewn_wall": {
+      "subject": "The top of a thick wall of rough-hewn dark grey rock, cut by hand with chisel marks, uneven blocks of living rock with deep cracks, no mortar, the same everywhere",
+      "seeds": [
+        841,
+        842,
+        843,
+        844
+      ],
+      "keep": [
+        843
+      ]
+    }
+  }
+}

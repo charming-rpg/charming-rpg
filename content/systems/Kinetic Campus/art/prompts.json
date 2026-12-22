@@ -1,0 +1,122 @@
+{
+  "style": "Two-colour risograph print on off-white paper, flat bold shapes, one ink of deep rust red and one of dark teal, visible halftone grain, slightly misregistered layers, simple graphic composition with a lot of empty space, like a photocopied student flyer, no words",
+  "negative": "text, letters, words, numbers, caption, signature, watermark, logo, brand, emblem, crest, coat of arms, shield, mascot, uniform, robe, cloak, wizard, witch, wand, magic, spell, castle, owl, broomstick, scarf, round glasses, lightning bolt, child, teenager, school pupil, face, portrait, photograph, 3d render, gradient, dress, skirt, hoop, electric guitar, famous guitar shape",
+  "cards": {
+    "leap": {
+      "seed": 1101,
+      "subject": "A faceless adult silhouette in mid air leaping between two plain concrete rooftops"
+    },
+    "stage_fright": {
+      "seed": 1102,
+      "subject": "An empty microphone stand alone in a bright spotlight on a bare stage"
+    },
+    "shove": {
+      "seed": 1103,
+      "subject": "Two large flat hands pushing forward, seen from the front, with bold motion lines"
+    },
+    "skylight": {
+      "seed": 1104,
+      "subject": "A plain glass skylight set in a flat roof, seen from above at an angle"
+    },
+    "sprint": {
+      "seed": 1110,
+      "subject": "A faceless adult silhouette running flat out along an empty path, leaning forward, with bold speed lines"
+    },
+    "wall_run": {
+      "seed": 2203,
+      "subject": "A plain tall vertical brick wall filling the right side of the picture, and a faceless adult silhouette running sideways along it, body horizontal to the ground, feet on the vertical wall"
+    },
+    "study": {
+      "seed": 1112,
+      "subject": "An open book on a plain desk under a small desk lamp"
+    },
+    "cram": {
+      "seed": 1113,
+      "subject": "A tall leaning stack of plain books beside a coffee mug and a clock"
+    },
+    "improvise": {
+      "seed": 1114,
+      "subject": "A single empty wooden chair on a bare stage with one prop hat resting on it"
+    },
+    "power_chord": {
+      "seed": 2201,
+      "subject": "A plain boxy home made instrument, a rectangular wooden cigar box with a stick neck and three strings, with bold sound waves bursting out of it"
+    },
+    "shortcut": {
+      "seed": 1116,
+      "subject": "A gap in a chain link fence with a path going through it"
+    },
+    "somersault": {
+      "seed": 1117,
+      "subject": "A faceless adult silhouette curled in the middle of a mid air somersault, with a curved arrow of motion"
+    },
+    "footnote": {
+      "seed": 1118,
+      "subject": "A pencil drawing a single small star at the bottom of a blank page"
+    },
+    "double_twist": {
+      "seed": 2202,
+      "subject": "A plain genderless faceless adult figure in trousers and a hooded top, seen as a flat silhouette, spinning horizontally in mid air, two bold curved arrows around their body"
+    },
+    "low_wall": {
+      "seed": 1120,
+      "subject": "A low plain brick wall across an empty path"
+    },
+    "roof_gap": {
+      "seed": 1121,
+      "subject": "A wide dark gap between two flat rooftops, seen from the edge looking down"
+    },
+    "pop_quiz": {
+      "seed": 1122,
+      "subject": "A single sheet of paper on a desk with a blank tick box and a sharpened pencil"
+    },
+    "locked_stacks": {
+      "seed": 1123,
+      "subject": "Tall library bookshelves behind a chained metal gate with a padlock"
+    },
+    "stern_librarian": {
+      "seed": 1124,
+      "subject": "A huge shadow of a pointing finger falling across a row of books"
+    },
+    "dress_rehearsal": {
+      "seed": 1125,
+      "subject": "A clothes rail of plain stage costumes on hangers beside a folding chair"
+    },
+    "opening_night": {
+      "seed": 1126,
+      "subject": "A heavy theatre curtain with a thin bright line of light between the two halves"
+    },
+    "trip": {
+      "seed": 1127,
+      "subject": "A foot stretched out across a path, seen from the side, with a small burst of motion lines"
+    },
+    "put_down": {
+      "seed": 1128,
+      "subject": "A large empty speech bubble with jagged edges looming over a small faceless adult silhouette"
+    },
+    "smart_remark": {
+      "seed": 1129,
+      "subject": "A jagged lightning shaped arrow flying out of an empty round speech bubble"
+    },
+    "tripwire": {
+      "seed": 1130,
+      "subject": "A thin taut wire stretched across a doorway at ankle height"
+    },
+    "oiled": {
+      "seed": 1131,
+      "subject": "A dark glossy puddle spreading across a plain floor with a drip falling into it"
+    },
+    "caught_cheating": {
+      "seed": 1132,
+      "subject": "A single small folded paper note lit by a hard circle of torchlight on a desk"
+    },
+    "item_confiscated": {
+      "seed": 1133,
+      "subject": "A plain cardboard box with a lid, holding a phone and a set of keys"
+    },
+    "double_special_probation": {
+      "seed": 1134,
+      "subject": "Two large plain rubber stamps pressing down onto a sheet of paper"
+    }
+  }
+}

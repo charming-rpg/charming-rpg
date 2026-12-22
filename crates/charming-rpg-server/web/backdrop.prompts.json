@@ -1,0 +1,17 @@
+{
+  "width": 1920,
+  "height": 1088,
+  "refine": {
+    "width": 2560,
+    "height": 1456,
+    "denoise": 0.3
+  },
+  "style": "Wide cinematic backdrop, hand-painted gouache illustration with smooth clean washes of colour, restrained palette of deep teal, slate blue and warm rust with cream highlights, calm, inviting, no words",
+  "negative": "text, letters, words, numbers, runes, caption, signature, watermark, logo, brand, emblem, crest, coat of arms, shield, mascot, ampersand, dragon, wizard, witch, elf, dwarf, hobbit, knight, warrior, armour, sword, wand, ring, tower, castle, spaceship, robot, person, face, character, portrait, photograph, 3d render, world map, globe, continents, compass rose, oversaturated, noise, grain, speckle, dithering, jpeg artefacts",
+  "cards": {
+    "backdrop": {
+      "seed": 8019,
+      "subject": "A wooden table at dusk seen from a low angle, a large hand-drawn paper map of one invented winding river valley and small imaginary islands spreads across the table, pale ink lines with no writing, showing only hills, rivers and small woods, with no buildings, and beyond the far edge of the table the map's hills become real rolling hills and a river fading into an evening sky, a small brass lantern glowing at the far left, stacks of plain round wooden counters at the right, and beside them two small ivory six-sided dice with rounded corners, true cubes with black pips laid out as on real dice, one showing three pips in a diagonal line on its top face and the other showing five pips like the five on a playing card, the upper half of the picture is a smooth open sky"
+    }
+  }
+}

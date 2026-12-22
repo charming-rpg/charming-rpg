@@ -1,0 +1,35 @@
+# Shape `input.area`'s `needs`, for the test which holds each option to the
+# loader as the blocks write it
+action "breath" {
+  label = "Breath"
+  actor = hero
+
+  input "cone" {
+    area {
+      shape = circle(self, 5)
+      range = 15
+      needs = "sight"
+    }
+  }
+}
+
+# Shape `reaction`'s `actor_is`
+reaction "answer" {
+  actor    = hero
+  actor_is = "rolling"
+  on       = engine.roll_made
+  label    = "Answer?"
+}
+
+# Shape `input.path`'s `counts`: a journey's route, its cost time
+action "journey" {
+  label = "Journey"
+  actor = hero
+
+  input "route" {
+    path {
+      cost   = each.distance
+      counts = "time"
+    }
+  }
+}

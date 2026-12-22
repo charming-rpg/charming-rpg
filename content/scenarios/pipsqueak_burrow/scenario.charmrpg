@@ -1,0 +1,207 @@
+# The Burrow: two mice and a rat, to try Pipsqueak's saves, its Conditions and its Grit
+
+scenario "pipsqueak_burrow" {
+  name               = "The Burrow"
+  version            = "0.1.0"
+  description        = "Two mice in a burrow with a rat, to try saves with advantage and disadvantage, what a failed save costs, and Conditions."
+  system             = pipsqueak
+  min_system_version = "0.1.0"
+  players            = [wren, bracken, hazel]
+}
+
+entity "burrow" {
+  type        = place
+  name        = "The burrow"
+  description = "A dry hole under a root, smelling of old cheese."
+  EXITS       = [market, hall]
+}
+
+# A mouse settlement: a bank, repairs, and board for a week
+entity "market" {
+  type        = place
+  name        = "The market"
+  description = "A row of stalls under a toadstool, with a bank behind the cheese-seller."
+  SETTLEMENT  = true
+  EXITS       = [burrow]
+}
+
+# An adventure site, where an encounter is rolled every 3 Turns
+entity "hall" {
+  type        = place
+  name        = "The old hall"
+  description = "Dusty, dark and full of draughts."
+  SITE        = true
+  EXITS       = [burrow]
+}
+
+# The party, which keeps the Watch and the day
+entity "party" {
+  type = party
+  name = "The party"
+}
+
+# Level 2, with one Grit
+entity "wren" {
+  type     = mouse
+  name     = "Wren"
+  location = burrow
+  STR      = 9
+  MAX_STR  = 9
+  DEX      = 10
+  MAX_DEX  = 10
+  WIL      = 8
+  MAX_WIL  = 8
+  HP       = 3
+  MAX_HP   = 3
+  PIPS     = 20
+  LEVEL    = 2
+  GRIT     = 1
+}
+
+entity "bracken" {
+  type     = mouse
+  name     = "Bracken"
+  location = burrow
+  STR      = 7
+  MAX_STR  = 7
+  DEX      = 12
+  MAX_DEX  = 12
+  WIL      = 6
+  MAX_WIL  = 6
+  HP       = 2
+  MAX_HP   = 2
+  PIPS     = 5
+}
+
+entity "rat" {
+  definition = rat
+  name       = "Rat"
+  location   = burrow
+}
+
+entity "wren_dagger" {
+  definition = dagger
+  location   = wren
+  holder     = "main_paw"
+}
+
+entity "wren_armour" {
+  definition = light_armour
+  location   = wren
+  holder     = "body_1"
+}
+
+entity "wren_torches" {
+  definition = torches
+  location   = wren
+  holder     = "pack"
+}
+
+entity "wren_ration" {
+  definition = travel_rations
+  location   = wren
+  holder     = "pack"
+}
+
+# A Condition in Grit: held, and giving nothing
+entity "wren_fright" {
+  definition = frightened
+  location   = wren
+  holder     = "grit"
+}
+
+entity "bracken_ration" {
+  definition = travel_rations
+  location   = bracken
+  holder     = "pack"
+}
+
+entity "bracken_needle" {
+  definition = needle_weapon
+  location   = bracken
+  holder     = "main_paw"
+}
+
+# A mouse with a lit lantern in its off paw and a spear in its pack, to show a
+# two-paw weapon refused
+entity "hazel" {
+  type     = mouse
+  name     = "Hazel"
+  location = burrow
+  STR      = 8
+  MAX_STR  = 8
+  DEX      = 9
+  MAX_DEX  = 9
+  WIL      = 7
+  MAX_WIL  = 7
+  HP       = 4
+  MAX_HP   = 4
+  PIPS     = 300
+}
+
+entity "hazel_lantern" {
+  definition = lantern
+  location   = hazel
+  holder     = "off_paw"
+}
+
+entity "hazel_spear" {
+  definition = spear
+  location   = hazel
+  holder     = "pack"
+}
+
+entity "hazel_axe" {
+  definition = axe
+  location   = hazel
+  holder     = "body_1"
+}
+
+entity "hazel_oil" {
+  definition = oil
+  location   = hazel
+  holder     = "pack"
+}
+
+# A hireling with a pack of two
+entity "torchbearer" {
+  type     = hireling
+  name     = "Torchbearer"
+  location = burrow
+  STR      = 7
+  MAX_STR  = 7
+  DEX      = 7
+  MAX_DEX  = 7
+  WIL      = 7
+  MAX_WIL  = 7
+  HP       = 3
+  MAX_HP   = 3
+  WAGE     = 1
+}
+
+entity "torchbearer_dagger" {
+  definition = dagger
+  location   = torchbearer
+  holder     = "main_paw"
+}
+
+entity "torchbearer_needle" {
+  definition = needle_weapon
+  location   = torchbearer
+  holder     = "off_paw"
+}
+
+# A warband, at the old hall
+entity "band" {
+  type     = warband
+  name     = "The Axe Guard"
+  location = hall
+  STR      = 10
+  MAX_STR  = 10
+  DEX      = 10
+  MAX_DEX  = 10
+  WIL      = 10
+  MAX_WIL  = 10
+  HP       = 6
+  MAX_HP   = 6
+}

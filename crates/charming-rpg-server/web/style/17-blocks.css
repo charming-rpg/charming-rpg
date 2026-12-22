@@ -1,0 +1,1078 @@
+/* The workshop's blocks (see docs/STUDY_BLOCK_EDITOR.md), in the manner
+   of Scratch: blocks which read as sentences, white words on strong
+   colours, sockets inline, stacked blocks notched into each other, a rule
+   a hat over a mouth which holds its effects, on a dotted canvas */
+.blk-view {
+  --canvas: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding: 1rem;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-height: 70vh;
+  box-sizing: border-box;
+  container: blocks / inline-size;
+}
+
+.blk-view.stale {
+  opacity: 0.5;
+}
+
+/* A script: a block, with its comment stuck beside it */
+.blk-script {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: 100%;
+}
+
+/* A block gone to, e.g. what a recipe just made, marked a moment */
+.blk-found {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+  transition: outline-color 0.6s;
+}
+
+.blk {
+  --c: var(--kind-definition-strong);
+  --edge: var(--kind-definition-edge);
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 10px;
+  background: var(--c);
+  color: #ffffff;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  font: 600 0.85rem/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.blk.k-rule { --c: var(--kind-rule-strong); --edge: var(--kind-rule-edge); }
+.blk.k-attribute { --c: var(--kind-attribute-strong); --edge: var(--kind-attribute-edge); }
+.blk.k-status { --c: var(--kind-status-strong); --edge: var(--kind-status-edge); }
+.blk.k-event { --c: var(--kind-event-strong); --edge: var(--kind-event-edge); }
+.blk.k-action { --c: var(--kind-action-strong); --edge: var(--kind-action-edge); }
+.blk.k-command { --c: var(--kind-command-strong); --edge: var(--kind-command-edge); }
+.blk.k-function { --c: var(--kind-function-strong); --edge: var(--kind-function-edge); }
+.blk.k-procedure { --c: var(--kind-procedure-strong); --edge: var(--kind-procedure-edge); }
+.blk.k-encounter { --c: var(--kind-encounter-strong); --edge: var(--kind-encounter-edge); }
+.blk.k-definition { --c: var(--kind-definition-strong); --edge: var(--kind-definition-edge); }
+.blk.k-creature { --c: var(--kind-creature-strong); --edge: var(--kind-creature-edge); }
+.blk.k-watcher { --c: var(--kind-watcher-strong); --edge: var(--kind-watcher-edge); }
+.blk.k-reaction { --c: var(--kind-reaction-strong); --edge: var(--kind-reaction-edge); }
+.blk.k-ask { --c: var(--kind-ask-strong); --edge: var(--kind-ask-edge); }
+.blk.k-roll_modifier { --c: var(--kind-roll-modifier-strong); --edge: var(--kind-roll-modifier-edge); }
+.blk.k-roll_tag { --c: var(--kind-roll-tag-strong); --edge: var(--kind-roll-tag-edge); }
+.blk.k-outcome { --c: var(--kind-outcome-strong); --edge: var(--kind-outcome-edge); }
+.blk.k-derived { --c: var(--kind-derived-strong); --edge: var(--kind-derived-edge); }
+.blk.k-map { --c: var(--kind-map-strong); --edge: var(--kind-map-edge); }
+.blk.k-sheet { --c: var(--kind-sheet-strong); --edge: var(--kind-sheet-edge); }
+.blk.k-system { --c: var(--kind-system-strong); --edge: var(--kind-system-edge); }
+
+.blk-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+}
+
+/* A block's own fields in two columns: each line's label (the words before
+   its first socket) in the first, as wide as the longest of this block's
+   but wrapping past a limit, and its sockets in the next. Each line takes
+   the columns of its block by a subgrid, and a block inside is a grid of
+   its own, so opening or folding one moves nothing outside it. A line
+   which is the block's head, or has no socket, spans both columns. */
+.blk-grid {
+  display: grid;
+  grid-template-columns: fit-content(13em) minmax(0, 1fr);
+  column-gap: 6px;
+}
+
+.blk-grid > * {
+  grid-column: 1 / -1;
+}
+
+.blk-grid > .blk-field {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 30px;
+}
+
+.blk-label,
+.blk-rest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* A narrow canvas gives up the columns: each socket goes under its label */
+@container blocks (max-width: 26rem) {
+  .blk-grid,
+  .blk-grid > .blk-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.blk-words {
+  white-space: pre-wrap;
+}
+
+.blk-unknown {
+  text-decoration: underline wavy;
+}
+
+.blk-hint {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* A block's name, e.g. a rule's, as a tag at its start */
+.blk-name-tag {
+  font-family: ui-monospace, monospace;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  padding: 1px 6px;
+  margin-right: 4px;
+}
+
+/* Sockets: a ring round a white field, shaped by what it takes; the ring
+   turns yellow with the focus, red when what is written cannot fit */
+.sock {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 2px;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 999px;
+}
+
+.sock:focus-within {
+  background: #ffd60a;
+}
+
+.sock.misfit {
+  background: #ff3b30;
+}
+
+.sock.needed {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.blk-socket {
+  field-sizing: content;
+  min-width: 3ch;
+  max-width: 40ch;
+  border: 0;
+  outline: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #222222;
+  font: 500 0.8rem/1.2 ui-monospace, monospace;
+}
+
+/* AA on the socket's white (a review measured #8a8a8a at 3.45) */
+.blk-socket::placeholder {
+  color: #666666;
+}
+
+.sock.s-text {
+  border-radius: 6px;
+}
+
+.sock.s-text:has(.blk-prose-open) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sock.s-text .blk-socket {
+  border-radius: 4px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  max-width: 60ch;
+}
+
+/* A list, e.g. a scenario's players, as a row of sockets, each with its
+ * × to take it out, and a + to add another */
+.blk-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.blk-list-item {
+  align-items: center;
+  gap: 2px;
+}
+
+.blk-list-out {
+  border: 0;
+  border-radius: 999px;
+  padding: 0 6px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* Prose, read out or kept as notes: a box as wide as the block allows,
+ * as tall as what it holds, wrapping, with a way to open it wide */
+.sock.s-prose {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  width: min(60ch, 100%);
+  border-radius: 6px;
+}
+
+.sock.s-prose .blk-prose {
+  /* The workshop's text boxes are on the page's paper, so their words
+     are in its ink: #222 on the dark paper was invisible */
+  background: var(--paper);
+  color: var(--ink);
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  border-radius: 4px;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  white-space: pre-wrap;
+  overflow: hidden;
+  resize: none;
+}
+
+.sock.s-prose .blk-prose-long {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  border-radius: 4px;
+  padding: 3px 10px;
+  background: #ffffff;
+  color: #222222;
+  font: 500 0.8rem/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.sock.s-prose .blk-prose-open,
+.sock.s-text .blk-prose-open {
+  border: 0;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* Prose in its window, wide */
+.blk-prose-window {
+  width: min(70ch, 80vw);
+  font: 1rem/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* Cells of a map, said by how many, and a wall's corners, said as where it
+ * goes, picked on the map or shown as text */
+.sock.blk-cells {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 1px 2px;
+}
+
+.sock.blk-cells .blk-cells-said {
+  border-radius: 4px;
+  padding: 3px 8px;
+  background: #ffffff;
+  color: #222222;
+  font: 500 0.8rem/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  white-space: nowrap;
+}
+
+.sock.blk-cells .blk-cells-pick,
+.sock.blk-cells .blk-cells-text {
+  border: 0;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* The map cells are picked on, in its window: as wide as it is drawn, no
+ * wider than the window */
+.blk-cells-map {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: none;
+  border-radius: 4px;
+}
+
+/* A condition is pointed at both ends */
+.sock.s-condition,
+.sock.s-condition .blk-socket {
+  border-radius: 0;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+}
+
+.sock.s-condition {
+  padding: 2px 3px;
+}
+
+.sock.s-condition .blk-socket {
+  padding: 3px 14px;
+}
+
+/* A name picked from the design's, e.g. an event, a darker pill */
+.sock.s-event .blk-socket,
+.sock.s-status .blk-socket,
+.sock.s-definition .blk-socket,
+.sock.s-sustain .blk-socket,
+.sock.s-ending .blk-socket,
+.sock.s-names .blk-socket {
+  background: rgba(0, 0, 0, 0.25);
+  color: #ffffff;
+}
+
+.sock.s-event .blk-socket::placeholder,
+.sock.s-status .blk-socket::placeholder,
+.sock.s-definition .blk-socket::placeholder {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.blk-misfit:empty {
+  display: none;
+}
+
+.blk-misfit,
+.blk-choice,
+.blk-problems {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px 0 0;
+  padding: 2px 8px;
+  background: #ffffff;
+  color: #a3201a;
+  border-radius: 4px;
+  font-weight: 500;
+  font-size: 0.78rem;
+}
+
+.blk-problems {
+  padding-left: 1.4rem;
+}
+
+.blk-problems .warning {
+  color: #5c4300;
+}
+
+.blk-problems .hint {
+  color: #555555;
+}
+
+/* What else a block may say: a small ⋯ at the end of its sentence */
+.blk-more {
+  /* As wide as ⋯, not as its longest option */
+  width: 2.6em;
+  field-sizing: content;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.blk-more option,
+.blk-slot option {
+  color: #222222;
+  background: #ffffff;
+}
+
+/* Darker than the block, not lighter, so their white words keep AA on
+ * every block's colour (a white wash took the Text chip to 3.1 to 1) */
+.blk-text-link,
+.blk-x,
+.blk-tools button,
+.blk-plus {
+  border: 0;
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+/* The × and the move buttons are targets of at least 24 by 24px (WCAG 2.2's
+ * target size), their negative margin keeping the head's own height, so
+ * nothing else in it moves */
+.blk-x,
+.blk-tools button {
+  min-width: 24px;
+  min-height: 24px;
+  margin-block: -4px;
+}
+
+.blk-text-link {
+  margin-left: auto;
+}
+
+/* A top-level block's ×, beside its Text link, always shown */
+.blk-text-link + .blk-x {
+  margin-left: 4px;
+}
+
+.blk-x {
+  margin-left: auto;
+}
+
+/* A stacked block's tools, which show on hover and with the focus */
+.blk-tools {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 8px;
+  opacity: 0.6;
+}
+
+.blk-stack:hover > .blk-head .blk-tools,
+.blk-stack:hover > .blk-top > .blk-head .blk-tools,
+.blk-head:focus-within .blk-tools,
+.blk-head:focus .blk-tools {
+  opacity: 1;
+}
+
+.blk-tools button:focus-visible,
+.blk-x:focus-visible {
+  outline: 2px solid #ffd60a;
+  outline-offset: 1px;
+}
+
+.blk-head:focus-visible {
+  outline: 2px solid #ffd60a;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* What a block touches, from the graph: a tag with the graph's colour of
+   what is at its other end */
+.blk-touch {
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-left: 6px solid var(--kind-definition);
+}
+
+.blk-touch.k-rule { border-left-color: var(--kind-rule); }
+.blk-touch.k-attribute { border-left-color: var(--kind-attribute); }
+.blk-touch.k-status { border-left-color: var(--kind-status); }
+.blk-touch.k-event { border-left-color: var(--kind-event); }
+.blk-touch.k-procedure { border-left-color: var(--kind-procedure); }
+.blk-touch.k-function { border-left-color: var(--kind-function); }
+.blk-touch.k-definition { border-left-color: var(--kind-definition); }
+.blk-touch.k-encounter { border-left-color: var(--kind-encounter); }
+.blk-touch.k-derived { border-left-color: var(--kind-derived); }
+
+/* Stacked blocks touch, each notched at its top, with a tab at its foot
+   which fits the notch of the next */
+.blk-mouth {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-left: 16px;
+  padding: 0 8px 8px 0;
+  min-height: 24px;
+  background: var(--canvas);
+  border-radius: 6px 0 0 6px;
+}
+
+.blk-stack {
+  padding-top: 9px;
+  border-radius: 4px;
+}
+
+.blk-stack::before,
+.blk-stack::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  width: 26px;
+  height: 7px;
+  clip-path: polygon(0 0, 100% 0, 78% 100%, 22% 100%);
+}
+
+.blk-stack::before {
+  top: -1px;
+  background: var(--canvas);
+}
+
+.blk-stack::after {
+  bottom: -7px;
+  background: var(--c);
+  z-index: 1;
+}
+
+/* A C block: its top and its foot round a mouth, as a rule holds its
+   effects and an encounter its creatures */
+.blk-c {
+  padding: 0;
+}
+
+.blk-c > .blk-hat,
+.blk-c > .blk-top {
+  padding: 6px 10px;
+}
+
+.blk-foot {
+  min-height: 14px;
+  padding: 2px 10px 6px;
+}
+
+.blk-foot:empty {
+  min-height: 16px;
+}
+
+.blk-c > .blk-foot .blk-touch {
+  margin-right: 4px;
+}
+
+/* A rule's hat: a dome over the block which starts the script */
+.blk-rule {
+  border-top-left-radius: 48px 22px;
+  border-top-right-radius: 14px;
+}
+
+.blk-rule > .blk-hat {
+  padding-top: 12px;
+}
+
+.blk-cap {
+  border-radius: 6px 6px 0 0;
+}
+
+/* Where a block can be added to a stack: an empty dashed slot */
+.blk-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.blk-slot {
+  width: auto;
+  /* As wide as the canvas, then its line wraps, as its names grow */
+  max-width: 100%;
+  field-sizing: content;
+  appearance: none;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 2px dashed var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--quiet);
+  font: 600 0.8rem "Helvetica Neue", Helvetica, Arial, sans-serif;
+  cursor: pointer;
+}
+
+/* A choice in a block's line, e.g. a trigger's Any character, in white
+ * on the block's colour (in the page's grey it was 1.2 to 1) */
+.blk-line .blk-slot {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #ffffff;
+}
+
+/* A slot within a block, e.g. for an effect's `values`, in white */
+.blk-slot.in-block {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+/* But one in a block's mouth, on the canvas, which is in the canvas's
+ * quiet words, as "+ let" beside it is (a review found "+ entry" and
+ * "+ wall" white on cream, 1.1 to 1) */
+.blk-mouth > .blk-slot.in-block,
+.blk-slots > .blk-slot.in-block {
+  border-color: var(--quiet);
+  color: var(--quiet);
+}
+
+/* The kind of a new block, in a slot on the canvas: a choice, with its
+ * arrow, as the page's other pick lists are */
+.blk-slot .blk-kind {
+  width: auto;
+  border: 1px solid var(--quiet);
+  border-radius: 4px;
+  padding: 2px 4px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A slot's name, e.g. a new block's, as long as it is typed */
+.blk-slot .blk-socket {
+  max-width: 100%;
+}
+
+.blk-new-block {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.blk-slot .blk-plus {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.blk-slot .sock {
+  background: var(--line);
+}
+
+/* A comment above a block, as a note stuck beside it */
+.blk-note {
+  max-width: 16rem;
+  margin: 0;
+  padding: 6px 8px;
+  background: #fff4a3;
+  color: #3d3500;
+  border: 1px solid #e0d26a;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  font: 400 0.8rem/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  white-space: pre-wrap;
+}
+
+/* In the dark, the blocks keep their colours, but their white sockets and
+ * yellow notes, the brightest things on the page, are dimmed */
+@media (prefers-color-scheme: dark) {
+  .blk-socket {
+    background: #d6d0c4;
+    color: #1b1712;
+  }
+
+  .blk-socket::placeholder {
+    color: #5f5a52;
+  }
+
+  .blk-note {
+    background: #4a4418;
+    color: #f4ecc2;
+    border-color: #6b6224;
+  }
+}
+
+/* Entities, and what makes them, in a colour by their sort: by the sheet
+   the game draws them by, so characters, monsters and items differ */
+.blk.k-look-0 { --c: var(--look-0-strong); --edge: var(--look-0-edge); }
+.blk.k-look-1 { --c: var(--look-1-strong); --edge: var(--look-1-edge); }
+.blk.k-look-2 { --c: var(--look-2-strong); --edge: var(--look-2-edge); }
+.blk.k-look-3 { --c: var(--look-3-strong); --edge: var(--look-3-edge); }
+.blk.k-look-4 { --c: var(--look-4-strong); --edge: var(--look-4-edge); }
+.blk.k-look-5 { --c: var(--look-5-strong); --edge: var(--look-5-edge); }
+.blk.k-look-6 { --c: var(--look-6-strong); --edge: var(--look-6-edge); }
+.blk.k-look-7 { --c: var(--look-7-strong); --edge: var(--look-7-edge); }
+
+/* A block's title: its name, larger, then what it is and its id */
+.blk-title .blk-title-name .blk-socket {
+  font: 700 0.95rem/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.blk-title-text {
+  font-weight: 700;
+}
+
+/* With no name, its id stands as one, as large */
+.blk-title-id {
+  font: 700 0.95rem/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* An attribute's key beside its label, e.g. STR_BASE beside Strength */
+.blk-key-tag {
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 400;
+  opacity: 0.8;
+  margin-right: 4px;
+}
+
+/* A long file's tabs, by what each block is, each in its blocks' colour,
+   and Find beside them */
+.blk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 6px;
+}
+
+.blk-tab {
+  --c: var(--panel);
+  --edge: var(--line);
+  border: 1px solid var(--edge);
+  border-radius: 6px 6px 0 0;
+  padding: 3px 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 600 0.8rem "Helvetica Neue", Helvetica, Arial, sans-serif;
+  border-top: 4px solid var(--c);
+}
+
+.blk-tab[aria-selected="true"] {
+  background: var(--c);
+  color: #ffffff;
+}
+
+.blk-tab-plain[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.blk-tab:focus-visible {
+  outline: 2px solid #ffd60a;
+  outline-offset: 2px;
+}
+
+.blk-find {
+  width: min(20rem, 100%);
+}
+
+.blk-tab.k-rule { --c: var(--kind-rule-strong); --edge: var(--kind-rule-edge); }
+.blk-tab.k-attribute { --c: var(--kind-attribute-strong); --edge: var(--kind-attribute-edge); }
+.blk-tab.k-status { --c: var(--kind-status-strong); --edge: var(--kind-status-edge); }
+.blk-tab.k-event { --c: var(--kind-event-strong); --edge: var(--kind-event-edge); }
+.blk-tab.k-action { --c: var(--kind-action-strong); --edge: var(--kind-action-edge); }
+.blk-tab.k-command { --c: var(--kind-command-strong); --edge: var(--kind-command-edge); }
+.blk-tab.k-function { --c: var(--kind-function-strong); --edge: var(--kind-function-edge); }
+.blk-tab.k-procedure { --c: var(--kind-procedure-strong); --edge: var(--kind-procedure-edge); }
+.blk-tab.k-encounter { --c: var(--kind-encounter-strong); --edge: var(--kind-encounter-edge); }
+.blk-tab.k-definition { --c: var(--kind-definition-strong); --edge: var(--kind-definition-edge); }
+.blk-tab.k-creature { --c: var(--kind-creature-strong); --edge: var(--kind-creature-edge); }
+.blk-tab.k-watcher { --c: var(--kind-watcher-strong); --edge: var(--kind-watcher-edge); }
+.blk-tab.k-reaction { --c: var(--kind-reaction-strong); --edge: var(--kind-reaction-edge); }
+.blk-tab.k-ask { --c: var(--kind-ask-strong); --edge: var(--kind-ask-edge); }
+.blk-tab.k-roll_modifier { --c: var(--kind-roll-modifier-strong); --edge: var(--kind-roll-modifier-edge); }
+.blk-tab.k-roll_tag { --c: var(--kind-roll-tag-strong); --edge: var(--kind-roll-tag-edge); }
+.blk-tab.k-outcome { --c: var(--kind-outcome-strong); --edge: var(--kind-outcome-edge); }
+.blk-tab.k-derived { --c: var(--kind-derived-strong); --edge: var(--kind-derived-edge); }
+.blk-tab.k-map { --c: var(--kind-map-strong); --edge: var(--kind-map-edge); }
+.blk-tab.k-sheet { --c: var(--kind-sheet-strong); --edge: var(--kind-sheet-edge); }
+.blk-tab.k-system { --c: var(--kind-system-strong); --edge: var(--kind-system-edge); }
+.blk-tab.k-look-0 { --c: var(--look-0-strong); --edge: var(--look-0-edge); }
+.blk-tab.k-look-1 { --c: var(--look-1-strong); --edge: var(--look-1-edge); }
+.blk-tab.k-look-2 { --c: var(--look-2-strong); --edge: var(--look-2-edge); }
+.blk-tab.k-look-3 { --c: var(--look-3-strong); --edge: var(--look-3-edge); }
+.blk-tab.k-look-4 { --c: var(--look-4-strong); --edge: var(--look-4-edge); }
+.blk-tab.k-look-5 { --c: var(--look-5-strong); --edge: var(--look-5-edge); }
+.blk-tab.k-look-6 { --c: var(--look-6-strong); --edge: var(--look-6-edge); }
+.blk-tab.k-look-7 { --c: var(--look-7-strong); --edge: var(--look-7-edge); }
+
+/* What an entity holds, stacked in a mouth of its block as an
+   encounter's creatures are, each with the slot it is held in */
+.blk-holds > .blk {
+  width: 100%;
+}
+
+.blk-holds > .blk-folded {
+  border-radius: 4px;
+}
+
+.blk-holds-slot {
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 25%);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.blk-holds .blk-fold {
+  margin-right: 4px;
+}
+
+/* Whose a block is, where its holder is not drawn */
+.blk-held-by {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink);
+  opacity: 0.75;
+}
+
+/* A block folded to one line in a long file, opened by a press */
+.blk-folded {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.blk-folded:focus-visible,
+.blk-fold:focus-visible {
+  outline: 2px solid #ffd60a;
+  outline-offset: 2px;
+}
+
+.blk-fold {
+  align-self: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 6px;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+/* A block with no shape: grey, folded, its text inside */
+.blk-text summary {
+  cursor: pointer;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.blk-text summary .blk-words {
+  font-family: ui-monospace, monospace;
+}
+
+.blk-source {
+  max-height: 16rem;
+  overflow: auto;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 4px;
+  font-weight: 400;
+}
+
+@media (max-width: 600px) {
+  .blk-view {
+    padding: 0.5rem;
+  }
+
+  .blk-note {
+    max-width: 100%;
+  }
+}
+
+/* The design's party (see For a design in docs/page/making-a-character.md) */
+.ws-party {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 48rem;
+}
+
+.ws-party-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ws-party-member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.ws-party-who {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.ws-party-library {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ws-party-library select {
+  max-width: 100%;
+}
+
+/* A character's choices in the blocks, folded to what it is */
+.blk-choices-fold {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.blk-choices > summary {
+  cursor: pointer;
+  /* on the stack's paper, not the block's colour, so the page's ink */
+  color: var(--ink);
+}
+
+/* A map's grounds and terrain, folded by kind to a line each */
+.blk-areas {
+  margin: 2px 0;
+}
+
+.blk-areas > summary {
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  background: #f3efe6;
+  color: #222222;
+  font: 500 0.85rem/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.blk-areas > summary:hover {
+  background: #e8e1d2;
+}
+
+.blk-areas[open] > summary {
+  margin-bottom: 4px;
+}
+
+.blk-areas-trouble {
+  margin-left: 0.4em;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #b3261e;
+  color: #ffffff;
+}
+
+/* Given by the GM, under a character made by choices: a line across the
+   member, below its name and buttons */
+.ws-party-given {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.4rem;
+}
+
+.ws-party-given h3 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.ws-party-given-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ws-party-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.ws-party-form select,
+.ws-party-form input {
+  max-width: 100%;
+}
+
+/* Where a character starts: the map's picture takes a row of its own */
+.ws-party-starts .en-figure {
+  flex-basis: 100%;
+}
+
+/* What an item may be set to as it is given: its labels in a row, wrapping */
+.ws-party-values {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line, currentColor);
+  border-radius: 4px;
+}
+
+.ws-party-values[hidden] {
+  display: none;
+}
+
+.wz-for {
+  font-weight: normal;
+}
+
+/* Where a character is for, and that the GM says yes, under the bar */
+.wz-seat-note {
+  margin: 0.3rem 0 0.5rem;
+  padding: 0.4rem 0.7rem;
+  border-left: 3px solid var(--accent, currentColor);
+  background: var(--panel, transparent);
+}
+
+/* Blocks to be read alone, e.g. the game's own in the Editor: a fieldset
+   shut around them, which draws nothing of its own; values read as written,
+   not greyed; and nothing to add, move or take away */
+.blk-readonly {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.blk-readonly .blk-socket:disabled {
+  color: #222222;
+  opacity: 1;
+  cursor: text;
+}
+
+/* A value to read is text, not a field: no pill round it, so the design's
+   own copy, whose values are fields, is changeable at a glance beside it */
+.blk-readonly .sock {
+  background: none;
+  padding-left: 0;
+}
+
+.blk-readonly .blk-socket:disabled {
+  background: none;
+  color: inherit;
+  padding-left: 0;
+  font-weight: 600;
+}
+
+.blk-readonly :is(.blk-x, .blk-more, .blk-add, .blk-slots, .blk-plus, .blk-text-link) {
+  display: none;
+}

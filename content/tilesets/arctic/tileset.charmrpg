@@ -1,0 +1,52 @@
+# Arctic: grounds for maps, made by scripts/tile-art.py from art/prompts.json
+# (see content/tilesets/README.md). See Tile sets in docs/dsl/maps.md.
+tileset "arctic" {
+  label   = "Arctic"
+  licence = "CC0-1.0"
+  credit  = "Made for Charming with MOSS Image"
+
+  ground "icy_water" {
+    label = "Icy water"
+    image = ["icy_water.webp"]
+    span  = 6
+    turn  = true
+    color = "#3f5d8e"
+  }
+  ground "slush" {
+    label = "Slush"
+    image = ["slush.webp"]
+    span  = 4
+    turn  = true
+    color = "#b5c7de"
+  }
+  ground "ice" {
+    label = "Ice"
+    image = ["ice.webp", "ice_2.webp"]
+    span  = 6
+    turn  = true
+    color = "#bbe1f8"
+  }
+  ground "tundra" {
+    label = "Tundra"
+    image = ["tundra.webp"]
+    span  = 4
+    turn  = true
+    color = "#7a6848"
+  }
+  ground "frozen_rock" {
+    label = "Frozen rock"
+    image = ["frozen_rock.webp"]
+    span  = 4
+    turn  = false
+    color = "#797e89"
+  }
+  ground "snow" {
+    label = "Snow"
+    image = ["snow.webp", "snow_2.webp"]
+    span  = 6
+    turn  = false
+    color = "#f4f6fd"
+  }
+
+  order = ["icy_water", "slush", "ice", "tundra", "frozen_rock", "snow"]
+}

@@ -1,0 +1,6 @@
+id,name,CLEARED_BY,STATUS,CARD,CLEAR,CLEARS
+exhausted,Exhausted,long rest;full rest;Restore,exhausted,exhausted,"A long rest, or the spell Restore. A full rest clears it too.","a long rest, a full rest or the spell Restore"
+frightened,Frightened,short rest;full rest;Restore,frightened,frightened,"A short rest, or the spell Restore. A full rest clears it too.","a short rest, a full rest or the spell Restore"
+hungry,Hungry,meal;full rest,hungry,hungry,"A meal, which marks a ration. A full rest clears it too.","a meal or a full rest"
+injured,Injured,full rest;Heal,injured,injured,"A full rest, or the spell Heal.","a full rest or the spell Heal"
+drained,Drained,long rest;full rest,drained,drained,A long rest. A full rest clears it too.,"a long rest or a full rest"

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 360">
+  <title>A mouse, standing, with places for its paws and its body</title>
+  <!-- It faces the viewer, so left and right are its own: its right paw, the main paw, is on the viewer's left -->
+  <g fill="none" stroke="#8a6a3a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle id="ear-right" cx="58" cy="44" r="24"/>
+    <circle id="ear-left" cx="142" cy="44" r="24"/>
+    <circle cx="58" cy="44" r="13" stroke-width="1.5"/>
+    <circle cx="142" cy="44" r="13" stroke-width="1.5"/>
+    <path id="head" d="M100 28 C132 28 146 54 138 80 C132 98 116 108 100 108 C84 108 68 98 62 80 C54 54 68 28 100 28 Z"/>
+    <circle id="eye-right" cx="84" cy="64" r="3.5" fill="#8a6a3a"/>
+    <circle id="eye-left" cx="116" cy="64" r="3.5" fill="#8a6a3a"/>
+    <path id="nose" d="M94 88 L106 88 L100 96 Z" fill="#8a6a3a"/>
+    <path id="whiskers" d="M86 94 L52 88 M86 98 L50 100 M114 94 L148 88 M114 98 L150 100" stroke-width="1.5"/>
+    <path id="torso" d="M72 112 C58 156 56 206 70 244 C86 258 114 258 130 244 C144 206 142 156 128 112 C114 106 86 106 72 112 Z"/>
+    <ellipse id="chest" cx="100" cy="148" rx="22" ry="26" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <ellipse id="belly" cx="100" cy="212" rx="24" ry="26" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <path id="arm-right" d="M70 124 C52 150 40 176 36 198"/>
+    <path id="arm-left" d="M130 124 C148 150 160 176 164 198"/>
+    <circle id="paw-main" cx="34" cy="208" r="11"/>
+    <circle id="paw-off" cx="166" cy="208" r="11"/>
+    <path id="legs" d="M82 250 L80 316 M118 250 L120 316"/>
+    <path id="feet" d="M66 320 C70 308 90 308 94 320 Z M106 320 C110 308 130 308 134 320 Z"/>
+    <path id="tail" d="M126 244 C170 262 186 296 170 328 C164 340 150 344 142 336" stroke-width="2.5"/>
+  </g>
+</svg>

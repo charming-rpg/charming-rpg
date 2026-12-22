@@ -1,0 +1,136 @@
+# Recipes for the page's tests of the guide and of recipes (see Recipes in
+# DSL.md): a trap, a way on and someone to meet, each in
+# Duel's own terms
+
+# A trap, on a hidden area of a map, sprung on whoever enters it
+recipe "trap" {
+  label = "A trap"
+  help  = "A hidden area which hurts whoever steps there."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "where" {
+    type  = area
+    label = "Where it is"
+  }
+  ask "harm" {
+    type    = number
+    label   = "Harm"
+    options = [1, 2, 3]
+    default = 1
+  }
+
+  make "trigger" {
+    in    = ask.where.map
+    label = ask.name
+    where = ask.where
+    on    = "enter"
+    who   = is_a(each, entity_type.fighter)
+
+    effect "emit" {
+      event  = trap_sprung
+      target = trigger.entity
+      args {
+        name = ask.name
+        harm = ask.harm
+      }
+    }
+  }
+}
+
+# A way on: whoever stops on an area goes on to another place
+recipe "way_on" {
+  label = "A way on"
+  help  = "A stair or a door: whoever stops there goes on to another place."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "where" {
+    type    = area
+    label   = "Where someone stops"
+    visible = true
+  }
+  ask "to" {
+    type  = place
+    label = "Where it leads"
+  }
+
+  make "trigger" {
+    in     = ask.where.map
+    label  = ask.name
+    where  = ask.where
+    on     = "stop"
+    who    = is_a(each, entity_type.fighter)
+    repeat = "each"
+
+    effect "move" {
+      entity = trigger.entity
+      to     = ask.to
+    }
+  }
+}
+
+# Someone to meet: a creature of the game's, where they stand, with a note
+# for the GM for when the party comes near
+recipe "someone" {
+  label = "Someone to meet"
+  help  = "A creature standing in a place, with a note for the GM."
+
+  ask "name" {
+    type  = string
+    label = "Their name"
+  }
+  ask "who" {
+    type  = definition(monster)
+    label = "Who they are"
+  }
+  ask "at" {
+    type  = point
+    label = "Where they stand"
+  }
+  ask "know" {
+    type  = string
+    label = "What the GM should know of them"
+  }
+
+  make "entity" {
+    definition = ask.who
+    name       = ask.name
+    location   = ask.at.map
+    at         = ask.at
+  }
+
+  make "trigger" {
+    in     = ask.at.map
+    label  = ask.name
+    where  = circle(ask.at, 10)
+    on     = "enter"
+    remind = ask.know
+  }
+}
+
+# A gate along a wall, its two ends picked on a map as corners
+recipe "gate" {
+  label = "A gate"
+  help  = "A gate along a wall, shut."
+
+  ask "name" {
+    type  = string
+    label = "What it is"
+  }
+  ask "line" {
+    type  = line
+    label = "Where it runs"
+  }
+
+  make "entity" {
+    type     = gate
+    name     = ask.name
+    location = ask.line.map
+    at       = ask.line
+  }
+}

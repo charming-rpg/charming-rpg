@@ -1,0 +1,71 @@
+# Panels and views: the sheet, who is here, gear, actions and the Event Log
+
+panel "sheet" {
+  kind = "attributes"
+}
+
+# Who is playing, at a glance: creation is the choice process's, so this
+# says what play needs
+panel "who" {
+  kind  = "summary"
+  title = subject.name
+  text  = "Life ${subject.LIFE} of ${subject.STAMINA}. Guard ${subject.GUARD}. Coin ${subject.COIN}."
+}
+
+panel "gear" {
+  kind  = "entity_list"
+  title = "Gear"
+
+  list "Weapon" {
+    items = subject.weapon
+  }
+  list "Armour" {
+    items = subject.armour
+  }
+  list "Trinket" {
+    items = subject.trinket
+  }
+}
+
+panel "here" {
+  kind  = "summary"
+  title = subject.location.name
+  text  = subject.location.description
+
+  list "Here" {
+    select {
+      in      = subject.location
+      exclude = [subject]
+    }
+  }
+}
+
+panel "actions" {
+  kind  = "actions"
+  actor = subject
+}
+
+panel "event_log" {
+  kind  = "log"
+  limit = 5
+}
+
+view "play" {
+  subject = viewer
+  panels  = [who, here, actions, event_log]
+}
+
+view "character_sheet" {
+  subject = viewer
+  panels  = [sheet, gear]
+}
+
+view "item" {
+  subject_type = item
+  panels       = [sheet]
+}
+
+view "foe" {
+  subject_type = foe
+  panels       = [sheet]
+}

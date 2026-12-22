@@ -1,0 +1,205 @@
+/* Dex's sign-in pages, looking like Charming's first screen: parchment on
+ * the slate of its picture, in the book typeface (see .start in
+ * crates/charming-rpg-server/web/style.css). Dex's own static/main.css comes
+ * first; this is its theme, named in config.yaml's `frontend`. */
+/* Charming's parchment, as its first screen wears it (see .start in
+ * crates/charming-rpg-server/web/style.css), and its dark side, which follows the
+ * browser as the page does. */
+:root {
+  --backdrop: #2c3b47;
+  --panel: #fbf5e6;
+  --field: #fffdf8;
+  --ink: #2b2116;
+  --quiet: #74634a;
+  --line: #cdb88e;
+  --accent: #8a2f1b;
+  --accent-hover: #6f2414;
+  --on-accent: #fbf5e6;
+  --error: #a3201a;
+  --error-paper: #fbeae8;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: #27211a;
+    --field: #1d1913;
+    --ink: #efe4cc;
+    --quiet: #b3a283;
+    --line: #5a4b33;
+    --accent: #e08a62;
+    --accent-hover: #eba07c;
+    --on-accent: #1d1913;
+    --error: #f08a80;
+    --error-paper: #3a1e1a;
+  }
+}
+
+.theme-body {
+  min-height: 100vh;
+  /* The first screen's picture, a copy of the page's own backdrop.webp, as
+     Dex serves only its theme's folder */
+  background: var(--backdrop) url("backdrop.webp") 50% 62% / cover no-repeat fixed;
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+.theme-navbar {
+  height: auto;
+  padding: 1.25rem 1rem 0;
+  text-align: center;
+  background: none;
+  box-shadow: none;
+}
+
+.theme-navbar__logo-wrap {
+  width: auto;
+  height: auto;
+  padding: 0;
+}
+
+.theme-navbar__logo {
+  height: 2.5rem;
+  max-height: none;
+}
+
+.dex-container {
+  margin: 2rem auto;
+  padding: 0 16px;
+  max-width: 28rem;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.theme-panel {
+  padding: 1.75rem 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+}
+
+.theme-heading {
+  margin: 0 0 0.5rem;
+  color: var(--accent);
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.theme-form-row {
+  margin: 1rem auto;
+  text-align: left;
+}
+
+.theme-form-label {
+  margin-bottom: 0.25rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  width: auto;
+}
+
+.theme-form-input {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+}
+
+.theme-form-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.dex-btn {
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.theme-btn--primary, .theme-btn--success {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 1rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+}
+
+.theme-btn--primary:hover, .theme-btn--success:hover {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+.theme-btn-provider {
+  width: 100%;
+  min-width: 0;
+  background: var(--field);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.theme-btn-provider:hover {
+  color: var(--accent);
+}
+
+.dex-error-box {
+  margin: 1rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--error);
+  background: var(--error-paper);
+  color: var(--error);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.dex-subtle-text, .theme-link-back a {
+  color: var(--quiet);
+}
+
+.sign-in-note {
+  margin: 0 0 0.5rem;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+/* The focus of the buttons: the sign-in button is red, so its ring is ink,
+ * with a gap of paper between them. */
+.theme-btn--primary:focus-visible, .theme-btn--success:focus-visible, .theme-btn-provider:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+/* The way back, under the panel, over the picture */
+.theme-back {
+  margin: 1rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.theme-back a {
+  color: #efe4cc;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.theme-back a:focus-visible {
+  outline: 3px solid #efe4cc;
+  outline-offset: 2px;
+}
+
+/* Who gives the account, said on the sign-in page */
+.theme-who {
+  margin: 0 0 1rem;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}

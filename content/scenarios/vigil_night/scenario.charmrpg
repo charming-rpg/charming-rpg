@@ -1,0 +1,47 @@
+# Vigil Night: Ash and Bryn keep the gate through the night, with a lantern, against a ghoul
+
+scenario "vigil_night" {
+  name               = "Vigil Night"
+  version            = "0.1.0"
+  system             = vigil
+  min_system_version = "0.1.0"
+  players            = [ash, bryn]
+}
+
+entity "gate" {
+  type        = place
+  name        = "The Gate"
+  description = "A low wall, a brazier, and the dark beyond."
+}
+
+entity "ash" {
+  type     = fighter
+  name     = "Ash"
+  location = gate
+  VEXES    = true
+  CUTS     = true
+}
+
+entity "bryn" {
+  type      = fighter
+  name      = "Bryn"
+  location  = gate
+  ATTACK    = 2
+  SAPS      = true
+  abilities = [ward, mend]
+}
+
+entity "lantern" {
+  definition = lantern
+  location   = ash
+  holder     = "hand"
+}
+
+entity "ghoul" {
+  type     = fighter
+  name     = "Ghoul"
+  location = gate
+  SIDE     = "dark"
+  LIF      = 14
+  GUARD    = 11
+}

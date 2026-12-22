@@ -1,0 +1,47 @@
+# Parchment: a shared theme, of paper, ink and gold, with cut-corner boxes,
+# for any game system to name (see Themes in docs/dsl/sheets.md). Sources colour where
+# things came from by the type of entity; a game system without one of these
+# types has no such colour.
+theme "parchment" {
+  css = "sheet.css"
+
+  shape "shield" {
+    image = "shield.svg"
+  }
+  shape "hexagon" {
+    image = "hexagon.svg"
+  }
+
+  mark "trained" {
+    label = "Trained"
+  }
+  mark "expert" {
+    label = "Expert"
+  }
+  mark "prepared" {
+    label = "Prepared"
+  }
+  mark "known" {
+    label = "Known, not prepared"
+  }
+  mark "always" {
+    label = "Always ready"
+  }
+
+  source "race" {
+    type  = race
+    label = "Race"
+  }
+  source "background" {
+    type  = background
+    label = "Background"
+  }
+  source "class" {
+    type  = class
+    label = "Class"
+  }
+  source "feat" {
+    type  = feat
+    label = "Feat"
+  }
+}

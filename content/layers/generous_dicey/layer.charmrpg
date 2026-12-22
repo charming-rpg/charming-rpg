@@ -1,0 +1,39 @@
+# Generous Dicey: a table's house rule, more attribute points for each new
+# character
+
+layer "generous_dicey" {
+  name        = "Generous Dicey"
+  version     = "0.1.0"
+  description = "Sixteen attribute points for a new character, where the game gives fourteen."
+  system      = dicey
+}
+
+patch "more_points" {
+  target = choice_process.creation
+
+  replace_block "budget" "attribute_points" {
+    label   = "Attribute points"
+    short   = "For your six attributes."
+    help    = "Must all be spent. Ranks 5 and 6 cost 2 each."
+    total   = 16
+    unspent = "must_spend"
+  }
+
+  replace_block "step" "attributes" {
+    kind    = "assign"
+    revisit = "gm"
+    label   = "Attributes"
+    short   = "Rate each from 1 to 6."
+    help    = "The rating is added to Tests, and is how many d6 it gives a Pool. Ranks 5 and 6 cost 2 points each. All 16 points must be spent."
+    min     = 1
+    max     = 6
+    cost    = { attribute_points = table.rank_costs[this.value].COST }
+
+    option "BRAWN" {}
+    option "FINESSE" {}
+    option "GRIT" {}
+    option "WITS" {}
+    option "NERVE" {}
+    option "CHARM" {}
+  }
+}

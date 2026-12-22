@@ -1,0 +1,2 @@
+id,name,description,TAGS,BONK,THROW_MOD
+big_bone,Big bone,Mammoth leg. Heavy. Bonk ${self.BONK}.,weapon,3,

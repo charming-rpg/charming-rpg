@@ -1,0 +1,100 @@
+// Charming's traces, metrics and log, to Tempo, Prometheus and Loki (see
+// Traces, logs and metrics in docs/server/api-server.md).
+
+// Traces and metrics, as Charming sends them, by OTLP over HTTP
+otelcol.receiver.otlp "charming" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces  = [otelcol.exporter.otlphttp.tempo.input]
+    metrics = [otelcol.exporter.prometheus.prometheus.input]
+  }
+}
+
+otelcol.exporter.otlphttp "tempo" {
+  client {
+    endpoint = "http://tempo:4318"
+  }
+}
+
+otelcol.exporter.prometheus "prometheus" {
+  forward_to = [prometheus.remote_write.prometheus.receiver]
+}
+
+prometheus.remote_write "prometheus" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
+
+// The log: what the Charming container says on standard error, a JSON
+// object on each line, from the containers labelled for it
+discovery.docker "charming" {
+  host = "unix:///var/run/docker.sock"
+  // Soon after Charming is started again, rather than in a minute; its
+  // log is read from its start, so nothing is lost while it waits
+  refresh_interval = "15s"
+
+  filter {
+    name   = "label"
+    values = ["charming.logs=loki"]
+  }
+}
+
+// Charming's own, and not Envoy's, which has a pipeline of its own when it is
+// used (see envoy.alloy)
+discovery.relabel "charming" {
+  targets = discovery.docker.charming.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_charming_app"]
+    regex         = "envoy"
+    action        = "drop"
+  }
+}
+
+loki.source.docker "charming" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.charming.output
+  labels     = {app = "charming"}
+  forward_to = [loki.process.charming.receiver]
+}
+
+// Its level a label, its trace kept beside each line, to be found by, and
+// its own time the line's
+loki.process "charming" {
+  stage.json {
+    expressions = {
+      level    = "level",
+      time     = "time",
+      trace_id = "trace_id",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+
+  stage.structured_metadata {
+    values = {
+      trace_id = "",
+    }
+  }
+
+  stage.timestamp {
+    source = "time"
+    format = "RFC3339"
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -1,0 +1,52 @@
+# The template for Dex's configuration. scripts/setup.sh adds the users from
+# deploy/dex/users.txt and the port from .env, as config.generated.yaml. Dex
+# fills in the $ values from its environment, so no secret is in this file or
+# the generated one, apart from the users' password hashes.
+issuer: https://dex.localhost:DEX_PORT/dex
+
+storage:
+  type: postgres
+  config:
+    host: postgres
+    port: 5432
+    database: dex
+    user: dex
+    password: $DEX_DB_PASSWORD
+    ssl:
+      # Only on the stack's own network; PostgreSQL's port is not published.
+      mode: disable
+
+web:
+  https: 0.0.0.0:DEX_PORT
+  tlsCert: /etc/dex/secrets/dex.crt
+  tlsKey: /etc/dex/secrets/dex.key
+
+# The sign-in pages look like Charming: the theme in deploy/dex/theme, and
+# deploy/dex/password.html in place of Dex's own, both mounted by
+# docker-compose.yml
+frontend:
+  # Dex's own pages are built into it; only with `dir` does it read these
+  dir: /srv/dex/web
+  issuer: Charming
+  theme: charming
+  logoURL: theme/logo.svg
+  # Where "Back to Charming" goes, set by scripts/setup.sh
+  extra:
+    charmingURL: https://localhost:CHARMING_PORT/
+
+oauth2:
+  skipApprovalScreen: true
+
+expiry:
+  refreshTokens:
+    validIfNotUsedFor: 720h
+
+enablePasswordDB: true
+
+staticClients:
+  - id: charming
+    name: Charming
+    secretEnv: CHARMING_OIDC_CLIENT_SECRET
+    redirectURIs:
+      - https://localhost:CHARMING_PORT/auth/callback
+      - https://127.0.0.1:CHARMING_PORT/auth/callback

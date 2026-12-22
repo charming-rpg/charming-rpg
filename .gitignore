@@ -1,0 +1,54 @@
+# Rust build output
+/target/
+
+# Editor backups and swap files
+*~
+*.swp
+.*.swp
+
+# Game world files created while playing or testing
+*.db
+!crates/charming-rpg-storage/tests/fixtures/*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db-lock
+
+# Backups of the stack, made by scripts/backup.sh
+/backups/
+
+# Made by scripts/setup.sh: secrets, keys and generated configuration
+/.env
+/deploy/certs/
+/deploy/dex/config.generated.yaml
+/deploy/dex/credentials.generated
+/deploy/dex/ids.generated
+
+# The engine for the browser, made by scripts/build-module.sh
+/crates/charming-rpg-server/web/creation.wasm
+/crates/charming-rpg-server/web/maps.wasm
+/crates/charming-rpg-server/web/workshop.wasm
+/crates/charming-rpg-server/web/modules.stamp
+
+# The page's tests (see web-tests/)
+/web-tests/node_modules/
+/web-tests/test-results/
+# How long each spec file took, for scripts/test-web.sh's shards
+/web-tests/.test-times
+.art/
+
+# Screenshots and snapshots from the Playwright MCP server, when playing by hand
+/.playwright-mcp/
+
+# The host certificate Envoy serves (see Behind Envoy in docs/server/stack.md)
+/deploy/envoy/certs/
+
+# A play-tester's browsers, chat and screenshots (see scripts/playtest/pw.mjs)
+/.playtest/
+
+# What the tile set study's prototype makes (docs/STUDY_TILESETS.md)
+/docs/design/src/tiles/out/
+
+# Python's compiled caches, from running the scripts (docs/design/src/, scripts/)
+__pycache__/
+*.pyc

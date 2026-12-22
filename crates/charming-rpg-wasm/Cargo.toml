@@ -1,0 +1,38 @@
+[package]
+name = "charming-rpg-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Not the workspace's lints: handing bytes across to JavaScript needs the
+# unsafe code they forbid, and it is kept to this one small crate. The rest of
+# them are repeated here, so only `unsafe_code` is let through (see
+# [workspace.lints] in the root Cargo.toml, and keep the two in step).
+[lints.clippy]
+unwrap_used = "deny"
+disallowed_types = "deny"
+float_arithmetic = "deny"
+float_cmp = "deny"
+cast_precision_loss = "deny"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Each module is built with one (see `scripts/build-module.sh`); all are on
+# by default, so tests and lints cover them all.
+[features]
+default = ["creation", "maps", "workshop"]
+creation = ["dep:charming-rpg-engine"]
+maps = ["dep:charming-rpg-engine"]
+workshop = []
+
+[dependencies]
+charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
+charming-rpg-engine = { version = "0.2.0", path = "../charming-rpg-engine", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+charming-rpg-dsl = { path = "../charming-rpg-dsl" }

@@ -1,0 +1,37 @@
+# A yard to try a finished character out in. It has two seats, as a world with
+# one is shared by everyone, so has no seat to bring a character to.
+scenario "dicey_start" {
+  name               = "Dicey Start"
+  version            = "0.1.0"
+  system             = dicey
+  min_system_version = "0.1.0"
+  players            = [first_hero, second_hero]
+}
+
+entity "yard" {
+  type        = place
+  name        = "Practice yard"
+  description = "A straw post, and room to swing."
+}
+
+entity "first_hero" {
+  type     = hero
+  name     = "First in the yard"
+  location = yard
+  LIFE     = 10
+}
+
+entity "second_hero" {
+  type     = hero
+  name     = "Second in the yard"
+  location = yard
+  LIFE     = 10
+}
+
+entity "straw_post" {
+  type     = foe
+  name     = "Straw post"
+  location = yard
+  GUARD    = 12
+  LIFE     = 6
+}

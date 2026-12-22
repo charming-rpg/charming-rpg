@@ -1,0 +1,36 @@
+# The shapes of a scenario's own blocks which no scenario here has yet
+
+# Shape `scenario`'s `gm`, for the test which holds each option to the loader
+# as the blocks write it
+scenario "fixture" {
+  name    = "Fixture"
+  version = "0.1.0"
+  system  = duel
+  players = [red]
+  gm      = "manual"
+}
+
+# entity.choices, entity.choices.step and entity.choices.level: a character
+# made by the game's character maker
+entity "sable" {
+  location = yard
+
+  choices {
+    version = "0.1.0"
+
+    step "name" { text = "Sable" }
+    step "attributes" { values = { BRAWN = 4, FINESSE = 3 } }
+    step "gear" { chosen = [cudgel] }
+    step "luck" { rolled = [5] }
+
+    level {
+      step "raise" { chosen = [brawn] }
+    }
+  }
+}
+
+# table.adds_to: rows a scenario adds to a table its game system has
+table "extra_weapons" {
+  adds_to = table.weapons
+  rows    = []
+}

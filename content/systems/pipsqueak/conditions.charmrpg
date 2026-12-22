@@ -1,0 +1,392 @@
+# Conditions (SRD l.243-249): "negative effects suffered by your mouse. Each
+# Condition must be placed in an inventory slot. Mice may have multiple copies
+# of the same condition. Some Conditions have additional effects, which apply as
+# long as the Condition remains in your inventory. Conditions can only be
+# removed by meeting their clear requirement - usually a short, long or full
+# rest."
+#
+# The SRD names five, and says what gives them, but not what they do or what
+# clears them: those are on the book's condition cards, which the SRD's licence
+# does not cover, so Pipsqueak decides, from the SRD alone (P-1 in LICENCE.md):
+#
+# * A Condition's weight is its slot, and none has another effect
+# * Exhausted: a long rest, and the spell Restore (l.552)
+# * Frightened: a short rest, and the spell Restore
+# * Hungry: a meal, which marks a ration (l.376)
+# * Injured: a full rest, and the spell Heal (l.548)
+# * Drained: a long rest
+# * A full rest clears every Condition (l.459, "most long-term Conditions": all,
+#   as Pipsqueak has no others)
+#
+# A Condition is a card in the pack, one definition each, and a card gives its
+# status while it is carried, and several give it several times. It is cleared by
+# taking the card away. Grit holds a card which gives nothing (types.charmrpg).
+# A creature with no pack has the status alone.
+table "conditions" {
+  source = "conditions.csv"
+  key    = "id"
+  type   = condition_card
+
+  column "id" {
+    type = string
+  }
+  column "STATUS" {
+    type = status
+  }
+  # The card made, which is the definition of the same key
+  column "CARD" {
+    type = definition
+  }
+  column "CLEAR" {
+    type = string
+  }
+  # What clears it, in words, for the Log's line of it being given
+  column "CLEARS" {
+    type = string
+  }
+}
+
+definition "condition" {
+  for_each    = table.conditions
+  type        = condition_card
+  attributes  = row
+  ignore      = ["STATUS", "CLEAR", "CLEARS", "CARD"]
+  description = row.CLEAR
+
+  grant "gives" {
+    status = row.STATUS
+    label  = "While it is carried in the pack"
+  }
+}
+
+status "exhausted" {
+  applies_to  = being
+  label       = "Exhausted"
+  condition   = true
+  carried_by  = definition.exhausted
+  carried_in  = pack
+  repeat      = "separate"
+  max         = 10
+  description = "A Condition: it takes a slot, and has no other effect. A long rest, or the spell Restore, clears it."
+}
+status "frightened" {
+  applies_to  = being
+  label       = "Frightened"
+  condition   = true
+  carried_by  = definition.frightened
+  carried_in  = pack
+  repeat      = "separate"
+  max         = 10
+  description = "A Condition: it takes a slot, and has no other effect. A short rest, or the spell Restore, clears it."
+}
+status "hungry" {
+  applies_to  = being
+  label       = "Hungry"
+  condition   = true
+  carried_by  = definition.hungry
+  carried_in  = pack
+  repeat      = "separate"
+  max         = 10
+  description = "A Condition: it takes a slot, and has no other effect. A meal clears it."
+}
+status "injured" {
+  applies_to  = being
+  label       = "Injured"
+  condition   = true
+  carried_by  = definition.injured
+  carried_in  = pack
+  repeat      = "separate"
+  max         = 10
+  description = "A Condition: it takes a slot, and has no other effect. A full rest, or the spell Heal, clears it."
+}
+status "drained" {
+  applies_to  = being
+  label       = "Drained"
+  condition   = true
+  carried_by  = definition.drained
+  carried_in  = pack
+  repeat      = "separate"
+  max         = 10
+  description = "A Condition: it takes a slot, and has no other effect. A long rest clears it."
+}
+
+# The other states the SRD names, which are not Conditions: they take no slot.
+# The GM starts and ends them (the engine's own list of statuses), and rules
+# give some. What each means is in the SRD's text: l.443, l.449, and the
+# creatures' blocks
+status "incapacitated" {
+  applies_to   = being
+  label        = "Incapacitated"
+  condition    = true
+  stops_acting = true
+  description  = "Cannot act until tended to by an ally and a short rest. Untended for 6 Turns, a creature dies."
+
+  # Said to the table, so a friend's fall is not found only in the Log (l.443)
+  on_start {
+    message = "${self.name} is down: incapacitated until tended by an ally and a short rest."
+  }
+  # Once it ends, it needs tending again the next time
+  on_end {
+    effect "set" {
+      attribute = self.TENDED
+      value     = false
+    }
+  }
+}
+status "dead" {
+  applies_to   = being
+  label        = "Dead"
+  stops_acting = true
+  description  = "STR is zero. Roll up a new mouse."
+
+  on_start {
+    message = "${self.name} is dead: STR is zero."
+  }
+}
+status "unable_to_move" {
+  applies_to  = being
+  label       = "Unable to move"
+  until       = self.DEX > 0
+  description = "DEX is zero. It ends when DEX is above zero."
+
+  on_start {
+    message = "${self.name} is unable to move: DEX is zero, until it is above zero."
+  }
+  on_end {
+    message = "${self.name} can move again: DEX is above zero."
+  }
+}
+status "insensible" {
+  applies_to   = being
+  label        = "Insensible"
+  stops_acting = true
+  until        = self.WIL > 0
+  description  = "WIL is zero: reduced to insensibility. It ends when WIL is above zero."
+
+  on_start {
+    message = "${self.name} is insensible: WIL is zero, so ${self.name} cannot act until it is above zero."
+  }
+  on_end {
+    message = "${self.name} comes to: WIL is above zero."
+  }
+}
+status "stunned" {
+  applies_to   = being
+  label        = "Stunned"
+  condition    = true
+  stops_acting = true
+  description  = "Cannot act. The spell Light can force a WIL save or stun."
+}
+status "prone" {
+  applies_to  = being
+  label       = "Prone"
+  condition   = true
+  description = "Fallen or knocked down, by Grease or a crow's Wind."
+}
+status "invisible" {
+  applies_to  = being
+  label       = "Invisible"
+  condition   = true
+  description = "Cannot be seen, by the spell Invisibility, or a Congealed shadow sword standing still."
+}
+status "grappled" {
+  applies_to  = being
+  label       = "Grappled"
+  description = "Attacks while grappled are impaired: d4 damage."
+}
+status "in_cover" {
+  applies_to  = being
+  label       = "In cover"
+  description = "Attacks at one in cover are impaired: d4 damage."
+}
+status "vulnerable" {
+  applies_to  = being
+  label       = "Vulnerable"
+  description = "Attacks against it are enhanced: d12 damage."
+}
+status "possessed" {
+  applies_to  = being
+  label       = "Possessed"
+  description = "A ghost's critical damage."
+}
+status "swallowed" {
+  applies_to  = being
+  label       = "Swallowed"
+  description = "A snake's critical damage: d4 STR damage a Round until rescued or escaped."
+}
+status "carried_away" {
+  applies_to  = being
+  label       = "Carried away"
+  description = "A spider's critical damage: carried away in its web."
+}
+status "broken" {
+  applies_to   = being
+  label        = "Broken"
+  stops_acting = true
+  description  = "A warband which takes critical damage cannot act until rallied."
+}
+status "routed" {
+  applies_to   = being
+  label        = "Routed"
+  stops_acting = true
+  description  = "A warband at half STR which fails a WIL save is routed."
+}
+
+# A Condition given is said to everyone who sees who has it, with what it takes
+# and what clears it, as the SRD says of them (l.243-249), so a player is told
+# of the Hungry and Exhausted a day brings, and of a failed save's cost
+event "condition_gained" {
+  param "condition" {
+    type = string
+  }
+
+  message = "${trigger.target.name} gains ${table.conditions[trigger.condition].name}: ${is_a(trigger.target, entity_type.mouse) ? "it takes a pack slot, and " : ""}${table.conditions[trigger.condition].CLEARS} clears it."
+}
+
+# Conditions taken away, said as they go: which, and what cleared them
+event "conditions_cleared" {
+  param "which" {
+    type = string
+  }
+  param "by" {
+    type = string
+  }
+
+  message = "${trigger.target.name} is rid of ${trigger.which}, by ${contains(["Heal", "Restore"], trigger.by) ? "the spell" : "a"} ${trigger.by}."
+}
+
+# A Condition is given to a mouse as a card in its pack, and to a creature with
+# no pack as the status alone (PLAN.md, How it is built). `condition` is the
+# key of conditions.csv
+procedure "give_condition" {
+  param "target" {
+    type = being
+  }
+  param "condition" {
+    type = string
+  }
+
+  effect "create" {
+    when       = is_a(param.target, entity_type.mouse)
+    definition = table.conditions[param.condition].CARD
+    to         = param.target.pack
+  }
+  effect "status" {
+    when   = !is_a(param.target, entity_type.mouse)
+    status = table.conditions[param.condition].STATUS
+    target = param.target
+  }
+  effect "emit" {
+    event  = condition_gained
+    target = param.target
+    args {
+      condition = param.condition
+    }
+  }
+}
+
+# A rest, a meal or a spell clears every Condition it can: a card in the pack or
+# in Grit is taken away, and the status alone ends (a card's status is given,
+# and lasts while the card does)
+procedure "clear_conditions" {
+  param "target" {
+    type = being
+  }
+  # What clears: "short rest", "long rest", "full rest", "meal", "Heal" or "Restore"
+  param "by" {
+    type = string
+  }
+
+  # Which it clears, as they are before it does (a mouse's, by the cards)
+  let {
+    which = is_a(param.target, entity_type.mouse) ? [for c in concat(param.target.pack, param.target.grit) : c.name if is_a(c, entity_type.condition_card) && contains(c.CLEARED_BY, param.by)] : [for r in table.conditions : r.name if contains(r.CLEARED_BY, param.by) && has_status(param.target, r.STATUS)]
+  }
+
+  effect "remove" {
+    for_each = is_a(param.target, entity_type.mouse) ? filter(concat(param.target.pack, param.target.grit), is_a(each, entity_type.condition_card) && contains(each.CLEARED_BY, param.by)) : []
+    entity   = each
+  }
+  effect "end_status" {
+    when     = !is_a(param.target, entity_type.mouse)
+    for_each = filter(table.conditions, contains(each.CLEARED_BY, param.by))
+    status   = each.STATUS
+    target   = param.target
+  }
+  effect "emit" {
+    when   = length(let.which) > 0
+    event  = conditions_cleared
+    target = param.target
+    args {
+      which = and_list(let.which)
+      by    = param.by
+    }
+  }
+}
+
+# The GM gives a Condition, as a card in the pack, or as the status where
+# there is no pack
+command "give_condition" {
+  label = "Give a Condition"
+  for   = being
+  help  = "A mouse takes a card in its pack, which takes a slot. A creature with no pack takes the status."
+
+  param "condition" {
+    type         = string
+    label        = "Which"
+    options      = [for r in table.conditions : r.key]
+    option_label = table.conditions[each].name
+  }
+
+  effect "give_condition" {
+    target    = self
+    condition = param.condition
+  }
+}
+
+# The GM clears Conditions by what clears them: a rest, a meal, Heal or Restore
+command "clear_conditions" {
+  label = "Clear Conditions"
+  for   = being
+  help  = "Takes away every Condition which that clears, from the pack and from Grit."
+
+  param "by" {
+    type    = string
+    label   = "By"
+    options = ["short rest", "long rest", "full rest", "meal", "Heal", "Restore"]
+  }
+
+  effect "clear_conditions" {
+    target = self
+    by     = param.by
+  }
+}
+
+# Grit (l.508-511): a mouse may put a Condition from its pack into Grit while it has Grit to
+# spare, and the Condition then gives nothing. "Once placed into the Grit space, a Condition
+# cannot be removed until cleared" (l.510), so there is no taking one out: a rest or a spell
+# which clears it takes it away, from the pack or from Grit (clear_conditions)
+action "use_grit" {
+  label        = "Put ${input.card.name} in Grit"
+  actor        = mouse
+  free         = true
+  takes        = 0
+  housekeeping = true
+  when         = self.GRIT > 0
+
+  input "card" {
+    label   = "Put which Condition in Grit?"
+    options = filter(self.pack, is_a(each, entity_type.condition_card))
+  }
+
+  require {
+    condition = length(self.grit) < self.GRIT
+    reason    = "${self.name} has no Grit to spare: ${length(self.grit)} of ${self.GRIT} are in use."
+  }
+
+  message = "${self.name} puts ${input.card.name} in Grit, and ignores it."
+
+  effect "move" {
+    entity = input.card
+    to     = self.grit
+  }
+}

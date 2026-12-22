@@ -1,0 +1,721 @@
+# Bullies and teachers walk fixed routes, which a player can learn and time.
+# There is nothing random in any of this (see Patrols in GAME.md).
+
+event "patrol_moved" {}
+event "caught" {
+  param "by" {}
+}
+event "battle_round" {}
+event "got_away" {}
+event "penalty_drawn" {}
+event "lay_trap" {}
+event "trap_laid" {}
+
+entity_type "patroller" {
+  abstract = true
+
+  attribute "WAYPOINTS" {
+    type   = list(point)
+    hidden = true
+  }
+  # True for a loop, and false for there and back
+  attribute "LOOPS" {
+    type    = bool
+    default = false
+    hidden  = true
+  }
+  # The waypoint it is making for
+  attribute "LEG" {
+    type    = number
+    hidden  = true
+    default = 1
+  }
+  attribute "HEADING" {
+    type    = number
+    hidden  = true
+    default = 1
+  }
+  attribute "SPEED" {
+    type   = number
+    hidden = true
+  }
+  attribute "RANGE" {
+    type   = number
+    hidden = true
+  }
+  # How wide its cone is, as a share of the distance along it
+  attribute "SPREAD" {
+    type   = number
+    hidden = true
+  }
+  # Who it chases: the runner it keeps `chased` on, so the chase ends
+  # with either side
+  derived "QUARRY" {
+    hidden = true
+    value  = first(statuses_from(self, status.chased)).target
+  }
+  attribute "ALERT" {
+    type    = number
+    hidden  = true
+    default = 0
+  }
+  # A marked waypoint, by its place in WAYPOINTS, where it leaves a Trap
+  attribute "TRAP_LEG" {
+    type    = number
+    default = -1
+    hidden  = true
+  }
+  attribute "TRAPS" {
+    type    = table_deck
+    default = null
+    hidden  = true
+  }
+  attribute "LAYING" {
+    type    = obstacle
+    default = null
+    hidden  = true
+  }
+  # What it fights with, and what it can take
+  attribute "ATTACKS" {
+    type    = table_deck
+    default = null
+    hidden  = true
+  }
+  attribute "NERVE" {
+    type    = number
+    label   = "Nerve"
+    default = 4
+  }
+  attribute "FULL_NERVE" {
+    type    = number
+    hidden  = true
+    default = 4
+  }
+  attribute "REWARD" {
+    type    = number
+    default = 0
+  }
+  # Who it has caught, in a battle
+  attribute "OPPONENT" {
+    type    = runner
+    default = null
+    hidden  = true
+  }
+  # Dealt with, for the rest of the run
+  attribute "DONE" {
+    type    = bool
+    hidden  = true
+    default = false
+  }
+
+  derived "GOAL" {
+    hidden = true
+    value  = self.QUARRY != null ? self.QUARRY : self.WAYPOINTS[self.LEG]
+  }
+
+  token {
+    size = 1
+  }
+}
+
+entity_type "bully" {
+  extends = patroller
+
+  token {
+    color = "#b5482c"
+  }
+}
+
+entity_type "teacher" {
+  extends = patroller
+
+  token {
+    color = "#7a3e9d"
+  }
+}
+
+definition "minor_bully" {
+  type       = bully
+  name       = "Hall Monitor"
+  SPEED      = 3
+  RANGE      = 4
+  SPREAD     = 1
+  NERVE      = 4
+  FULL_NERVE = 4
+  REWARD     = 2
+}
+
+definition "strict_teacher" {
+  type       = teacher
+  name       = "Strict Teacher"
+  SPEED      = 2
+  RANGE      = 8
+  SPREAD     = 0.5
+  NERVE      = 6
+  FULL_NERVE = 6
+}
+
+# The waypoint after this one
+function "next_leg" {
+  param "leg" {
+    type = number
+  }
+  param "heading" {
+    type = number
+  }
+  param "count" {
+    type = number
+  }
+  param "loops" {
+    type = bool
+  }
+
+  value = param.loops ? (param.leg + 1 >= param.count ? 0 : param.leg + 1) : param.leg + next_heading(param.leg, param.heading, param.count)
+}
+
+# Which way along there and back it goes from here
+function "next_heading" {
+  param "leg" {
+    type = number
+  }
+  param "heading" {
+    type = number
+  }
+  param "count" {
+    type = number
+  }
+
+  value = param.leg + param.heading >= param.count || param.leg + param.heading < 0 ? -param.heading : param.heading
+}
+
+# A runner a patrol can see: in its forward cone, with no wall in the way
+function "seen_by" {
+  param "patrol" {}
+  param "things" {}
+
+  value = first(filter(param.things, is_a(each, entity_type.runner) && each.RUNNING && inside(each, cone(param.patrol, param.patrol.WAYPOINTS[param.patrol.LEG], param.patrol.RANGE, param.patrol.SPREAD)) && can_see(param.patrol, each)))
+}
+
+# A runner a patrol has reached
+function "reached_by" {
+  param "patrol" {}
+  param "things" {}
+
+  value = first(filter(param.things, is_a(each, entity_type.runner) && each.RUNNING && each.FOE == null && each.CAUGHT_BY == null && in_range(param.patrol, each, 1) && line_clear(param.patrol, each)))
+}
+
+# The waypoint nearest to where a patrol has got to
+function "nearest_leg" {
+  param "patrol" {}
+
+  value = index_of([for p in param.patrol.WAYPOINTS : distance(param.patrol, p)], min([for p in param.patrol.WAYPOINTS : distance(param.patrol, p)]))
+}
+
+# Where a patrol makes for after a chase: its nearest waypoint, or the one
+# after, if it is standing on that already
+function "return_leg" {
+  param "patrol" {}
+
+  value = param.patrol.position == param.patrol.WAYPOINTS[nearest_leg(param.patrol)] ? next_leg(nearest_leg(param.patrol), param.patrol.HEADING, length(param.patrol.WAYPOINTS), param.patrol.LOOPS) : nearest_leg(param.patrol)
+}
+
+# Patrols move as a turn passes, in step with the runners
+rule "patrol" {
+  applies_to = patroller
+  on         = turn_passes
+  when       = !self.DONE && any_running(contents(self.map))
+
+  effect "walk" {
+    entity = self
+    path   = slice(route(self, self.GOAL), 0, self.SPEED)
+    then   = patrol_moved
+  }
+}
+
+rule "patrol_arrives" {
+  applies_to = patroller
+  on         = patrol_moved
+  when       = self.QUARRY == null && self.position == self.WAYPOINTS[self.LEG]
+
+  effect "set" {
+    values {
+      LEG     = next_leg(self.LEG, self.HEADING, length(self.WAYPOINTS), self.LOOPS)
+      HEADING = next_heading(self.LEG, self.HEADING, length(self.WAYPOINTS))
+    }
+  }
+}
+
+# Reaching a marked waypoint, it leaves the top Trap on the nearest face-down
+# obstacle. Nobody owns it, so nobody knows, and failing it pays no one.
+rule "mark_a_trap" {
+  applies_to = patroller
+  on         = patrol_moved
+  priority   = "first"
+  when       = self.QUARRY == null && self.position == self.WAYPOINTS[self.LEG] && self.LEG == self.TRAP_LEG && nearest_face_down(self, contents(self.map)) != null
+
+  effect "set" {
+    attribute = self.LAYING
+    value     = nearest_face_down(self, contents(self.map))
+  }
+  effect "emit" {
+    event  = lay_trap
+    target = self
+  }
+}
+
+rule "lay_trap" {
+  applies_to = patroller
+  on         = lay_trap
+  when       = self.LAYING != null && self.LAYING.trap == null
+
+  effect "draw" {
+    from   = self.TRAPS.cards
+    to     = self.LAYING.trap
+    refill = self.TRAPS.discard
+  }
+  effect "emit" {
+    event  = trap_laid
+    target = self
+  }
+}
+
+rule "trap_laid" {
+  applies_to = patroller
+  on         = trap_laid
+  when       = self.LAYING.trap != null
+
+  effect "set" {
+    attribute = self.LAYING.trap.HOME
+    value     = self.TRAPS
+  }
+  effect "set" {
+    attribute = self.LAYING
+    value     = null
+  }
+}
+
+rule "chase_goes_on" {
+  applies_to = patroller
+  on         = patrol_moved
+  when       = self.QUARRY != null
+
+  effect "change" {
+    attribute = self.ALERT
+    by        = -1
+  }
+  effect "end_status" {
+    when   = self.ALERT <= 1
+    status = chased
+    target = self.QUARRY
+    source = self
+  }
+  effect "set" {
+    when      = self.ALERT <= 1
+    attribute = self.LEG
+    value     = return_leg(self)
+  }
+}
+
+rule "spot" {
+  applies_to = patroller
+  becomes    = !self.DONE && self.QUARRY == null && seen_by(self, contents(self.map)) != null
+
+  message = "${self.name} spots ${seen_by(self, contents(self.map)).name}!"
+
+  effect "status" {
+    status = chased
+    target = seen_by(self, contents(self.map))
+    source = self
+  }
+  effect "set" {
+    values {
+      ALERT = 2
+    }
+  }
+}
+
+rule "catch" {
+  applies_to = patroller
+  becomes    = !self.DONE && reached_by(self, contents(self.map)) != null
+
+  effect "emit" {
+    event  = caught
+    target = reached_by(self, contents(self.map))
+    args {
+      by = self
+    }
+  }
+  effect "end_status" {
+    when   = self.QUARRY != null
+    status = chased
+    target = self.QUARRY
+    source = self
+  }
+  effect "set" {
+    values {
+      DONE = true
+    }
+  }
+}
+
+# Caught by a bully means a card battle (see Card battles in GAME.md)
+rule "start_battle" {
+  applies_to = runner
+  on         = caught
+  when       = is_a(trigger.by, entity_type.bully)
+
+  message = "${trigger.by.name} catches ${self.name}. It is a battle!"
+
+  effect "stop_walk" {
+    entity = self
+  }
+  effect "set" {
+    attribute = self.FOE
+    value     = trigger.by
+  }
+  effect "set" {
+    attribute = trigger.by.OPPONENT
+    value     = self
+  }
+  effect "emit" {
+    event  = battle_round
+    target = self
+  }
+}
+
+# Each round, the bully's top attack turns face up
+rule "next_attack" {
+  applies_to = runner
+  on         = battle_round
+  when       = self.FOE != null
+
+  effect "draw" {
+    from   = self.FOE.ATTACKS.cards
+    to     = self.incoming
+    refill = self.FOE.ATTACKS.discard
+  }
+}
+
+rule "bully_beaten" {
+  applies_to = patroller
+  becomes    = self.OPPONENT != null && self.NERVE <= 0
+
+  message = "${self.name} backs down. ${self.OPPONENT.name} wins!"
+
+  effect "set" {
+    entity = self.OPPONENT
+    values {
+      COOL = self.OPPONENT.COOL + self.REWARD
+      FOE  = null
+    }
+  }
+  effect "set" {
+    attribute = self.OPPONENT
+    value     = null
+  }
+}
+
+# Always allowed: 2 Moxie, or 2 Cool from someone who cannot pay, which stops
+# at 0, so giving in can never end the game
+action "give_in" {
+  label = "Give in to ${self.FOE.name}"
+  actor = runner
+  when  = self.FOE != null
+
+  message = "${self.name} gives in to ${self.FOE.name}."
+
+  effect "change" {
+    when      = self.MOXIE >= 2
+    attribute = self.MOXIE
+    by        = -2
+  }
+  effect "set" {
+    when      = self.MOXIE < 2
+    attribute = self.COOL
+    value     = max(self.COOL - 2, 0)
+  }
+  effect "set" {
+    attribute = self.FOE.OPPONENT
+    value     = null
+  }
+  effect "move" {
+    when   = self.incoming != null
+    entity = self.incoming
+    to     = self.FOE.ATTACKS.discard
+  }
+  effect "move" {
+    when   = self.lead != null
+    entity = self.lead
+    to     = self.discard
+  }
+  effect "draw" {
+    from  = self.tricks
+    to    = self.discard
+    count = length(self.tricks)
+  }
+  effect "set" {
+    attribute = self.FOE
+    value     = null
+  }
+  effect "draw" {
+    from   = self.deck
+    to     = self.hand
+    until  = 5
+    refill = self.discard
+  }
+}
+
+# The page has a button of its own for ending a turn, which `end_turn`'s
+# `require` knows nothing of. An attack left unblocked lands.
+rule "attack_lands" {
+  applies_to = runner
+  on         = engine.turn_ended
+  when       = self.incoming != null
+
+  message = "${self.incoming.name} lands on ${self.name}."
+
+  effect "change" {
+    attribute = self.COOL
+    by        = -self.incoming.HIT
+  }
+  effect "move" {
+    entity = self.incoming
+    to     = self.FOE.ATTACKS.discard
+  }
+}
+
+# With a stunt played and no tricks on it, a runner can try to get away, at
+# Difficulty 20
+action "flee" {
+  label = "Flee (${stunt_chance(self.lead, self.lead.TAG, 20, self.GROUP_TAG, self.SKILLS, 0)}%)"
+  actor = runner
+  when  = self.FOE != null && self.lead != null && length(self.tricks) == 0
+
+  input "route" {
+    path {
+      limit = 4
+    }
+  }
+
+  let {
+    chance = stunt_chance(self.lead, self.lead.TAG, 20, self.GROUP_TAG, self.SKILLS, 0)
+  }
+
+  roll "flee" {
+    dice     = "1d100"
+    tags     = [stunt]
+    succeeds = this.total <= let.chance
+  }
+
+  message = "${self.name} runs for it: rolled ${roll.flee.total}, needed ${let.chance} or less. %{ if roll.flee.succeeded }Away!%{ else }Grabbed!%{ endif }"
+
+  # Effects after a walk run first, so the bully is only let loose by `then`,
+  # once the runner has gone, or it would catch them before they had moved
+  effect "walk" {
+    when   = roll.flee.succeeded
+    entity = self
+    path   = input.route
+    then   = got_away
+  }
+  effect "change" {
+    when      = !roll.flee.succeeded && self.incoming != null
+    attribute = self.COOL
+    by        = -self.incoming.HIT
+  }
+  effect "set" {
+    when      = roll.flee.succeeded
+    attribute = self.FLED_FROM
+    value     = self.FOE
+  }
+  effect "set" {
+    when      = roll.flee.succeeded
+    attribute = self.FOE.OPPONENT
+    value     = null
+  }
+  effect "set" {
+    attribute = self.PLAYED
+    value     = true
+  }
+  effect "move" {
+    entity = self.incoming
+    to     = self.FOE.ATTACKS.discard
+  }
+  effect "move" {
+    entity = self.lead
+    to     = self.discard
+  }
+  effect "set" {
+    when      = roll.flee.succeeded
+    attribute = self.FOE
+    value     = null
+  }
+  effect "draw" {
+    from   = self.deck
+    to     = self.hand
+    until  = 5
+    refill = self.discard
+  }
+}
+
+rule "after_them" {
+  applies_to = runner
+  on         = got_away
+
+  effect "status" {
+    status = chased
+    target = self
+    source = self.FLED_FROM
+  }
+  effect "set" {
+    entity = self.FLED_FROM
+    values {
+      ALERT = 2
+      DONE  = false
+    }
+  }
+  effect "set" {
+    attribute = self.FLED_FROM
+    value     = null
+  }
+}
+
+# A teacher who catches someone waits for their answer
+rule "sent_to_the_office" {
+  applies_to = runner
+  on         = caught
+  when       = is_a(trigger.by, entity_type.teacher)
+
+  message = "${trigger.by.name} catches ${self.name}."
+
+  effect "stop_walk" {
+    entity = self
+  }
+  effect "set" {
+    attribute = self.CAUGHT_BY
+    value     = trigger.by
+  }
+}
+
+action "own_up" {
+  label = "Own up to ${self.CAUGHT_BY.name}"
+  actor = runner
+  when  = self.CAUGHT_BY != null
+
+  message = "${self.name} owns up, and draws a Penalty."
+
+  effect "change" {
+    attribute = self.PROBATION
+    by        = 1
+  }
+  effect "set" {
+    attribute = self.CAUGHT_BY
+    value     = null
+  }
+  effect "draw" {
+    from   = self.PENALTIES.cards
+    to     = self.penalty
+    refill = self.PENALTIES.discard
+  }
+  effect "emit" {
+    event  = penalty_drawn
+    target = self
+  }
+}
+
+rule "apply_penalty" {
+  applies_to = runner
+  on         = penalty_drawn
+  when       = self.penalty != null
+
+  message = "${self.penalty.name}!"
+
+  effect "change" {
+    attribute = self.PROBATION
+    by        = self.penalty.ADDS_PROBATION
+  }
+  effect "set" {
+    attribute = self.CREDIT
+    value     = max(self.CREDIT - self.penalty.TAKES_CREDIT, 0)
+  }
+  effect "change" {
+    attribute = self.COOL
+    by        = -self.penalty.TAKES_COOL
+  }
+  effect "move" {
+    entity = self.penalty
+    to     = self.PENALTIES.discard
+  }
+}
+
+# Moxie can get round a teacher: a minor consequence avoided, which costs more
+# each time, like a redraw
+action "talk_your_way_out" {
+  label = "Talk your way out (${3 + self.REDRAWS} Moxie)"
+  actor = runner
+  when  = self.CAUGHT_BY != null
+
+  require {
+    condition = self.MOXIE >= 3 + self.REDRAWS
+    reason    = "${self.name} is short of Moxie."
+  }
+
+  effect "change" {
+    values {
+      MOXIE   = -(3 + self.REDRAWS)
+      REDRAWS = 1
+    }
+  }
+  effect "set" {
+    attribute = self.CAUGHT_BY
+    value     = null
+  }
+}
+
+# Serious misconduct, won or lost, and beating one gains no Cool
+action "fight_the_teacher" {
+  label = "Fight ${self.CAUGHT_BY.name} (2 Probation)"
+  actor = runner
+  when  = self.CAUGHT_BY != null
+
+  message = "${self.name} squares up to ${self.CAUGHT_BY.name}!"
+
+  effect "change" {
+    attribute = self.PROBATION
+    by        = 2
+  }
+  effect "set" {
+    attribute = self.FOE
+    value     = self.CAUGHT_BY
+  }
+  effect "set" {
+    attribute = self.CAUGHT_BY.OPPONENT
+    value     = self
+  }
+  effect "set" {
+    attribute = self.CAUGHT_BY
+    value     = null
+  }
+  effect "emit" {
+    event  = battle_round
+    target = self
+  }
+}
+
+rule "expelled" {
+  applies_to = runner
+  becomes    = self.PROBATION >= 5
+
+  effect "end_scenario" {
+    message = "${self.name} has been expelled."
+  }
+}
+
+# A runner a patrol has spotted, which it chases: the patrol is its source
+# and the chase ends with either side
+status "chased" {
+  applies_to = runner
+  label      = "Chased"
+  repeat     = "separate"
+  max        = 8
+  per_source = 1
+}

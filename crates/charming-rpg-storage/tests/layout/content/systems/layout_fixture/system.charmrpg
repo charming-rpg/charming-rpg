@@ -1,0 +1,33 @@
+# The engine's own game for the layout test (see crates/charming-rpg-storage/tests/layout.rs):
+# small, plain and made up, it uses what the other content does not, so that
+# what a world file stores is kept in step with the layout version
+
+system "layout_fixture" {
+  name        = "Layout Fixture"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "A small made-up game which uses what a world file can store, for the layout test."
+
+  time {
+    unit   = "round"
+    event  = round_passes
+    action = 1
+  }
+
+  turns {
+    mode  = "encounter"
+    from  = being
+    event = take_turn
+    roll "initiative" {
+      dice = "1d20"
+    }
+  }
+
+  space {
+    unit  = "foot"
+    units = "feet"
+  }
+}
+
+event "round_passes" {}
+event "take_turn" {}

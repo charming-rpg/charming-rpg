@@ -1,0 +1,7 @@
+# The page's tests start the server with world tokens on, for the tests of
+# the page where it offers them (see Tokens on the server in docs/server/api-server.md);
+# without this file it takes none, as a server with sign-in does by default.
+services:
+  charming:
+    environment:
+      CHARMING_OIDC_WORLD_TOKENS: "true"

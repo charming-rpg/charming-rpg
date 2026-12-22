@@ -1,0 +1,156 @@
+# What there is: places, heroes, foes and the things they carry
+
+entity_type "place" {
+  is_map = true
+}
+
+# A thing carried, with a price
+entity_type "item" {
+  attribute "WEIGHT" {
+    type    = number
+    default = 1
+    label   = "Weight"
+  }
+}
+
+# A spark, which a hero may learn
+entity_type "spark" {
+  ability {
+    holder    = hero
+    label     = "Sparks"
+    uses      = self.USES
+    recovers  = [night]
+    announces = true
+
+    ready {
+      label = "Ready"
+      limit = 2
+    }
+  }
+
+  attribute "USES" {
+    type    = number
+    default = 2
+    label   = "Uses"
+  }
+}
+
+entity_type "being" {
+  attribute "NOTE" {
+    type    = foe
+    default = null
+    hidden  = true
+  }
+  attribute "LIFE" {
+    type    = number
+    default = 10
+    label   = "Life"
+    max     = 10
+    min     = 0
+    logged  = viewer == self
+  }
+}
+
+entity_type "hero" {
+  extends = being
+
+  attribute "REACH" {
+    type    = number
+    default = 5
+    label   = "Reach"
+  }
+  attribute "LEVEL" {
+    type    = number
+    default = 1
+    label   = "Level"
+    short   = "How far along."
+  }
+  attribute "STAMINA" {
+    type    = number
+    default = 3
+    label   = "Stamina"
+    unpaid  = "${self.name} is out of stamina."
+    refill {
+      on = [each_turn]
+      by = 1
+    }
+  }
+  attribute "GRIT" {
+    type    = number
+    default = 1
+    label   = "Grit"
+    refill {
+      recovery = night
+    }
+  }
+  attribute "TALLY" {
+    type    = list(number)
+    default = [0, 0, 0]
+    label   = "Tally"
+  }
+  attribute "MARKED" {
+    type    = bool
+    default = false
+    label   = "Marked"
+  }
+  attribute "FOCUS" {
+    type    = foe
+    default = null
+    label   = "Focus"
+  }
+  attribute "BOONS" {
+    type    = set(status)
+    default = []
+    label   = "Boons"
+  }
+
+  container "pack" {
+    holds = item
+  }
+  slot "calling" {
+    holds = calling
+  }
+  slot "main_hand" {
+    holds = item
+  }
+
+  token {
+    color  = "#b5482c"
+    blocks = mover != self && self.LIFE > 0
+    crowds = self.LIFE > 0
+  }
+}
+
+entity_type "foe" {
+  extends = being
+}
+
+event "each_turn" {}
+
+# Something drawn on a map: a cloud, which dazes who stands in it
+entity_type "cloud" {
+  zone {
+    label   = "Cloud"
+    color   = "#c9d6f2"
+    area    = circle(self, 5)
+    who     = is_a(each, entity_type.hero)
+    visible = true
+    status  = dazed
+    terrain = ["thick"]
+
+    trigger "drift" {
+      on     = ["step", "turn", "turn_end"]
+      when   = trigger.entity.LIFE > 0
+      repeat = "each_turn"
+      effect "change" {
+        attribute = trigger.entity.LIFE
+        by        = 0
+      }
+    }
+  }
+}
+
+definition "mist" {
+  type = cloud
+  name = "Mist"
+}
