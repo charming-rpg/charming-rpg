@@ -416,6 +416,7 @@ impl Loader {
         let map_block = block.ident.as_str() == "map";
         let args = map_block.then(|| map_args(&mut r));
         let abilities = r.attribute("abilities");
+        let abilities_learnt = r.attribute("abilities_learnt");
         let choices = if map_block {
             Vec::new()
         } else {
@@ -424,6 +425,7 @@ impl Loader {
         let rest = r.remaining_attributes();
         r.finish(&mut self.diags);
         let abilities = self.names_of(file, abilities, Kind::Definition);
+        let abilities_learnt = self.names_of(file, abilities_learnt, Kind::Definition);
         let made = !choices.is_empty();
         let choices = self.read_choices(file, &what, &choices);
 
@@ -476,6 +478,7 @@ impl Loader {
             map,
             values,
             abilities,
+            abilities_learnt,
             choices,
             learnt: Vec::new(),
             span: self.span(file, block),

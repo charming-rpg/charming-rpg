@@ -505,6 +505,82 @@ fn a_draft_written_out_is_the_same_character() {
     assert_eq!(kept.choices, made.choices);
 }
 
+/// What a game with a kind of ability some only ready adds to the game above.
+const CHARMS: &str = r#"
+entity_type "charm" {
+  ability {
+    holder = hero
+    label  = "Charms"
+    ready {
+      label = "Held"
+      limit = 2
+    }
+  }
+}
+definition "luck" {
+  type = charm
+  name = "Luck"
+}
+definition "grace" {
+  type = charm
+  name = "Grace"
+}
+action "hold" {
+  label = "Hold ${input.charm.name}"
+  actor = hero
+  input "charm" {
+    options = [for c in abilities(self, entity_type.charm) : c if !contains(ready_abilities(self), c)]
+  }
+  effect "prepare" {
+    ability = input.charm
+  }
+}
+"#;
+
+/// A character written with its choices is taught a charm ready, and one
+/// known and not ready, as `learn` leaves one in play: the second stays so,
+/// with room for it, until it is prepared (see Characters made by choices in
+/// docs/dsl/scenarios.md).
+#[test]
+fn an_ability_taught_learnt_beside_the_choices_is_not_ready_until_it_is_prepared() {
+    let system = format!("{}{CHARMS}", system_text());
+    let pip = PIP.replace(
+        "  location = warren\n",
+        "  location = warren\n  abilities        = [luck]\n  abilities_learnt = [grace]\n",
+    );
+    let scenario = scenario(&pip);
+    let game = draft::checked(charming_rpg_dsl::load_sources(
+        &[
+            ("system.charmrpg", system.as_str()),
+            ("scenario.charmrpg", scenario.as_str()),
+        ],
+        true,
+    ))
+    .unwrap_or_else(|f| panic!("{}", f.render()));
+    let mut g =
+        Game::create_seeded(game, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
+    let pip = g.by_key("pip").unwrap();
+    let ready = |g: &Game<MemoryStorage>| -> Vec<(String, bool)> {
+        learnt(g, pip)
+            .into_iter()
+            .filter(|(a, ..)| a == "luck" || a == "grace")
+            .map(|(a, _, ready)| (a, ready))
+            .collect()
+    };
+    // The two are known, and only the one taught as ready is
+    assert_eq!(
+        ready(&g),
+        [("luck".to_string(), true), ("grace".to_string(), false)]
+    );
+    // What its choices learnt is as it was
+    assert!(learnt(&g, pip).contains(&("tunnel_sense".to_string(), "Digger".to_string(), true)));
+    support::act_on(&mut g, "hold", "Hold Grace");
+    assert_eq!(
+        ready(&g),
+        [("luck".to_string(), true), ("grace".to_string(), true)]
+    );
+}
+
 /// Pip with what the GM gave him beside his choices (see Given by the GM, in
 /// For a design in docs/page/making-a-character.md): a Sniff of 6, where his choices give 3, and a
 /// second trowel no choice gave.

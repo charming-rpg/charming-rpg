@@ -22,6 +22,11 @@ pub struct ChoiceProcessDef {
     /// world. With none, one always is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub available: Option<Expr>,
+    /// Creation's: the number attribute of the character which is its level,
+    /// which a seat made without the maker, as an open seat in a design is,
+    /// asks for (see Choice processes in docs/dsl/choice-processes.md).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<String>,
     /// The view or `sheet` shown as the sheet.
     pub sheet: String,
     /// The pages of a `sheet` shown beside the steps, as tabs. The first, if

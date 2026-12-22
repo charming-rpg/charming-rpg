@@ -5,7 +5,7 @@ use super::Checker;
 use super::shapes::{Kind, Scope, Shape, fits, scope_with_self};
 use crate::diag::Span;
 use crate::expr::Expr;
-use crate::model::{ActionDef, AttrType, DefinitionDef, Given, ProgressionDef, SOURCE};
+use crate::model::{ActionDef, AttrType, DefinitionDef, EntityDef, Given, ProgressionDef, SOURCE};
 
 impl<'g> Checker<'g> {
     pub(super) fn check_abilities(&mut self) {
@@ -94,12 +94,47 @@ impl<'g> Checker<'g> {
         }
         for e in &game.entities {
             self.has_abilities(&e.abilities, &e.entity_type, e.span);
+            self.has_abilities(&e.abilities_learnt, &e.entity_type, e.span);
+            self.check_learnt_not_ready(e);
             if game.ability_of(&e.entity_type).is_some() {
                 self.error(
                     e.span,
                     format!(
                         "`{}` is an ability, which a character has, so it cannot be an entity of the scenario",
                         e.key
+                    ),
+                );
+            }
+        }
+    }
+
+    /// An entity's `abilities_learnt`: abilities of a kind which has `ready`,
+    /// as one of a kind with none is always ready, and none also in its
+    /// `abilities`, which would give it twice.
+    fn check_learnt_not_ready(&mut self, e: &EntityDef) {
+        let game = self.game;
+        for name in &e.abilities_learnt {
+            if e.abilities.contains(name) {
+                self.error(
+                    e.span,
+                    format!(
+                        "`{name}` is in `abilities` and in `abilities_learnt` of `{}`, so it would be had twice: keep it in one",
+                        e.key
+                    ),
+                );
+            }
+            let Some(def) = game.definition(name) else {
+                continue;
+            };
+            if game
+                .ability_of(&def.entity_type)
+                .is_some_and(|k| k.ready.is_none())
+            {
+                self.error(
+                    e.span,
+                    format!(
+                        "`{name}` is a {}, which has no `ready` block, so every one had is ready: put it in `abilities`",
+                        def.entity_type
                     ),
                 );
             }

@@ -272,6 +272,12 @@ pub const ENTITY: Shape = Shape {
             Optional,
             "Abilities it starts with, e.g. `[definition.bonk]`",
         ),
+        field(
+            "abilities_learnt",
+            Value::Names,
+            Optional,
+            "Abilities it knows and has not made ready, as `learn` leaves one, e.g. `[definition.fire_bolt]`",
+        ),
     ],
     children: &[Child {
         ident: "choices",

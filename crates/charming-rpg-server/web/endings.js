@@ -87,7 +87,9 @@ export const Endings = (() => {
     const attr = (block, key) => block.body.find((a) => a.kind === "attribute" && a.key === key) ?? null;
     /** The file of a rule which ends the scenario with this ending, found by
      * its blocks: an `effect "end_scenario"` with `ending = ending.<name>`,
-     * however deep in a rule or a trigger. A comment naming it is not one. */
+     * however deep in a rule or a trigger. A comment naming it is not one.
+     * It is what Remove goes by where the design does not load, and so has
+     * no `reached_in` of the server's: the loaded design's own is better. */
     const ended = (name) => {
       const names = (elements) =>
         elements.some(
@@ -314,6 +316,16 @@ export const Endings = (() => {
       }
     };
 
+    /** The file of a rule which ends the scenario with this ending: as the
+     * design loads, read afresh (`reached_in` of the Endings API, from every
+     * effect the game has), or, where it does not load, found by its blocks. */
+    const endedBy = async (name) => {
+      await ctx.keep();
+      await read();
+      const e = knownError ? null : known?.endings?.find((x) => x.name === name);
+      return e?.reached_in ? (e.reached_in[0] ?? null) : ended(name);
+    };
+
     const removeEnding = async () => {
       const name = draft.name;
       // Said by its label, as the list shows it, not its id
@@ -324,7 +336,7 @@ export const Endings = (() => {
         draft = null;
         return draw();
       }
-      const by = ended(name);
+      const by = await endedBy(name);
       const lines = [`It goes from ${entry.path}. Undo brings it back.`];
       if (by) {
         lines.unshift(`A rule ends the scenario with ${draft.label || name}, in ${by}.`);

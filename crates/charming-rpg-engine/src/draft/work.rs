@@ -46,6 +46,7 @@ fn draft_scope(hero: EntityId, at: &Standing, mut this: BTreeMap<String, Value>)
 pub(super) fn entity_def(key: String, entity_type: &str, definition: Option<&str>) -> EntityDef {
     EntityDef {
         abilities: Vec::new(),
+        abilities_learnt: Vec::new(),
         holder: None,
         key,
         entity_type: entity_type.to_string(),

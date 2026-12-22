@@ -295,7 +295,10 @@ entity_type "fighter" {
   # schools, and the fame which makes a level due
   attribute "LEVEL" {
     type    = number
+    label   = "Level"
     default = 1
+    min     = 0
+    max     = 20
     hidden  = true
   }
   attribute "FAME" {
@@ -1503,6 +1506,31 @@ definition "feint" {
   description = "A false opening."
 }
 
+# A kind with some only ready, held one at a time: for the page's test of an
+# ability taught known and not ready (see Abilities in docs/dsl/abilities.md)
+entity_type "stance" {
+  ability {
+    holder = fighter
+    label  = "Stances"
+    ready {
+      label = "Held"
+      limit = 1
+    }
+  }
+}
+
+definition "high_guard" {
+  type        = stance
+  name        = "High guard"
+  description = "Blade up, chin down."
+}
+
+definition "low_guard" {
+  type        = stance
+  name        = "Low guard"
+  description = "Blade low, weight forward."
+}
+
 recovery "breather" {
   label      = "Breather"
   applies_to = fighter
@@ -1535,6 +1563,7 @@ action "riposte" {
 choice_process "creation" {
   label   = "Make a fighter"
   creates = fighter
+  level   = self.LEVEL
   sheet   = fighter
 
   step "name" {

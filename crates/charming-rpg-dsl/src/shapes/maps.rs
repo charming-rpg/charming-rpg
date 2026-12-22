@@ -59,6 +59,12 @@ pub const MAP: Shape = Shape {
             "Degrees clockwise from north",
         ),
         field("abilities", Value::Names, Optional, "The abilities it has"),
+        field(
+            "abilities_learnt",
+            Value::Names,
+            Optional,
+            "The abilities it knows and has not made ready",
+        ),
         Field {
             options: &["square", "hex", "measured", "none"],
             ..field(

@@ -59,6 +59,18 @@ test.describe("the workshop's forms", () => {
     await party.getByRole("button", { name: "Add", exact: true }).click();
     await expect(party.getByLabel("Name of the seat")).toBeVisible();
     await name.fill("Novice");
+    // Duel's character maker says which attribute is a level, so the seat is
+    // asked for one, in the range the game gives it (see `level` in Choice
+    // processes in docs/dsl/choice-processes.md)
+    const level = party.getByLabel("Level of the seat");
+    await expect(level).toHaveValue("1");
+    await expect(level).toHaveAttribute("min", "0");
+    await expect(level).toHaveAttribute("max", "20");
+    await level.fill("21");
+    await party.getByRole("button", { name: "Add", exact: true }).click();
+    expect(await level.evaluate((e) => e.validity.rangeOverflow)).toBe(true);
+    await expect(party.locator(".ws-party-member")).toHaveCount(before);
+    await level.fill("0");
     await party.getByRole("button", { name: "Add", exact: true }).click();
     await expect(party.getByText("Novice is an open seat")).toBeVisible();
     await expect(party.locator(".ws-party-member")).toHaveCount(before + 1);
@@ -69,7 +81,7 @@ test.describe("the workshop's forms", () => {
     await expect(novice.getByRole("button", { name: "Open Novice in the blocks" })).toBeVisible();
     // In the text, as a fifth edition scenario's Novice is, and in the scenario's players
     await novice.getByRole("button", { name: "Open Novice in the blocks" }).click();
-    await expect(page.getByLabel("Text of party.charmrpg")).toHaveValue(/# An open seat: a player makes this character at the table\nentity "novice" \{\n  type = \w+\n  name = "Novice"\n/);
+    await expect(page.getByLabel("Text of party.charmrpg")).toHaveValue(/# An open seat: a player makes this character at the table\nentity "novice" \{\n  type = \w+\n  name = "Novice"\n[^}]*  LEVEL = 0\n\}/);
     await removeDesign();
   });
 
@@ -166,6 +178,27 @@ test.describe("the workshop's forms", () => {
     await given.getByRole("button", { name: "Cancel" }).click();
     await given.getByRole("button", { name: "Take Feint away from Vale" }).click();
     await expect(party.getByText("Feint is taken away from Vale.")).toBeVisible();
+    await expect(given).toContainText("Nothing yet.");
+
+    // A kind with some only ready asks how it is known: ready as far as the
+    // kind allows, or learnt and not ready, as `learn` leaves one in play
+    await given.getByRole("button", { name: "Teach Vale an ability" }).click();
+    const how = given.getByRole("group", { name: "How it is known" });
+    await expect(how).toBeHidden();
+    await rows.getByRole("button", { name: "Feint", exact: true }).click();
+    await expect(how).toBeHidden();
+    await given.getByRole("button", { name: "Change abilities" }).click();
+    await rows.getByRole("button", { name: "High guard", exact: true }).click();
+    await expect(how).toBeVisible();
+    await expect(how.getByLabel("Ready as far as its kind allows")).toBeChecked();
+    await how.getByLabel("Learnt, not ready until it is prepared").check();
+    await given.getByRole("button", { name: "Teach", exact: true }).click();
+    await expect(party.getByText("Vale is taught High guard, learnt and not ready.")).toBeVisible();
+    await expect(given).toContainText("High guard, taught, not ready");
+    await party.getByRole("button", { name: "Open Vale in the blocks" }).click();
+    await expect(page.getByLabel("Text of party.charmrpg")).toHaveValue(/entity "vale" \{[^}]*abilities_learnt\s*= \[high_guard\]/);
+    await page.getByRole("button", { name: "Party", exact: true }).click();
+    await given.getByRole("button", { name: "Take High guard away from Vale" }).click();
     await expect(given).toContainText("Nothing yet.");
     await removeDesign();
   });

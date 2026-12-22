@@ -39,6 +39,10 @@ pub(super) struct Given {
 struct GivenAbility {
     definition: String,
     name: String,
+    /// Known and not ready, as `learn` leaves one: written in its block's
+    /// `abilities_learnt`, not `abilities`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    learnt: bool,
 }
 
 #[derive(Serialize)]
@@ -385,14 +389,18 @@ pub(super) fn given(
                 .collect(),
         })
         .collect();
-    let abilities = entity
-        .abilities
-        .iter()
-        .map(|a| GivenAbility {
-            definition: a.clone(),
-            name: definition_name(game, a),
-        })
-        .collect();
+    let taught = |names: &[String], learnt: bool| -> Vec<GivenAbility> {
+        names
+            .iter()
+            .map(|a| GivenAbility {
+                definition: a.clone(),
+                name: definition_name(game, a),
+                learnt,
+            })
+            .collect()
+    };
+    let mut abilities = taught(&entity.abilities, false);
+    abilities.extend(taught(&entity.abilities_learnt, true));
     Given {
         entity_type: entity.entity_type.clone(),
         values,
@@ -658,6 +666,20 @@ pub(super) async fn give_item(
 pub(super) struct Teach {
     /// The definition of the ability.
     definition: String,
+    /// Known and not ready, as `learn` leaves one in play, for a kind with
+    /// some only ready: written in `abilities_learnt`. Ready as far as its
+    /// kind allows, as `abilities` has it, if left out.
+    #[serde(default)]
+    learnt: bool,
+}
+
+/// The attribute a list of abilities is written in.
+fn abilities_key(learnt: bool) -> &'static str {
+    if learnt {
+        "abilities_learnt"
+    } else {
+        "abilities"
+    }
 }
 
 /// `abilities = [a, b]` as the language writes it, or none for no list.
@@ -668,7 +690,8 @@ fn abilities_written(names: &[String]) -> Option<String> {
 /// `POST .../characters/{entity}/abilities`: an ability the character's game
 /// lets it have, written in its block's `abilities`, beside its choices. It is
 /// learnt as the character is, and ready as far as its kind's limit allows,
-/// as a scenario's own abilities are (see Abilities in docs/dsl/abilities.md).
+/// as a scenario's own abilities are; or, with `learnt`, in `abilities_learnt`,
+/// known and not ready (see Abilities in docs/dsl/abilities.md).
 pub(super) async fn teach(
     State(worlds): State<Arc<Worlds>>,
     PathOf((id, key)): PathOf<(String, String)>,
@@ -676,6 +699,7 @@ pub(super) async fn teach(
     Sent(body): Sent<Teach>,
 ) -> Answer<Saved> {
     let (w, u, design, k) = (Arc::clone(&worlds), user.clone(), id.clone(), key.clone());
+    let learnt = body.learnt;
     let (from, names) = blocking(move || {
         let (revision, game, entity) = made_by_choices(&w, &u, &design, &k)?;
         let Some(definition) = game.definition(&body.definition) else {
@@ -694,13 +718,29 @@ pub(super) async fn teach(
                 entity.entity_type.replace('_', " ")
             )));
         }
-        if entity.abilities.contains(&definition.name) {
+        if entity.abilities.contains(&definition.name)
+            || entity.abilities_learnt.contains(&definition.name)
+        {
             return Err(ApiError::bad_request(format!(
                 "`{k}` is taught {} already",
                 definition_name(&game, &definition.name)
             )));
         }
-        let mut names = entity.abilities;
+        if learnt
+            && game
+                .ability_of(&definition.entity_type)
+                .is_some_and(|kind| kind.ready.is_none())
+        {
+            return Err(ApiError::bad_request(format!(
+                "{} is always ready, as its kind has none to ready, so it cannot be learnt and not ready",
+                definition_name(&game, &definition.name)
+            )));
+        }
+        let mut names = if learnt {
+            entity.abilities_learnt
+        } else {
+            entity.abilities
+        };
         names.push(definition.name.clone());
         Ok((revision, names))
     })
@@ -708,7 +748,7 @@ pub(super) async fn teach(
     let list = abilities_written(&names);
     save(worlds, user, id, from, move |files| {
         in_first_file(files, |text| {
-            structure::set_entity_value(text, &key, "abilities", list.as_deref())
+            structure::set_entity_value(text, &key, abilities_key(learnt), list.as_deref())
         })
     })
     .await
@@ -728,24 +768,28 @@ pub(super) async fn take_away(
         key.clone(),
         ability.clone(),
     );
-    let (from, names) = blocking(move || {
+    let (from, names, learnt) = blocking(move || {
         let (revision, _, entity) = made_by_choices(&w, &u, &design, &k)?;
-        if !entity.abilities.contains(&a) {
+        // Taught ready, or learnt and not ready: it is in one list
+        let learnt = entity.abilities_learnt.contains(&a);
+        if !learnt && !entity.abilities.contains(&a) {
             return Err(ApiError::bad_request(format!("`{k}` was taught no `{a}`")));
         }
-        let names: Vec<String> = entity
-            .abilities
-            .iter()
-            .filter(|n| **n != a)
-            .cloned()
-            .collect();
-        Ok((revision, names))
+        let names: Vec<String> = if learnt {
+            entity.abilities_learnt
+        } else {
+            entity.abilities
+        }
+        .into_iter()
+        .filter(|n| *n != a)
+        .collect();
+        Ok((revision, names, learnt))
     })
     .await?;
     let list = abilities_written(&names);
     save(worlds, user, id, from, move |files| {
         in_first_file(files, |text| {
-            structure::set_entity_value(text, &key, "abilities", list.as_deref())
+            structure::set_entity_value(text, &key, abilities_key(learnt), list.as_deref())
         })
     })
     .await

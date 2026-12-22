@@ -333,6 +333,7 @@ function "moved" {
 choice_process "creation" {
   label   = "Make a mouse"
   creates = mouse
+  level   = self.LEVEL
   sheet   = mouse
 
   step "roll_scores" {

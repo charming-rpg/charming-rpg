@@ -664,6 +664,212 @@ async fn a_designs_character_is_taught_an_ability_beside_its_choices() {
     assert_eq!(design["files"]["party.charmrpg"], before.as_str());
     let (status, said) = stack.send("DELETE", &gone, Some(&gm), None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+
+    // A kind with some only ready is offered as so, and one may be taught
+    // known and not ready, written in `abilities_learnt`
+    let (_, party) = stack.send("GET", &at("/characters"), Some(&gm), None).await;
+    let gives = &party["gives"][party["party"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["entity"] == key.as_str())
+        .unwrap()["given"]["entity_type"]
+        .as_str()
+        .unwrap()];
+    let stance = |name: &str| {
+        gives["abilities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["definition"] == name)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(stance("high_guard")["readied"], true, "{gives}");
+    assert!(stance("feint").get("readied").is_none(), "{gives}");
+    // A trick is always ready, so it cannot be known and not ready
+    let (status, said) = stack
+        .send(
+            "POST",
+            &abilities,
+            Some(&gm),
+            Some(json!({"definition": "feint", "learnt": true})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert!(
+        said["error"].as_str().unwrap().contains("always ready"),
+        "{said}"
+    );
+    let (status, saved) = stack
+        .send(
+            "POST",
+            &abilities,
+            Some(&gm),
+            Some(json!({"definition": "high_guard", "learnt": true})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["check"]["ok"], true, "{saved}");
+    let (_, design) = stack.send("GET", &at(""), Some(&gm), None).await;
+    let text = design["files"]["party.charmrpg"].as_str().unwrap();
+    assert!(text.contains("abilities_learnt = [high_guard]"), "{text}");
+    assert!(!text.contains("abilities = ["), "{text}");
+    let (_, party) = stack.send("GET", &at("/characters"), Some(&gm), None).await;
+    let member = party["party"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["entity"] == key.as_str())
+        .unwrap();
+    assert_eq!(
+        member["given"]["abilities"],
+        json!([{"definition": "high_guard", "name": "High guard", "learnt": true}]),
+        "{party}"
+    );
+    // In one list or the other, not twice, ready or learnt
+    for body in [
+        json!({"definition": "high_guard"}),
+        json!({"definition": "high_guard", "learnt": true}),
+    ] {
+        let (status, said) = stack.send("POST", &abilities, Some(&gm), Some(body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    }
+    // Taken away from the list it is in, and the file is as it was
+    let gone = at(&format!("/characters/{key}/abilities/high_guard"));
+    let (status, saved) = stack.send("DELETE", &gone, Some(&gm), None).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let (_, design) = stack.send("GET", &at(""), Some(&gm), None).await;
+    assert_eq!(design["files"]["party.charmrpg"], before.as_str());
+}
+
+/// An open seat asks for a level where the game's character maker says which
+/// attribute is one, in the range the type gives it, and writes it in the
+/// seat's block; a game which says none refuses one (see An open seat in For a
+/// design in docs/page/making-a-character.md).
+#[tokio::test]
+async fn an_open_seat_is_asked_for_its_level_where_the_game_declares_one() {
+    let stack = stack_naming(
+        Arc::new(MemoryUsers::new()),
+        &[],
+        &[],
+        web_content(),
+        &["gm@example.org"],
+    )
+    .await;
+    let gm = stack.sign_in("gm", "gm@example.org").await;
+    let (status, made) = stack
+        .send(
+            "POST",
+            "/api/v1/designs",
+            Some(&gm),
+            Some(json!({"name": "The Yard", "system": "duel", "from": "duel_night"})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["id"].as_str().unwrap().to_string();
+    let at = |rest: &str| format!("/api/v1/designs/{id}{rest}");
+
+    // The page is told the attribute, its label, and the range it may be
+    let (_, party) = stack.send("GET", &at("/characters"), Some(&gm), None).await;
+    assert_eq!(
+        party["level"],
+        json!({"attribute": "LEVEL", "label": "Level", "default": 1, "min": 0, "max": 20}),
+        "{party}"
+    );
+
+    // Outside the range is refused, in the game's terms
+    for level in [-1, 21] {
+        let (status, said) = stack
+            .send(
+                "POST",
+                &at("/seats"),
+                Some(&gm),
+                Some(json!({"name": "Novice", "level": level})),
+            )
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+        assert!(
+            said["error"]
+                .as_str()
+                .unwrap()
+                .contains("Level is from 0 to 20"),
+            "{said}"
+        );
+    }
+    let (status, said) = stack
+        .send(
+            "POST",
+            &at("/seats"),
+            Some(&gm),
+            Some(json!({"name": "Novice", "level": 0})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{said}");
+    let (_, design) = stack.send("GET", &at(""), Some(&gm), None).await;
+    let text = design["files"]["party.charmrpg"].as_str().unwrap();
+    assert!(
+        text.contains("name = \"Novice\"") && text.contains("LEVEL = 0\n}"),
+        "{text}"
+    );
+
+    // Left out, the seat has the type's own value, as before
+    let (status, said) = stack
+        .send(
+            "POST",
+            &at("/seats"),
+            Some(&gm),
+            Some(json!({"name": "Plain"})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{said}");
+    let (_, design) = stack.send("GET", &at(""), Some(&gm), None).await;
+    let text = design["files"]["party.charmrpg"].as_str().unwrap();
+    let plain = &text[text.find("entity \"plain\"").unwrap()..];
+    assert!(!plain.contains("LEVEL"), "{plain}");
+}
+
+/// A game whose character maker says no level has none to ask for.
+#[tokio::test]
+async fn an_open_seat_of_a_game_which_declares_no_level_asks_for_none() {
+    let (stack, gm) = designing().await;
+    let (status, made) = stack
+        .send(
+            "POST",
+            "/api/v1/designs",
+            Some(&gm),
+            Some(json!({"name": "The Yard", "system": "dicey", "from": "dicey_start"})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["id"].as_str().unwrap();
+    let (_, party) = stack
+        .send(
+            "GET",
+            &format!("/api/v1/designs/{id}/characters"),
+            Some(&gm),
+            None,
+        )
+        .await;
+    assert!(party.get("level").is_none(), "{party}");
+    let (status, said) = stack
+        .send(
+            "POST",
+            &format!("/api/v1/designs/{id}/seats"),
+            Some(&gm),
+            Some(json!({"name": "Novice", "level": 3})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    let (status, said) = stack
+        .send(
+            "POST",
+            &format!("/api/v1/designs/{id}/seats"),
+            Some(&gm),
+            Some(json!({"name": "Novice"})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{said}");
 }
 
 /// Where the party starts (see Where the party starts in For a design in

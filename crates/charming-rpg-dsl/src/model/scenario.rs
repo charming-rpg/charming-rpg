@@ -472,6 +472,11 @@ pub struct EntityDef {
     #[serde(default)]
     #[cfg_attr(target_arch = "wasm32", serde(skip))]
     pub abilities: Vec<String>,
+    /// Abilities it knows and has not made ready, as `learn` leaves one in
+    /// play (see Abilities in docs/dsl/abilities.md).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(target_arch = "wasm32", serde(skip))]
+    pub abilities_learnt: Vec<String>,
     /// The choices it is made by, in the game's `choice_process`, which the
     /// engine works out as the scenario loads (see Characters made by choices
     /// in docs/dsl/scenarios.md).

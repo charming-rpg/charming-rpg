@@ -43,7 +43,7 @@ pub use users::{
 /// Rises when what is stored changes, with a step in `upgrade` for a world
 /// of the version before, which is upgraded as it opens (see Old worlds in
 /// docs/engine/worlds.md, and Instances in ENGINE.md).
-pub const SCHEMA_VERSION: i64 = 81;
+pub const SCHEMA_VERSION: i64 = 82;
 
 /// What a world knows of its pictures and sounds (see A world's assets in
 /// Assets in a world in docs/server/api-server.md), whose files are in the file store (see `files`). They are off

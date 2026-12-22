@@ -422,7 +422,7 @@ rule "wrap_up" {
     await answerWith(page, "no");
     await form.getByRole("button", { name: "Remove", exact: true }).click();
     await expect.poll(async () => (await asked(page)).at(-1)?.title).toBe("Remove The crowd is pleased?");
-    expect((await asked(page)).at(-1).text).toContain("A rule ends the scenario with The crowd is pleased");
+    expect((await asked(page)).at(-1).text).toContain("A rule ends the scenario with The crowd is pleased, in scenario.charmrpg.");
     await expect(page.locator("#ask-dialog")).toBeHidden();
     await answerWith(page, "yes");
     await expect(list).toContainText("The crowd is pleased");

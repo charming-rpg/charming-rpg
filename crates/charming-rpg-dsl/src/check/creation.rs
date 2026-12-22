@@ -62,6 +62,9 @@ impl Checker<'_> {
         if let Some(e) = &process.available {
             self.condition(e, &scope, "an advancement's `available`");
         }
+        if let Some(level) = &process.level {
+            self.check_target(process, process.span, level, &AttrType::Number);
+        }
         // An advancement with no `advance` step levels the character itself
         if process.advances && !advance_first && !process.classless() {
             self.error(

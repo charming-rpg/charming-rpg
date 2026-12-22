@@ -427,6 +427,32 @@ fn an_ability_is_learnt_once_and_can_be_forgotten() {
     assert_eq!(names, ["Pop", "Boom"]);
 }
 
+/// An entity may know abilities it has not made ready, as `learn` leaves one,
+/// where the limit has room for them: it readies each by preparing it.
+#[test]
+fn an_ability_known_and_not_ready_stays_so_until_it_is_prepared() {
+    let text = BOOK
+        .replace(
+            "entity \"hero\" {\n  type      = being\n  name      = \"Hero\"\n  abilities = [zap, pop]\n}",
+            "entity \"hero\" {\n  type      = being\n  name      = \"Hero\"\n  STR       = 3\n  abilities = [zap]\n  abilities_learnt = [pop, boom]\n}",
+        );
+    assert_ne!(text, BOOK);
+    let mut game = support::world(&text, 1);
+    let hero = id(&game, "hero");
+    // Three may be ready, and only the one which was taught as ready is
+    assert_eq!(
+        abilities(&game, hero),
+        [
+            ("Zap".to_string(), true, None),
+            ("Pop".to_string(), false, None),
+            ("Boom".to_string(), false, None),
+        ]
+    );
+    accepted(support::act_on(&mut game, "prepare", "Prepare Pop"));
+    assert_eq!(abilities(&game, hero)[1], ("Pop".to_string(), true, None));
+    assert_eq!(abilities(&game, hero)[2], ("Boom".to_string(), false, None));
+}
+
 /// A roll modifier belongs to an ability while its holder has it ready, as
 /// one on an item does while it is carried (see Before the roll: roll modifiers in docs/dsl/rolls.md).
 const KNACKS: &str = r#"

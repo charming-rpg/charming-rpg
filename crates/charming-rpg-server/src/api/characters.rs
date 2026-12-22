@@ -283,6 +283,45 @@ fn add_to_party(
 pub(super) struct OpenSeat {
     /// What the seat is called, as the Party and the seat list say it.
     name: String,
+    /// Its level, for a game whose character maker says which attribute is
+    /// one (`level` of its `choice_process`); the type's own value if left out.
+    level: Option<i64>,
+}
+
+/// A whole number a loaded expression writes out, if it does.
+fn whole_of(e: &charming_rpg_dsl::expr::Expr) -> Option<i64> {
+    match &e.kind {
+        charming_rpg_dsl::expr::ExprKind::Number(n) => n.to_int(),
+        _ => None,
+    }
+}
+
+/// What an open seat may be asked for its level: the attribute the game's
+/// character maker says is one, and the range the type gives it where that
+/// is written out as numbers.
+#[derive(Serialize)]
+struct SeatLevel {
+    /// The attribute, as the design writes it in the seat's block.
+    attribute: String,
+    /// What the game calls it.
+    label: String,
+    /// The value the type gives, if a number.
+    default: Option<i64>,
+    min: Option<i64>,
+    max: Option<i64>,
+}
+
+fn seat_level(game: &GameDefinition) -> Option<SeatLevel> {
+    let process = game.choice_process.as_ref()?;
+    let name = process.level.as_ref()?;
+    let attribute = game.attribute(&process.creates, name)?;
+    Some(SeatLevel {
+        attribute: name.clone(),
+        label: attribute.label.clone().unwrap_or_else(|| name.clone()),
+        default: game.default_of(&process.creates, name).and_then(whole_of),
+        min: attribute.min.as_ref().and_then(whole_of),
+        max: attribute.max.as_ref().and_then(whole_of),
+    })
 }
 
 /// What an open seat answers: its key, and the design's new revision and
@@ -315,7 +354,8 @@ pub(super) async fn open_seat(
         ));
     }
     let (w, u, design_id, called) = (Arc::clone(&worlds), user.clone(), id.clone(), name.clone());
-    let (made, key, location, from) = blocking(move || {
+    let asked = body.level;
+    let (made, key, location, from, level) = blocking(move || {
         let design = owned(&w, &u, &design_id)?;
         let game = w.system_definitions(&design.system)?;
         let Some(process) = game.choice_process.as_ref() else {
@@ -329,7 +369,31 @@ pub(super) async fn open_seat(
             .ok()
             .and_then(|g| first_place(&g));
         let key = free_key(&design.files, &scenario_id(&called));
-        Ok((process.creates.clone(), key, location, design.revision))
+        let level = match (asked, seat_level(&game)) {
+            (None, _) => None,
+            (Some(_), None) => {
+                return Err(ApiError::bad_request(format!(
+                    "{} does not say which attribute is a character's level, so a seat has none to be asked",
+                    game.system.name
+                )));
+            }
+            (Some(n), Some(l)) => {
+                if l.min.is_some_and(|m| n < m) || l.max.is_some_and(|m| n > m) {
+                    let range = match (l.min, l.max) {
+                        (Some(a), Some(b)) => format!("from {a} to {b}"),
+                        (Some(a), None) => format!("{a} or more"),
+                        (None, Some(b)) => format!("{b} or less"),
+                        (None, None) => String::new(),
+                    };
+                    return Err(ApiError::bad_request(format!(
+                        "{} is {range}, not {n}",
+                        l.label
+                    )));
+                }
+                Some((l.attribute, n))
+            }
+        };
+        Ok((process.creates.clone(), key, location, design.revision, level))
     })
     .await?;
     let entity_key = key.clone();
@@ -340,6 +404,9 @@ pub(super) async fn open_seat(
         );
         if let Some(l) = &location {
             let _ = writeln!(entity, "  location = {l}");
+        }
+        if let Some((attribute, n)) = &level {
+            let _ = writeln!(entity, "  {attribute} = {n}");
         }
         entity.push_str("}\n");
         add_to_party(files, &entity_key, &entity)
@@ -564,6 +631,10 @@ pub(super) struct Party {
     loads: bool,
     /// Whether its game makes characters with a choice process.
     makes: bool,
+    /// What an open seat is asked for its level, where the game's character
+    /// maker says which attribute is one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    level: Option<SeatLevel>,
     party: Vec<Member>,
     /// The design's maps, each with its picture, for choosing where the party
     /// starts.
@@ -723,6 +794,7 @@ pub(super) async fn party(
         Ok(Json(Party {
             loads: loaded.is_some(),
             makes: game.choice_process.is_some(),
+            level: seat_level(&game),
             party,
             places,
             drafts,

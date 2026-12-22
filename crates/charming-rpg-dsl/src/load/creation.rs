@@ -202,6 +202,7 @@ impl Loader {
         let advances = r.attribute("advances");
         let approval = r.attribute("approval");
         let available = r.attribute("available");
+        let level = r.attribute("level");
         let sheet = r.attribute("sheet");
         let sheet_pages = r.attribute("sheet_pages");
         let budgets = r.blocks("budget");
@@ -229,6 +230,15 @@ impl Loader {
                 self.error(span, format!("{what} has `{key}`, which only an advancement, with `advances`, has: creating a character needs no level"));
             }
         }
+        if level.is_some() && advances.is_some() {
+            let span = level.and_then(|a| self.span(file, a));
+            self.error(span, format!("{what} has `level`, which only a `choice_process` which creates has: a level gained is not asked for"));
+        }
+        let level = if advances.is_none() {
+            level.and_then(|a| self.target(file, Some(a), block, &what))
+        } else {
+            None
+        };
         let gm_approves = self
             .keyword(file, approval, "approval", &[("none", false), ("gm", true)])
             .unwrap_or(false);
@@ -266,6 +276,7 @@ impl Loader {
             advances: advances.is_some(),
             gm_approves,
             available: self.expr(file, available),
+            level,
             sheet: self.reference(file, sheet, &[Kind::View, Kind::Sheet])?,
             sheet_pages: match self.expr(file, sheet_pages) {
                 None => Vec::new(),
@@ -879,7 +890,8 @@ impl Loader {
         })
     }
 
-    /// `self.BRAWN` or `self.weapon`: what a step writes to.
+    /// `self.BRAWN` or `self.weapon`: what a step writes to, or a process's
+    /// `level`.
     fn target(
         &mut self,
         file: u32,
@@ -887,10 +899,10 @@ impl Loader {
         block: &Block,
         what: &str,
     ) -> Option<String> {
-        let key = if attr.is_some_and(|a| a.key.as_str() == "to") {
-            "to"
-        } else {
-            "attribute"
+        let key = match attr.map(|a| a.key.as_str()) {
+            Some("to") => "to",
+            Some("level") => "level",
+            _ => "attribute",
         };
         let e = self.required_expr(file, attr, block, key, what)?;
         match e.path() {

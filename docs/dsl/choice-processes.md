@@ -8,6 +8,7 @@ A choice process is how a character is made (see Characters in docs/engine/chara
 choice_process "creation" {
   label   = "Make a character"
   creates = hero                    # the entity type made
+  level   = self.LEVEL              # optional; which number attribute of it is its level, e.g. for a seat made without the maker (see below)
   sheet   = character_sheet         # a view of `attributes` and `entity_list` panels, or a `sheet`, or a view showing one, beside the steps
   sheet_pages = [character, spells] # optional, for a `sheet`: its pages shown as tabs; all, if it does not say
 
@@ -171,6 +172,7 @@ choice_process "creation" {
 }
 ```
 
+* **`level`** says which attribute of the character is its level, `self.LEVEL`, a `number` attribute of the type made, and only a process which creates has it. A game with none, as most are, has no level the language knows, and a character made without the maker, as a workshop's open seat is, has the type's own value. With it, **Add an open seat** in the workshop's Party asks for the seat's level, in the attribute's own `min` and `max` where they are numbers written out, and writes it as the seat's value, so a game whose newcomers start at level 0 gets level 0. A level a character gains is counted by its advancement's `finish`, as before, and a scenario's `starting_level` is still the levels gained, from 1 (see Characters fitting a scenario in docs/dsl/scenarios.md). `charming-rpg check` says if it is no attribute of the type made, or no number
 * Steps run in order, and a step's `when` sees only the steps before it, so a step cannot depend on itself or on a later one. Every other expression sees all the choices which count
 * A step which stops applying loses its choices: the change which stops it takes them off, and the player is asked first (see Changing your mind in docs/engine/characters.md)
 * **A budget is worked out, never spent**: what is left is its `total`, less what the choices which count cost now. So changing an earlier choice has nothing to refund

@@ -1380,6 +1380,12 @@ pub const CHOICE_PROCESS: Shape = Shape {
             "For an advancement: when it may be taken",
         ),
         field(
+            "level",
+            Value::Attribute,
+            Optional,
+            "For making a character: which attribute is its level, e.g. `self.LEVEL`, which an open seat in a design asks for",
+        ),
+        field(
             "sheet",
             Value::Any,
             Required,
@@ -1425,7 +1431,7 @@ pub const CHOICE_PROCESS: Shape = Shape {
     free: false,
     group: "flow",
     help: "The steps by which a character is made, or gains a level",
-    say: "{label}[ makes {creates}][ advances {advances}] on {sheet}[ pages {sheet_pages}]\n[approval {approval}]\n[available when {available}]",
+    say: "{label}[ makes {creates}][ advances {advances}][ whose level is {level}] on {sheet}[ pages {sheet_pages}]\n[approval {approval}]\n[available when {available}]",
 };
 
 pub const FINISH: Shape = Shape {

@@ -40,6 +40,7 @@ pub fn equip_entities(game: &mut GameDefinition) {
                 }
                 out.push(EntityDef {
                     abilities: Vec::new(),
+                    abilities_learnt: Vec::new(),
                     holder: Some(holder.clone()),
                     key: made,
                     entity_type: def.entity_type.clone(),

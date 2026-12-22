@@ -256,13 +256,23 @@ export const Party = (() => {
     /** Teach an ability…: one the character's game lets it have, found in a
      * picker under what the game calls each kind's list, "Spells" or
      * "Tricks". It is learnt with the character, and ready as far as its
-     * kind allows, as an ability a scenario lists is. */
+     * kind allows, as an ability a scenario lists is; or, for a kind with
+     * some only ready, learnt and not ready, as `learn` leaves one in play. */
     const teachForm = (m, offer, base, form) => {
       const kinds = [...new Set(offer.abilities.map((a) => a.kind))];
       const items = offer.abilities
         .filter((a) => !m.given.abilities.some((t) => t.definition === a.definition))
-        .map((a) => ({ id: a.definition, label: a.name, key: a.definition, group: a.kind }));
+        .map((a) => ({ id: a.definition, label: a.name, key: a.definition, group: a.kind, readied: Boolean(a.readied) }));
       let chosen = null;
+      // Ready, or learnt and not: asked only of a kind which has some only ready
+      const how = el(
+        "fieldset",
+        { className: "ws-party-values ws-party-how" },
+        el("legend", {}, "How it is known"),
+        el("label", {}, el("input", { type: "radio", name: "teach-how", value: "ready", checked: true }), " Ready as far as its kind allows"),
+        el("label", {}, el("input", { type: "radio", name: "teach-how", value: "learnt" }), " Learnt, not ready until it is prepared"),
+      );
+      how.hidden = true;
       const peekAt = definitionPeek((name) => api(`/designs/${ctx.id()}/definitions/${encodeURIComponent(name)}/card`));
       const said = el("p", { className: "said error", role: "alert" });
       const picker = Picker.picker({
@@ -276,6 +286,7 @@ export const Party = (() => {
         onPick: (item) => {
           chosen = item;
           said.textContent = "";
+          how.hidden = !item.readied;
         },
       });
       const teach = el(
@@ -289,10 +300,16 @@ export const Party = (() => {
               picker.focus();
               return;
             }
-            change(`${base}/abilities`, { method: "POST", body: { definition: chosen.id } }, `${m.name} is taught ${chosen.label}.`);
+            const learnt = chosen.readied && how.querySelector("input[value=learnt]").checked;
+            change(
+              `${base}/abilities`,
+              { method: "POST", body: learnt ? { definition: chosen.id, learnt: true } : { definition: chosen.id } },
+              `${m.name} is taught ${chosen.label}${learnt ? ", learnt and not ready" : ""}.`,
+            );
           },
         },
         picker.node,
+        how,
         el(
           "p",
           { className: "hint" },
@@ -427,7 +444,7 @@ export const Party = (() => {
         el(
           "li",
           {},
-          el("span", {}, `${a.name}, taught`),
+          el("span", {}, a.learnt ? `${a.name}, taught, not ready` : `${a.name}, taught`),
           " ",
           named(
             button(
@@ -550,10 +567,26 @@ export const Party = (() => {
       }
     };
 
-    /** Add an open seat: only its name, which the Party and the seat list
-     * say it by; a player makes the character at the table. */
+    /** What the game's character maker says its level is, if it does, which
+     * an open seat is asked for (`level` of the API's party). */
+    let seatLevel = null;
+
+    /** Add an open seat: its name, which the Party and the seat list say it
+     * by, and its level where the game says which attribute is one; a player
+     * makes the character at the table. */
     const seatForm = () => {
       const name = el("input", { type: "text", required: true, placeholder: "Novice", name: "seat-name" });
+      const level = seatLevel
+        ? el("input", {
+            type: "number",
+            name: "seat-level",
+            step: "1",
+            required: true,
+            value: seatLevel.default ?? "",
+            ...(seatLevel.min === null ? {} : { min: String(seatLevel.min) }),
+            ...(seatLevel.max === null ? {} : { max: String(seatLevel.max) }),
+          })
+        : null;
       const form = el(
         "form",
         {
@@ -566,11 +599,17 @@ export const Party = (() => {
               name.focus();
               return;
             }
-            await change(`/designs/${ctx.id()}/seats`, { method: "POST", body: { name: called } }, `${called} is an open seat: a player makes the character at the table.`);
+            const body = { name: called };
+            if (level) {
+              // The browser holds it to its range, and the server does too
+              body.level = Number(level.value);
+            }
+            await change(`/designs/${ctx.id()}/seats`, { method: "POST", body }, `${called} is an open seat: a player makes the character at the table.`);
             put(library);
           },
         },
         el("label", {}, "Name of the seat ", name),
+        level ? el("label", {}, `${seatLevel.label} of the seat `, level) : null,
         el("button", { type: "submit", className: "main" }, "Add"),
         button("Cancel", () => put(library)),
       );
@@ -587,6 +626,7 @@ export const Party = (() => {
         return;
       }
       said.textContent = "";
+      seatLevel = party.level ?? null;
       if (!party.makes) {
         put(list, el("li", { className: "hint" }, "This game has no character maker: its characters are written in the text."));
         put(making);

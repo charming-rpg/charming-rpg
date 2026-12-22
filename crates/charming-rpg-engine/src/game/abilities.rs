@@ -272,6 +272,29 @@ pub(crate) fn start_abilities(
     Ok(())
 }
 
+/// The abilities the scenario's entities know and have not made ready, as
+/// `learn` leaves one in play (see Abilities in docs/dsl/abilities.md): after
+/// those they start with, so these never take a place in a kind's `limit`.
+/// No Timeline entry: the world starts so.
+pub(crate) fn start_known(
+    game: &GameDefinition,
+    world: &mut World,
+    entities: &[(EntityId, &[String])],
+) -> Result<(), GameError> {
+    if !ABILITIES {
+        return Ok(());
+    }
+    for (holder, abilities) in entities {
+        for ability in *abilities {
+            let mut known = make_ability(game, world, *holder, ability, None)
+                .map_err(|e| GameError::Setup(super::error_text(game, &e)))?;
+            known.ready = false;
+            world.abilities.push(known);
+        }
+    }
+    Ok(())
+}
+
 /// What is held in a slot grants, by holder, definition and what grants
 /// it, in entity order. A grant goes to the nearest holder who can have it,
 /// up through the slots each is held in, so a subclass in its class's slot

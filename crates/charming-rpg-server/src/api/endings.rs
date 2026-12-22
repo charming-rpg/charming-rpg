@@ -85,6 +85,7 @@ pub(super) async fn endings(
                     "path": path,
                     "line": line,
                     "reached": named.contains(&e.name.as_str()),
+                    "reached_in": reached_in(game, &e.name),
                     "chosen": chosen,
                     "why": why,
                 }))
@@ -100,6 +101,28 @@ pub(super) async fn endings(
         })))
     })
     .await
+}
+
+/// The files of the design in which an `end_scenario` names the ending, in
+/// the order of the files, each once: where a rule, trigger or anything else
+/// ends the scenario with it, as the loaded design has it, so Remove can say
+/// so (see Endings in the workshop in docs/page/gm-screen.md).
+fn reached_in(game: &charming_rpg_dsl::model::GameDefinition, ending: &str) -> Vec<String> {
+    let mut files: Vec<String> = game
+        .all_effects()
+        .filter_map(|e| match &e.kind {
+            charming_rpg_dsl::model::EffectKind::EndScenario {
+                ending: Some(named),
+                ..
+            } if matches!(named.path(), Some(("ending", rest)) if rest == [ending]) => {
+                game.sources.location(e.span?).map(|at| at.path.to_string())
+            }
+            _ => None,
+        })
+        .collect();
+    files.sort();
+    files.dedup();
+    files
 }
 
 #[derive(Debug, Deserialize)]

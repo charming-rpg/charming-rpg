@@ -333,6 +333,10 @@ pub(crate) fn upgrade(tx: &Transaction<'_>, from: i64) -> Result<(), StorageErro
             // `light`: each set of definitions has the one made a list of one
             // (see Senses and light in docs/engine/maps.md)
             80 => change_sets(tx, light_as_lights)?,
+            // 82: a choice process which creates may say which attribute is
+            // its character's `level`, and none did: it is left out when
+            // there is none (see Choice processes in docs/dsl/choice-processes.md)
+            81 => {}
             _ => {
                 return Err(StorageError(format!(
                     "Charming has no step to upgrade a world file from layout {version}"

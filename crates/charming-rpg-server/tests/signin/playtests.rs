@@ -1390,6 +1390,61 @@ async fn a_gm_makes_a_trigger_on_a_designs_map_with_no_party() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
 }
 
+/// Where an ending is reached, as the loaded design has it, for Remove to say
+/// (see Endings in the workshop in docs/page/gm-screen.md): the files whose
+/// `end_scenario` names it, in a rule or anywhere else, and not a comment.
+#[tokio::test]
+async fn a_designs_endings_say_which_files_end_the_scenario_with_them() {
+    let stack = stack_naming(
+        Arc::new(MemoryUsers::new()),
+        &[],
+        &[],
+        web_content(),
+        &["gm@example.org"],
+    )
+    .await;
+    let gm = stack.sign_in("gm", "gm@example.org").await;
+    let (_, made) = stack
+        .send(
+            "POST",
+            "/api/v1/designs",
+            Some(&gm),
+            Some(json!({"name": "Prizes", "system": "duel", "from": "duel_prizes"})),
+        )
+        .await;
+    let id = made["id"].as_str().unwrap().to_string();
+    let at = |rest: &str| format!("/api/v1/designs/{id}{rest}");
+    let (_, read) = stack.send("GET", &at("/endings"), Some(&gm), None).await;
+    for e in read["endings"].as_array().unwrap() {
+        assert_eq!(e["reached_in"], json!([]), "{e}");
+    }
+    // A comment naming an ending reaches nothing; a rule in a file of its own does
+    let (_, now) = stack.send("GET", &at(""), Some(&gm), None).await;
+    let text = "# effect \"end_scenario\" { ending = ending.grudge }\nrule \"wrap_up\" {\n  on = round_passes\n\n  effect \"end_scenario\" {\n    ending = ending.crowd_pleased\n  }\n}\n";
+    let (status, saved) = stack
+        .send(
+            "PUT",
+            &at("/files/wrap.charmrpg"),
+            Some(&gm),
+            Some(json!({"text": text, "revision": now["revision"]})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    assert_eq!(saved["check"]["ok"], true, "{saved}");
+    let (_, read) = stack.send("GET", &at("/endings"), Some(&gm), None).await;
+    let reached = |name: &str| {
+        read["endings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["name"] == name)
+            .unwrap()["reached_in"]
+            .clone()
+    };
+    assert_eq!(reached("crowd_pleased"), json!(["wrap.charmrpg"]), "{read}");
+    assert_eq!(reached("grudge"), json!([]), "{read}");
+}
+
 /// The Endings tab's side (see The Endings tab in docs/API.md): the rewards the game
 /// offers and whom they may be given to, each ending read back as chosen
 /// rewards or with why not, and rewards put into words.

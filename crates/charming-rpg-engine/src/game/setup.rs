@@ -198,6 +198,14 @@ pub(crate) fn add_entities<'g>(
         .collect();
     super::abilities::learn_made(game, world, &learnt)?;
     super::abilities::start_abilities(game, world, &abilities)?;
+    // What they know and have not made ready, as `learn` leaves one in play
+    let known: Vec<(EntityId, &[String])> = entities
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| !e.abilities_learnt.is_empty())
+        .map(|(i, e)| (id_of(i), e.abilities_learnt.as_slice()))
+        .collect();
+    super::abilities::start_known(game, world, &known)?;
     // The choices each was made by, kept beside it, so it can be edited and
     // levelled in play, as a seated library character can
     #[cfg(not(target_arch = "wasm32"))]
