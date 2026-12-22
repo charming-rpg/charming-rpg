@@ -1,6 +1,6 @@
 # What a GM needs, against what is built
 
-A check, on 2026-11-09, of what a GM needs to know and to do while running a game, at each stage of a session and in games played differently, against what Charming has built and what MVP 34 is building. GM Combat Tools are a must-have (see FEATURES.md).
+A check, on 2026-11-09, of what a GM needs to know and to do while running a game, at each stage of a session and in games played differently, against what Charming has built and what MVP 34 is building. GM Combat Tools are a must-have (see GM Combat Tools in docs/features/combat.md).
 
 docs/REVIEW_GM.md came first. It ran one fight in a fifth edition game on the page, and compared it with what GMs say of other tools, and MVP 34 came from it. That review is sound for what it looked at. But a fight in a d20 game is one stage of one kind of game, and MVP 34 is the GM's page for every game system. This check asks what that review could not: what a GM needs outside a fight, and in games with no turn order at all.
 
@@ -39,11 +39,11 @@ Three things are wider than MVP 34, and two are gaps in it:
 | What the GM needs | Games | Charming |
 |---|---|---|
 | Choose who a fight is against, and how hard it will be | a fifth edition game, a card-initiative game | **Built**: choosing who takes part, and difficulty from a function the game names (The GM in docs/engine/gm.md, Turns and Encounters in docs/engine/turns.md) |
-| Monsters and NPCs ready to use | All | **Built** as content definitions. **Planned**: quick NPC creation and templates (FEATURES.md); onto the map and into turns in one step (the next GM MVP, The GM's table on the page in docs/page/gm-screen.md Excluded) |
+| Monsters and NPCs ready to use | All | **Built** as content definitions. **Planned**: quick NPC creation and templates (docs/features/characters.md); onto the map and into turns in one step (the next GM MVP, The GM's table on the page in docs/page/gm-screen.md Excluded) |
 | Maps with walls and light | a fifth edition game, a card-initiative game | **Built** by hand (Maps in docs/engine/maps.md). **Missing**: importing Universal VTT files (REVIEW_GM.md) |
-| What will happen at a time, or when something is done | All | **Built**: scheduled events and triggers (Time in docs/engine/time.md, Maps in docs/engine/maps.md). **Planned**: a view of what is coming (FEATURES.md, GM Combat Tools) |
+| What will happen at a time, or when something is done | All | **Built**: scheduled events and triggers (Time in docs/engine/time.md, Maps in docs/engine/maps.md). **Planned**: a view of what is coming (GM Combat Tools in docs/features/combat.md) |
 | Random tables: wandering monsters, oracles | a fifth edition game, progress-track games, a card-initiative game | **Built** as tables and rolls in content (Tables in docs/dsl/tables.md), which a command the game offers the GM can roll on |
-| Notes: what each NPC wants, the secrets of the place | All | **Planned**, and to be decided (Notes in FEATURES.md) |
+| Notes: what each NPC wants, the secrets of the place | All | **Planned**, and to be decided (Notes in docs/features/notes.md) |
 
 ## In any scene
 
@@ -87,7 +87,7 @@ Three things are wider than MVP 34, and two are gaps in it:
 | Damage or heal in one step, by the game's own rules | All with a fight | **MVP 34**, step 4 |
 | Start or end a condition quickly | All | **Built**, from a list of 53 in a fifth edition game. **MVP 34**, step 6: by search, conditions first |
 | Run something on many at once: a save, damage to all | a fifth edition game, a card-initiative game | **Built**: commands on a selection (The GM in docs/engine/gm.md) |
-| Move a turn, delay, ready, skip | a fifth edition game, a card-initiative game | **Built**, except skipping a turn (FEATURES.md, GM Combat Tools) |
+| Move a turn, delay, ready, skip | a fifth edition game, a card-initiative game | **Built**, except skipping a turn (GM Combat Tools in docs/features/combat.md) |
 | Bring in reinforcements, onto the map and into the turns | All with a fight | **Excluded**: the next GM MVP (The GM's table on the page in docs/page/gm-screen.md) |
 | Groups of extras who act and break together | a card-initiative game | **Built**: group Initiative (Turns and Encounters in docs/engine/turns.md). Morale is content |
 
@@ -104,7 +104,7 @@ Three things are wider than MVP 34, and two are gaps in it:
 
 | What the GM needs | Games | Charming |
 |---|---|---|
-| What happened: a log, a recap | All | **Built**: the Event Log and the Timeline. **Missing**: a recap of a session, to be decided (Notes in FEATURES.md, The GM's table on the page in docs/page/gm-screen.md Excluded) |
+| What happened: a log, a recap | All | **Built**: the Event Log and the Timeline. **Missing**: a recap of a session, to be decided (Notes in docs/features/notes.md, The GM's table on the page in docs/page/gm-screen.md Excluded) |
 | Experience, levels and advances | All | **Built**: advancement with the GM's approval (Advancement in docs/engine/characters.md) |
 | The world going on to the next adventure | All | **Built**: chapters (Chapters in docs/engine/worlds.md) |
 

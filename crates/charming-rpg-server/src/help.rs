@@ -890,10 +890,17 @@ fn without_mentions(text: &str) -> String {
             }
         }
     }
-    // The sections of ENGINE.md, PAGE.md and SERVER.md are files of their
-    // own, in `docs/engine/`, `docs/page/` and `docs/server/`: ", as described in docs/engine/maps.md"
-    for folder in ["docs/engine/", "docs/page/", "docs/server/"] {
-        let opening = format!(", as described in {folder}");
+    // The sections of ENGINE.md, PAGE.md, SERVER.md and FEATURES.md are files of their
+    // own, in `docs/engine/`, `docs/page/`, `docs/server/` and `docs/features/`: ", as described in docs/engine/maps.md",
+    // and, of FEATURES.md, as a concept is named, " in docs/features/maps.md"
+    for (opening, folder) in [
+        (", as described in ", "docs/engine/"),
+        (", as described in ", "docs/page/"),
+        (", as described in ", "docs/server/"),
+        (", as described in ", "docs/features/"),
+        (" in ", "docs/features/"),
+    ] {
+        let opening = format!("{opening}{folder}");
         let mut from = 0;
         while let Some(found) = said[from..].find(&opening) {
             let at = from + found;
@@ -1237,6 +1244,14 @@ mod tests {
         assert_eq!(
             cleaned("A token is sent, as described in docs/server/api-server.md, and kept."),
             "A token is sent, and kept."
+        );
+        assert_eq!(
+            cleaned("A token is placed, as described in docs/features/maps.md, and kept."),
+            "A token is placed, and kept."
+        );
+        assert_eq!(
+            cleaned("| `circle` | Areas, matching the templates in docs/features/maps.md |"),
+            "| `circle` | Areas, matching the templates |"
         );
         // A sentence which only points elsewhere goes as a whole
         assert_eq!(

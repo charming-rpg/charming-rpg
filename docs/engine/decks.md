@@ -17,7 +17,7 @@ Not built:
 * Putting a card on top of a deck, or at a chosen place in it. A `place = "top"` on `move` could be added without changing what is built
 * Peeking and reordering, e.g. looking at the top three: `slice(self.deck, 0, 3)` in a panel only that player can read does it, until a game needs more
 * A shuffle other than a fair one
-* Dice pools, which FEATURES.md puts with decks. They are not entities
+* Dice pools, which docs/features/dice.md puts with decks. They are not entities
 * Sharing a deck's order with a client, so a draw could be worked out in the browser. The server draws
 
 ## `shuffle`

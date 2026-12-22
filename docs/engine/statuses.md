@@ -107,7 +107,7 @@ How the engine runs a `sustain` (see Sustaining in docs/dsl/statuses.md):
 
 * **`visible` on a status** says who is told it is there, and defaults to everyone (see Visibility in docs/engine/visibility.md). Other players see a form as far as `visible` lets them
 * **Fog and the tray hide a status as they hide what it is on.** An instance is on no map, so it follows its target: a player who is not told of a monster in fog, or in the tray, is not told of its statuses either
-* **A hidden instance still changes the value.** Its `bonus` or form reads as changed all the same, so an honest player can tell something is wrong, not what. A hidden curse needs its value hidden as well, and a hidden form needs Perception and Illusion (see FEATURES.md), which are not built
+* **A hidden instance still changes the value.** Its `bonus` or form reads as changed all the same, so an honest player can tell something is wrong, not what. A hidden curse needs its value hidden as well, and a hidden form needs Perception and Illusion (see docs/features/abilities.md), which are not built
 * **An instance's effect on a value** shows to whoever can see the value
 * **The value beneath** a status is shown in an attributes panel only to the GM and to whoever plays the entity, and to them only while they are told of a status on it. Nobody else sees it, so a hidden status gives nothing away (see Views in docs/API.md). Explain shows a form's beneath-value on the same terms (see Who sees an explanation in docs/engine/explain.md)
 * **The source** is shown only to those who can see the source. A status's `description` is plain text, though, so a source's name written into it is shown to anyone who sees the status

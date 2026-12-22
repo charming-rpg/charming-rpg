@@ -1,6 +1,6 @@
 # Charming Activation States - Draft Specification
 
-How Activation States (see FEATURES.md) are declared in the game definition language and run by the engine. Activation States are not part of the MVP; this specification builds on DSL.md, and keeps the rules it reserves (see Activation States and Text in docs/dsl/activation-states.md).
+How Activation States (see Activation States in docs/features/inventory.md) are declared in the game definition language and run by the engine. Activation States are not part of the MVP; this specification builds on DSL.md, and keeps the rules it reserves (see Activation States and Text in docs/dsl/activation-states.md).
 
 # Summary
 
@@ -201,7 +201,7 @@ When actions are listed, the engine checks each `transition` and `move` effect's
 
 # Automatic Leaving
 
-At the end of each Pass, alongside Watchers (see Watchers in FEATURES.md), the engine checks every active stored state's `while` conditions against the settled state of the world
+At the end of each Pass, alongside Watchers (see Watchers in docs/features/evaluation.md), the engine checks every active stored state's `while` conditions against the settled state of the world
 
 * A stored state whose `while` condition is now false is left automatically in the next Pass, as though by a `transition` effect run by the engine. Its `leave` effects run and a `state_left` event is emitted, with the change which broke the condition as its cause on the Timeline
 * Automatic leaving ignores `leave` requirements and prevention: the world has already changed, so the state can no longer hold (e.g. a ring taken off by force is no longer attuned, whatever the ring would prefer). To stop the change in the first place, prevent the move or transition which would cause it
@@ -282,11 +282,11 @@ entity_type "item" {
 }
 ```
 
-* A change in what is active is a dependency change: modifiers switching on or off cause recalculation, as described in FEATURES.md (Recalculation)
+* A change in what is active is a dependency change: modifiers switching on or off cause recalculation, as described in Recalculation in docs/features/evaluation.md
 
 # Transitions Which Take Time
 
-Some transitions take Game Time (e.g. donning armour takes 10 minutes, attuning takes a short rest). These depend on Time and Turns and Extended Actions (see FEATURES.md), and are specified here only in outline
+Some transitions take Game Time (e.g. donning armour takes 10 minutes, attuning takes a short rest). These depend on Time and Turns and Extended Actions (see docs/features/time.md and docs/features/abilities.md), and are specified here only in outline
 
 ```hcl
 state "attuned" {

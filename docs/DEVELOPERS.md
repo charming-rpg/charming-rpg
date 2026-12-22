@@ -2,7 +2,7 @@
 
 How to make changes to Charming's code which its rules (see AGENTS.md) ask for but do not explain step by step. AGENTS.md says what must hold; this says how to keep it so.
 
-A change to how the engine or the page behaves goes in the sub-page of `docs/engine/`, `docs/page/` or `docs/server/` which says it (`ENGINE.md`, `PAGE.md` and `SERVER.md` are indexes to them), and in the index's list if it adds a heading. A reference to a section names its file: "see Module budget in docs/page/module.md".
+A change to how the engine or the page behaves goes in the sub-page of `docs/engine/`, `docs/page/`, `docs/server/` or `docs/features/` which says it (`ENGINE.md`, `PAGE.md`, `SERVER.md` and `FEATURES.md` are indexes to them), and in the index's list if it adds a heading. A reference to a section names its file: "see Module budget in docs/page/module.md".
 
 ## Changing the language: the loader, DSL.md's sub-pages and the shapes
 

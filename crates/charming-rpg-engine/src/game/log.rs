@@ -559,7 +559,7 @@ impl<S: Storage> Game<S> {
                     });
                 }
                 // The player sees what the GM decided for them (see Acting
-                // for a player in FEATURES.md).
+                // for a player in docs/features/visibility.md).
                 EntryKind::Answered {
                     reaction,
                     yes,

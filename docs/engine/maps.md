@@ -507,7 +507,7 @@ None of these is built:
 * **A position in three axes**, a route search through the air, and walls with a height of their own (a wall which a flyer goes over, a ceiling). Height is a number on a token (see Height), which `distance` counts and the page draws; each floor of a building is still a map. See Movement: what is left in BACKLOG.md
 * Search on measured maps. Players click corners
 * **A map on a map**, and parties as entities on a map. A town on a world map is an entity with a rule or `EXITS` leading to the town's own map (a site on a map leads to another, and a party travels together, see Sites and Walking together; nothing draws one map inside another, see What MVP 61 left in BACKLOG.md)
-* Cover (FEATURES.md, Targeting), though `can_see` from each cell gives content what it needs
+* Cover (Targeting in docs/features/combat.md), though `can_see` from each cell gives content what it needs
 * Durations on light, so a torch running down is a rule
 * Senses which are not about a line and a range, e.g. hearing round corners, or smell by the wind. A sense stopped by nothing comes close
 * Illusions, and a layer's picture changing with time or by the rules. A rule can only read and change attributes, which `visible` can read
@@ -516,7 +516,7 @@ None of these is built:
 * Reminders away from a map, e.g. at a time or for an attribute. Watchers can do these in content
 * A trigger playing a sound or showing a layer
 * Weather and animated scenery
-* Assets in content, mixing sound, and the rest of Assets in FEATURES.md (see What MVP 52 left in BACKLOG.md)
+* Assets in content, mixing sound, and the rest of Assets in docs/features/assets.md (see What MVP 52 left in BACKLOG.md)
 * Player vision shared by a Controller change, Minions, and deputies' views
 * Notes as pins on a map. Drawings with text cover part of this
 * Map pictures in the terminal

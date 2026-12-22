@@ -55,7 +55,7 @@ rule "rabbit_runs_away" {
 * A rule without `applies_to` (e.g. in a scenario) sees every event
 * Rules triggered by the same event run in order of `priority`: `"first"`, then those which do not say, then `"last"`. A number is refused (see Language limits 7). Rules with equal priority run in order of the path of the file they are defined in, then their position in that file, so the order is always the same however the files are loaded
 * `rolls` is only for a rule on `engine.roll_made`, `engine.roll_resolved` or `engine.roll_settled`, and a reaction's `rolls` likewise. On any other event it is refused
-* Watchers may only use `emit` effects, as described in FEATURES.md: turning a change in state into consequences is done by rules responding to the emitted event
+* Watchers may only use `emit` effects, as described in docs/features/evaluation.md: turning a change in state into consequences is done by rules responding to the emitted event
 
 ## Origins
 

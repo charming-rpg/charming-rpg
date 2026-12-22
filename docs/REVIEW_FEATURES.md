@@ -40,24 +40,24 @@ Each is recorded where its "Not built" line is; the last column says whether BAC
 | **Perception, illusion and disguise**: names by viewer, an unidentified sword, partial knowledge | DSL.md, Modified names and descriptions; ENGINE.md, Visibility and Statuses | Only within Activation States, reviewed against statuses and slots |
 | **Standing answers and time limits** on Prompts and reactions, and deputies | DSL.md, Reactions; ENGINE.md, Players and seats | For asks alone (Asks in docs/dsl/asks.md: the GM's answer, withdrawing, and a time limit); added, Standing answers and time limits for reactions |
 | **Time Modes, Phases of a turn**, calendars and times of day, moving a scheduled event | ENGINE.md, Time | Calendars and times of day |
-| **What is coming**: scheduled events and statuses ending, in view | FEATURES.md, GM Combat Tools | Added, What is coming, in view of the GM |
+| **What is coming**: scheduled events and statuses ending, in view | GM Combat Tools in docs/features/combat.md | Added, What is coming, in view of the GM |
 | **Changing a roll as it is made** | ENGINE.md, The GM | No; excluded on purpose (the GM undoes and acts again) |
 | **Redo**, and a player undoing their own last action | ENGINE.md, Undo | Only within A world rebuilt from its Timeline |
 | **Statuses**: suppressed, extended, moved; `renew` and upkeep; one the GM makes up | ENGINE.md, Statuses | Statuses: what is left |
 | **Characters**: made in a world under a scenario's limits, templates and quick NPCs, starting equipment, lifepaths | ENGINE.md, Creation | Making a character: what is left |
 | **A sheet printed or exported** | ENGINE.md, Creation | Sheets: what is left |
-| **Notes on entities**, a journal for the GM, and a session's recap from the Timeline | PAGE.md, The GM's table on the page; FEATURES.md, Notes (to be decided) | Added, Notes on entities, and a session's recap |
-| **Dice and symbols drawn**; a player's own pools; spending results after a roll | PAGE.md, Dice on the page; FEATURES.md, Custom Dice | Added, Dice drawn as they roll |
+| **Notes on entities**, a journal for the GM, and a session's recap from the Timeline | PAGE.md, The GM's table on the page; Notes in docs/features/notes.md (to be decided) | Added, Notes on entities, and a session's recap |
+| **Dice and symbols drawn**; a player's own pools; spending results after a roll | PAGE.md, Dice on the page; Custom Dice and Pool Results in docs/features/dice.md | Added, Dice drawn as they roll |
 | **Maps**: a picture for a token from content, height, cover, a map on a map, illusions, light running down | ENGINE.md, Not built on maps | An overland map, linked to its places (built, see Sites in docs/dsl/maps.md); added, A token's picture from its definition |
 | **Capacity by weight** and encumbrance | ENGINE.md, Decks and making entities | Lists, containers and messages |
-| **Shops, economy and crafting** | FEATURES.md, Shops and Economy | No |
-| **Explain** for past ticks, for events and rules which did or did not fire, and for inactive rules; a rule debugger | ENGINE.md, Explain; FEATURES.md, Authoring Tools | Only within A world rebuilt from its Timeline |
-| **Rulebook Rendering** | FEATURES.md | Only within Intro packs for game systems and scenarios |
-| **Game Balance Analysis** | FEATURES.md, Timeline | No |
-| **The AI GM assistant**, over MCP | FEATURES.md, UI; ENGINE.md, The GM's hands free | No |
+| **Shops, economy and crafting** | Shops and Economy in docs/features/inventory.md | No |
+| **Explain** for past ticks, for events and rules which did or did not fire, and for inactive rules; a rule debugger | ENGINE.md, Explain; Authoring Tools in docs/features/authoring-tools.md | Only within A world rebuilt from its Timeline |
+| **Rulebook Rendering** | docs/features/rulebook.md | Only within Intro packs for game systems and scenarios |
+| **Game Balance Analysis** | Timeline in docs/features/persistence.md | No |
+| **The AI GM assistant**, over MCP | UI in docs/features/ui.md; ENGINE.md, The GM's hands free | No |
 | **Roles**: changing a member's, spectators, asking to join, invitations by link | SERVER.md, Who is who in a world; PAGE.md | Roles in a world: changing them, asking to join, and watching |
 
-FEATURES.md's Open Questions are still open, most about the order rules and Watchers run in.
+Open Questions in docs/features/open-questions.md are still open, most about the order rules and Watchers run in.
 
 ## Against other tools
 
@@ -65,7 +65,7 @@ FEATURES.md's Open Questions are still open, most about the order rules and Watc
 |---|---|---|
 | Maps imported with their walls and lights (Universal VTT files) | virtual tabletops | **Not built**: walls are drawn by hand (Maps from other tools in BACKLOG.md). Tile sets help draw a map (Tile sets in docs/dsl/maps.md, MVP58.md) |
 | A monster onto the map and into the turns in one step | virtual tabletops | **Not built** (Monsters onto the map and into the turns in one step in BACKLOG.md); the encounter builder places a prepared encounter's |
-| A compendium: every spell, monster and rule, searched and read outside a game | virtual tabletops | **Not built**. A definition is shown by its name inside a world; Principle 5 in FEATURES.md says "Not yet" for the rest. Added, A game system's compendium, in BACKLOG.md |
+| A compendium: every spell, monster and rule, searched and read outside a game | virtual tabletops | **Not built**. A definition is shown by its name inside a world; Principle 5 in docs/features/principles.md says "Not yet" for the rest. Added, A game system's compendium, in BACKLOG.md |
 | A picture on every token | All | **In part**: a portrait set on an entity is drawn on its token; a definition cannot give one, so a game's goblins are letters until the GM sets each |
 | Changing a roll or result as it happens | a virtual tabletop | **Excluded**: undo and act again, or edit what it changed |
 | Reactions answered without stopping play | a virtual tabletop's automation modules, where GMs complain of prompts | **Not built**: every reaction is a Prompt; standing answers and time limits are designed and not built |
@@ -94,6 +94,6 @@ After what BACKLOG.md says the MVP should ship with, most value for the risk fir
 
 Found while reading, and put right with this review:
 
-* FEATURES.md, Architecture, said "Not built yet: Explain and pools"; both are built
+* Architecture in docs/features/architecture.md, said "Not built yet: Explain and pools"; both are built
 * ENGINE.md's Not built on maps, and PAGE.md's Standing circles, said tokens have no art; a portrait is drawn on its token
 * All four points of REVIEW_GM.md's Out of date in the documents are now right in the documents they name

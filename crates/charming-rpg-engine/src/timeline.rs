@@ -977,7 +977,7 @@ pub enum EntryKind {
     },
 }
 
-/// Who answered a Prompt (see Acting for a player in FEATURES.md). Deputies
+/// Who answered a Prompt (see Acting for a player in docs/features/visibility.md). Deputies
 /// come with Users.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Answerer {

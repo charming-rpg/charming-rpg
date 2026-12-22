@@ -2,7 +2,7 @@
 
 Part of [the Charming Game Definition Language](../../DSL.md), which lists every section.
 
-A selector chooses a set of entities by rules, e.g. "all NPCs within 30 feet of a point, with less than 10 HP, who are asleep". Selectors are the DSL form of the Reference concept in FEATURES.md, and are used for action inputs, for which entities rules and Watchers apply to, and for the targets of events.
+A selector chooses a set of entities by rules, e.g. "all NPCs within 30 feet of a point, with less than 10 HP, who are asleep". Selectors are the DSL form of the Reference concept in docs/features/core-concepts.md, and are used for action inputs, for which entities rules and Watchers apply to, and for the targets of events.
 
 A plain `for` expression (`[for e in contents(self.location) : e if ...]`) can filter a list, but selectors are a separate structured block because
 * The engine can see each clause, and use indexes (by entity type, by location, and later by map position) rather than evaluating a condition against every entity in the world
@@ -19,7 +19,7 @@ select {
   depth      = <number> | "all"      # optional, default 1; how many levels of nested locations "in" searches (not built)
   within     = <area expression>     # optional; only entities inside an area on a map, e.g. circle(point, 30)
   blocked_by = "move" | <sense>      # optional; with `within`, leaves out what is cut off from the area's origin
-  visible_to = <entity expression>   # optional; only entities this entity can perceive (see Visibility in FEATURES.md)
+  visible_to = <entity expression>   # optional; only entities this entity can perceive (see Visibility in docs/features/visibility.md)
   where      = <bool expression>     # optional; each candidate entity is "each"
   exclude    = <list expression>     # optional; entities never selected, e.g. [self]
   order_by   = <expression>          # optional; e.g. distance(each, input.point)
@@ -118,7 +118,7 @@ select {
 | `route(from, to)` | The way entity `from` would go to a point or an entity on its map, as a list of points to give a `walk`, for rules such as a chase. It goes by what is so, not what anyone knows, and is empty if there is no way (see `route(from, to)`) |
 | `away_from(e, from, steps)`, `towards(e, to, steps)` | A path of `steps` cells along a straight line, beyond `e` away from `from`, or from `e` towards `to`, for a push or a pull (see `away_from(e, from, steps)`) |
 | `route_away(e, from, steps)` | The route to the cell furthest from `from` which `e` can reach in `steps` steps, for fleeing (see `route_away(e, from, steps)`) |
-| `circle(point, radius)`, and other shapes | Areas for `within`, matching the area of effect templates in FEATURES.md (circle or sphere, cone, line, square or cube) |
+| `circle(point, radius)`, and other shapes | Areas for `within`, matching the area of effect templates in docs/features/maps.md (circle or sphere, cone, line, square or cube) |
 
 ## Dependencies
 

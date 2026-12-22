@@ -12,7 +12,7 @@ A group playing Charming already talks somewhere else, and for most groups that 
 
 Charming posts and does not read: nothing typed in Discord reaches a world. That needs a bot, and is left for later (see Excluded).
 
-It starts on Communication in FEATURES.md: "Chat, through an integration with what a group already uses ... rather than built here" and "Roll results, rule outcomes and important events posted into the chat automatically". What is left of it is in Chat and voice: integrated, never built, in BACKLOG.md.
+It starts on Communication in docs/features/communication.md: "Chat, through an integration with what a group already uses ... rather than built here" and "Roll results, rule outcomes and important events posted into the chat automatically". What is left of it is in Chat and voice: integrated, never built, in BACKLOG.md.
 
 As ever, the engine knows no game, and no group either. Nothing here is in the language, the engine, the world's state or the Timeline. It is the server's, as tokens and layouts are.
 
@@ -73,7 +73,7 @@ The players' channel reads as **a player with no seat**: what everyone at the ta
 
 * **Known, not joined.** The world keeps the channel's link. The page shows **Voice** beside the world's name, for the GM and the players, which opens the channel in Discord, in the app if it is installed
 * Charming does not join it, play into it, record it or know who is in it. Each of those needs a bot (see Excluded)
-* Kept now so that later work has somewhere to start: who is speaking shown on their token, sounds from Audio Play in FEATURES.md, and a "to the table" call for the GM
+* Kept now so that later work has somewhere to start: who is speaking shown on their token, sounds from Audio Play in docs/features/assets.md, and a "to the table" call for the GM
 
 ## When Discord says no
 
@@ -147,7 +147,7 @@ Nothing here is on it. Posting reads the Event Log, which the Timeline makes, an
 
 # Principles at the Table check
 
-(See Principles at the Table in FEATURES.md.)
+(See Principles at the Table in docs/features/principles.md.)
 
 1. **A GM never has to ask a player for a value**: unchanged. The players' channel gives the GM nothing new
 2. **At a glance, and quickly**: the players' channel is what happened, in order, where the group already looks. The GM's setting says at a glance whether posting is working
@@ -198,8 +198,8 @@ Each is taken as recommended, its first option.
 * **Doing anything in voice**: joining, playing sound, recording, or showing who is speaking
 * **Zoom, Teams, Slack and the rest.** The poster is written so that another service is another way to post, with Discord the first. Teams's incoming webhooks are being replaced by Workflows, and Zoom's chat needs an app registered with Zoom, so each is a design of its own
 * **A channel for each player**, with what their character alone sees. It needs a webhook for each seat, and is easy to add once the channels here work
-* **Pictures, maps and handouts** posted to Discord (see Handouts in FEATURES.md)
-* **A session summary** posted at the end of an evening (see Session log in FEATURES.md)
+* **Pictures, maps and handouts** posted to Discord (see Handouts in docs/features/assets.md)
+* **A session summary** posted at the end of an evening (see Session log in docs/features/communication.md)
 * **Messages edited or deleted** when the GM undoes something. The Event Log says what was undone, and Discord keeps what was said, as the Timeline does
 * **Discord sign-in**, as an identity provider through Dex (see Signing in in docs/server/signing-in.md). It is possible, and separate
 * **The TTY and `charming-rpg remote`**, which have no world settings

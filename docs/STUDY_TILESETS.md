@@ -12,7 +12,7 @@ Date: 2026-11-24, on `trunk`.
 * **"Tiles" already means something else.** In SERVER.md a tile is a piece of a layer's picture sent under fog. This study calls the new things **tile sets**, and their pictures **grounds**, to keep the two apart
 * **Terrain is a name with no meaning.** `terrain "difficult"` on cells is read by rules (`terrain_at`, a path's `cost`) and drawn as a colour. A name stands for rules, not looks: in a fifth edition scenario's fen, `difficult` covers "Mud, reeds and graves" (a game system published apart), three looks under one rule
 * **ENGINE.md excludes tile sets**: "Tile sets, and map assets from Content Packs. Backgrounds are single images" (Not built, under Maps)
-* **Assets are single files** (see Assets in a world in docs/server/api-server.md): a picture or a sound, with a label, description, licence and credit, kept once by its SHA-256 in the file store. FEATURES.md's Assets has tags, scopes and Content Packs, but no group of assets
+* **Assets are single files** (see Assets in a world in docs/server/api-server.md): a picture or a sound, with a label, description, licence and credit, kept once by its SHA-256 in the file store. Assets in docs/features/assets.md has tags, scopes and Content Packs, but no group of assets
 * **A hardened `.zip` reader exists**, for uploading a design (`crates/charming-rpg-server/src/zip.rs`), with limits on files and bytes checked as it inflates
 
 # Where the pictures come from

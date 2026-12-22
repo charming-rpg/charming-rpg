@@ -43,7 +43,7 @@ Not built:
 
 ## Drafts
 
-A Draft Character (see FEATURES.md) is a **list of choices**, and everything else is worked out from them. So there is no stored sheet to go stale, nothing to refund, and a new version of a game system simply gives a new result.
+A Draft Character (see Draft Characters in docs/features/characters.md) is a **list of choices**, and everything else is worked out from them. So there is no stored sheet to go stale, nothing to refund, and a new version of a game system simply gives a new result.
 
 * A draft has an id, its user, its game system and version, the choices, the rolls, the steps reached, a revision number, and when it was made and changed
 * Drafts are kept in PostgreSQL with the library (see Users and their libraries in docs/server/users.md). Only the owner can reach one; anyone else gets `404`
@@ -350,5 +350,5 @@ The language is in Advancement in docs/dsl/choice-processes.md, Choice processes
 
 ### Made at a higher level
 
-* A character can be made at a higher level, in the library or by the API: creation, then a level for each level above the first, finished once (see Higher Level Creation in FEATURES.md). A creation draft with nothing to put right becomes a level's draft on top of it, and further levels go on top of that. Finishing makes the character with every level, each kept as if gained in play
+* A character can be made at a higher level, in the library or by the API: creation, then a level for each level above the first, finished once (see Higher Level Creation in docs/features/characters.md). A creation draft with nothing to put right becomes a level's draft on top of it, and further levels go on top of that. Finishing makes the character with every level, each kept as if gained in play
 * Not built: a scenario saying the level its characters start at (see Advancement: what is left in BACKLOG.md)

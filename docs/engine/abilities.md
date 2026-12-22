@@ -22,7 +22,7 @@ Spells, psychic powers, combat techniques, prayers, hacking programs and monster
 * **Listing**: abilities are listed in the order gained, and an action's options in that order, then by input
 * **The Timeline** records learning, losing, readying, using and recovering (`AbilityGained`, `AbilityLost`, `AbilityReadied`, `AbilityUsed` and `Recovered`), and what an action's costs paid
 * Characters made by choices, and what they bring to a seat, are in Abilities chosen as a character is made
-* Not built: budgets as a declared form, with tiers and which pays which (see MVP36.md); changing ready abilities through a Choice Process; options with costs of their own, and a cost preview in the use dialog beyond an action's label; Extended and Cooperative Use, interrupting, and alternative modes (see FEATURES.md); a recovery's prerequisites and interruption, and the GM's approval of a rest; the TTY's own list of abilities, where actions show as ever
+* Not built: budgets as a declared form, with tiers and which pays which (see MVP36.md); changing ready abilities through a Choice Process; options with costs of their own, and a cost preview in the use dialog beyond an action's label; Extended and Cooperative Use, interrupting, and alternative modes (see docs/features/abilities.md); a recovery's prerequisites and interruption, and the GM's approval of a rest; the TTY's own list of abilities, where actions show as ever
 
 ## Recovery
 

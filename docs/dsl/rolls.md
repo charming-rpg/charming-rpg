@@ -317,7 +317,7 @@ roll "trait" {
 
 `charming-rpg check` checks a roll's notation (see Dice notation in docs/dsl/dice.md), and `this.symbols` and `this.terms`.
 
-Not built: faces worked out in play, e.g. from an attribute; exploding on a symbol (a die with a number and a symbol can explode on its number); penetrating dice, and re-rolling in notation, e.g. `r1` (rules re-roll, see Changing a roll); a `pool` block, and players' own sets of dice (see Custom Dice and Pool Results in FEATURES.md); spending symbols after the roll (see Prompts with options in BACKLOG.md); pictures of dice and symbols; the chance of a roll with exploding or declared dice in its label, though `charming-rpg dice` counts it (see Chances with advantage in BACKLOG.md, and The command line in docs/server/command-line.md); cards as dice, which decks do (see Decks in docs/dsl/containers.md).
+Not built: faces worked out in play, e.g. from an attribute; exploding on a symbol (a die with a number and a symbol can explode on its number); penetrating dice, and re-rolling in notation, e.g. `r1` (rules re-roll, see Changing a roll); a `pool` block, and players' own sets of dice (see Custom Dice and Pool Results in docs/features/dice.md); spending symbols after the roll (see Prompts with options in BACKLOG.md); pictures of dice and symbols; the chance of a roll with exploding or declared dice in its label, though `charming-rpg dice` counts it (see Chances with advantage in BACKLOG.md, and The command line in docs/server/command-line.md); cards as dice, which decks do (see Decks in docs/dsl/containers.md).
 
 ### A roll's parts
 
@@ -369,7 +369,7 @@ Four effects change a roll, for use by rules and reactions responding to `engine
 
 ## Reactions
 
-A reaction is an action taken in response to something, possibly outside its actor's turn. Its controller is offered it through a Prompt (see Suspension in FEATURES.md)
+A reaction is an action taken in response to something, possibly outside its actor's turn. Its controller is offered it through a Prompt (see Suspension in docs/features/evaluation.md)
 
 A reaction is on a roll event, `engine.moved`, a turn's start or end, `engine.action_started`, or an event the game declares. It is offered to each seat whose character can take it, in seat order, then to what each commands, and the GM can answer for the player. A stopped tick is kept by running it again with its answers (see How a stopped tick is kept: replay in docs/engine/rolls.md). Not built: `timing`, timeouts and standing answers
 
@@ -445,7 +445,7 @@ How reactions are offered
 * **Several possible reactions to one trigger** are offered one at a time: each reaction in the order of its block, to each seat in seat order, then those nobody plays which have `unplayed`. So later players see what earlier ones chose
 * **Reactions to reactions** (e.g. Counterspell on a Counterspell) are allowed. Each reaction's costs limit them naturally, and the engine also stops rolls made within the moments of other rolls more than 10 deep, halting the tick as for the Pass limit
 * **What the decider sees** is limited by Visibility: e.g. a player deciding whether to spend Bardic Inspiration sees their roll, but not a DC which is hidden from them
-* Not built: a timeout on a Prompt, with a default of "no", and standing answers, which let players answer common reactions without being asked, e.g. "always use Halfling Lucky", "never use Cutting Words on a roll of 5 or less" (see Suspension in FEATURES.md)
+* Not built: a timeout on a Prompt, with a default of "no", and standing answers, which let players answer common reactions without being asked, e.g. "always use Halfling Lucky", "never use Cutting Words on a roll of 5 or less" (see Suspension in docs/features/evaluation.md)
 
 ## Stopping an act
 

@@ -10,7 +10,7 @@ Three things, over every Markdown file git knows of:
   the anchor GitHub makes of it. A link to a guide the server serves,
   `help/gm#triggers`, leads to a guide of `help.rs` and a heading in it, or in
   the sub-pages of the index it is made from.
-* DSL.md, ENGINE.md, PAGE.md and SERVER.md list every sub-page in their
+* DSL.md, ENGINE.md, PAGE.md, SERVER.md and FEATURES.md list every sub-page in their
   folder, and every heading of each, in its words and in its order.
 
 A link in code, in a fence or between backticks, is an example, and is not
@@ -29,6 +29,7 @@ INDEXES = {
     "ENGINE.md": "docs/engine/",
     "PAGE.md": "docs/page/",
     "SERVER.md": "docs/server/",
+    "FEATURES.md": "docs/features/",
 }
 HELP = "crates/charming-rpg-server/src/help.rs"
 # The language's guide is a page of its own, over DSL.md's sub-pages

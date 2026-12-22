@@ -151,7 +151,7 @@ Both are found by reading the recipe's own `make` blocks, which the loader has a
 
 **Language limits** (docs/dsl/language-rules.md): nothing recommended for priority 11 changes the language. Question 2's mark would, and is held for the decision above.
 
-**The table** (Principles at the Table in FEATURES.md): B gives a GM what matters at a glance and the game's own words ("never leaves Charming to look something up"); it adds no value a GM is asked for. It touches no player's screen.
+**The table** (Principles at the Table in docs/features/principles.md): B gives a GM what matters at a glance and the game's own words ("never leaves Charming to look something up"); it adds no value a GM is asked for. It touches no player's screen.
 
 ## What was read
 

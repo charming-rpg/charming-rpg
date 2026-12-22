@@ -7,7 +7,7 @@ A game system can have turns, with a `turns` block (see Turns in docs/dsl/turns.
 * **The game system chooses**: always in turns (`mode = "always"`), only in an Encounter (`mode = "encounter"`), or never
 * `self` in each expression of `turns` is the participant. The Initiative roll goes through the same code as any other roll, so roll modifiers apply, and it is on the Timeline
 * The engine's side is `TurnsDef` in `crates/charming-rpg-dsl/src/model/system.rs`, and `Turns` in `World`
-* Not built: Time Modes beyond an Encounter, and Phases of a turn (see Time and Turns in FEATURES.md); the GM's turn commands in the TTY of `charming-rpg play` (see BACKLOG.md, 1). With `gm = auto`, a system with `actions` above 0 plays there
+* Not built: Time Modes beyond an Encounter, and Phases of a turn (see Time and Turns in docs/features/time.md); the GM's turn commands in the TTY of `charming-rpg play` (see BACKLOG.md, 1). With `gm = auto`, a system with `actions` above 0 plays there
 
 ## Slots, not characters
 

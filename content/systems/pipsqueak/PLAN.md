@@ -29,7 +29,7 @@ content which needs them uses a workaround (G1 to G6, below).
 
 ### The SRD leaves to the GM, and Pipsqueak decides
 
-Each is the GM's to override (the Principles at the Table in FEATURES.md),
+Each is the GM's to override (the Principles at the Table in docs/features/principles.md),
 and none asks a player for a value. Each is noted in a comment beside its
 block, and in LICENCE.md as Pipsqueak's own.
 

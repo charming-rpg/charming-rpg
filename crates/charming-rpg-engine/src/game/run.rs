@@ -524,7 +524,7 @@ impl<S: Storage> Game<S> {
         &self.stopped_run
     }
     /// Answers the waiting Prompt, by the player or the GM for them (see
-    /// Acting for a player in FEATURES.md), and runs the stopped tick again
+    /// Acting for a player in docs/features/visibility.md), and runs the stopped tick again
     /// with the answer. Any time still to pass then passes.
     pub fn answer(&mut self, yes: bool, by: Answerer) -> Result<Outcome, GameError> {
         self.answer_with(yes, &Inputs::new(), by)

@@ -27,7 +27,7 @@ Please don't report a security problem in a public issue. Use **Report a vulnera
 
 For anything larger than a small fix, open an issue first and say what you have in mind. Charming is before its first release: fixes, tests, documents and building blocks for the language come first, and new features may wait until after it.
 
-The documents are the source of truth. A change in behaviour updates the document that specifies it, in the same pull request: `DSL.md`, `ENGINE.md`, `PAGE.md` and `SERVER.md` are indexes of their sections in `docs/`.
+The documents are the source of truth. A change in behaviour updates the document that specifies it, in the same pull request: `DSL.md`, `ENGINE.md`, `PAGE.md`, `SERVER.md` and `FEATURES.md` are indexes of their sections in `docs/`.
 
 ## Setting up
 

@@ -2,7 +2,7 @@
 
 Part of [the Charming Game Definition Language](../../DSL.md), which lists every section.
 
-Activation States (see FEATURES.md) are not built. These rules are reserved so that text written now stays valid when they are added. The full specification of Activation States is in STATES.md.
+Activation States (see Activation States in docs/features/inventory.md) are not built. These rules are reserved so that text written now stays valid when they are added. The full specification of Activation States is in STATES.md.
 
 ## Reading states
 

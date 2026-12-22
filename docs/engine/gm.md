@@ -2,7 +2,7 @@
 
 Part of [How a World Runs](../../ENGINE.md), which lists every section.
 
-The GM can override anything, and never needs to leave Charming to do it (see Principles at the Table in FEATURES.md). The GM sees everything (see Visibility), answers requests for time (see The GM's answer), can answer any Prompt for a player (see Prompts and stopped ticks in docs/engine/rolls.md), and can act for any character at any time (see Out of turn). This section is the rest of the GM's tools.
+The GM can override anything, and never needs to leave Charming to do it (see Principles at the Table in docs/features/principles.md). The GM sees everything (see Visibility), answers requests for time (see The GM's answer), can answer any Prompt for a player (see Prompts and stopped ticks in docs/engine/rolls.md), and can act for any character at any time (see Out of turn). This section is the rest of the GM's tools.
 
 Words used for the GM's tools at the table:
 
@@ -123,7 +123,7 @@ Each is the whole world as JSON, though a tick changes little of it: a fifth edi
 
 ## Deciding a roll
 
-The GM can override anything (see Principles at the Table in FEATURES.md), and a roll made cannot be changed: the rules have gone on from its outcome. So deciding a roll puts the world back, and does it again with the outcome the GM chose.
+The GM can override anything (see Principles at the Table in docs/features/principles.md), and a roll made cannot be changed: the rules have gone on from its outcome. So deciding a roll puts the world back, and does it again with the outcome the GM chose.
 
 * **From the roll's own line** on the GM's Timeline, for the **latest roll** only. The GM chooses success or failure, or, where the roll's outcome has grades, one of them. Earlier rolls say why not: a later roll has been made, so undoing that far would undo it too; or the roll can no longer be undone (undo goes back 20 ticks); or it was thrown with the player's own dice, which cannot be thrown the same again; or it was made by something other than an action, a command, an ask asked secretly or an answer to an ask
 * **What happens**: the roll's tick, and every tick after it, is undone (see Undo), a GM edit, `decide_roll`, records the decision (`RollDecided` on the Timeline, with the roller, the roll's name, the outcome and the grade), and what began the tick, the action with its inputs, the command or the answer, is taken again. The generator went back with the undo, so the same dice come
@@ -144,7 +144,7 @@ The GM can override anything (see Principles at the Table in FEATURES.md), and a
 
 The GM chooses who the rules play, and whether the GM is automatic, at the table, so the minor creatures play themselves and the GM runs the ones that matter. How a creature behaves is content, as ever: a rule on the `turns` block's `event`, as Vigil's `the_dark_attacks` is (see Choose the nearest few in COOKBOOK.md). Who the rules play and the GM's mode are the engine's, kept in the world beside free move. Nothing in the language changes for them, so a game system whose rules can take a turn needs no change.
 
-Not built: a library of behaviour rules, e.g. "attack the nearest"; the AI GM assistant driving creatures (see FEATURES.md).
+Not built: a library of behaviour rules, e.g. "attack the nearest"; the AI GM assistant driving creatures (see docs/features/ui.md).
 
 ### The rules play a character
 
@@ -218,7 +218,7 @@ The GM's most common act in most games is "roll for it". An ask is how the GM as
 * **Explain**: an answer is a cause like any other. Each of its rolls and changes links back to the answer, and the answer to the ask. Explain names it, e.g. "Weather it, by Ann", or "Weather it, by the GM for Ann"
 * **Rolls a rule makes** are never asked: a rule's roll has no player to ask
 * **Several open asks of one asking** may be answered in any order. Rolls draw from the world's generator in the order the answers come, which the Timeline records, so a replay draws the same
-* Not built: timeouts and standing answers for open asks, as for Prompts (see Suspension in FEATURES.md); costs on an ask; revealing a secret roll later (see BACKLOG.md)
+* Not built: timeouts and standing answers for open asks, as for Prompts (see Suspension in docs/features/evaluation.md); costs on an ask; revealing a secret roll later (see BACKLOG.md)
 
 ## Asks a player may ask for
 

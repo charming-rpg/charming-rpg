@@ -6,7 +6,7 @@ A player's page shows their character. A GM's page shows the table: the whole wo
 
 The layout of the GM's screen is the page's: a game system does not lay it out. For any game system the engine knows no game, so it cannot know which attribute is health: the game's sheets draw what matters (see Forms in docs/dsl/sheets.md).
 
-* Not built: a game system's own default screen for the GM (its views are listed, and opened by name); editing a list or object attribute on the page (the API can); an encounter builder, and the rest of GM Combat Tools in FEATURES.md; notes on entities; spectators
+* Not built: a game system's own default screen for the GM (its views are listed, and opened by name); editing a list or object attribute on the page (the API can); an encounter builder, and the rest of GM Combat Tools in docs/features/combat.md; notes on entities; spectators
 
 ## The screen
 

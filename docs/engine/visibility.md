@@ -2,13 +2,13 @@
 
 Part of [How a World Runs](../../ENGINE.md), which lists every section.
 
-What a player sees depends on who they are, so a game can have secrets (see Visibility and Permissions in FEATURES.md). The game system says who can see what, with `visible` (see Entity types and attributes in docs/dsl/entity-types.md, and The viewer in docs/dsl/language-rules.md); the engine knows nothing of hit points or stealth. Without `visible`, everyone sees everything.
+What a player sees depends on who they are, so a game can have secrets (see Visibility and Permissions in docs/features/visibility.md). The game system says who can see what, with `visible` (see Entity types and attributes in docs/dsl/entity-types.md, and The viewer in docs/dsl/language-rules.md); the engine knows nothing of hit points or stealth. Without `visible`, everyone sees everything.
 
 The engine's side is `Viewer` in `crates/charming-rpg-engine/src/view.rs`, with `Game::can_see`, `view_for`, `look_for`, `render_for` and `event_log_after_for`.
 
 Secrecy means what an honest player sees on the page and in the clients Charming ships. A player reading API answers, the module, tiles or numbers to cheat is not defended against, so a detail only reachable that way is not a bug. What is built to keep such things back stays.
 
-Not built: the Other Players' Characters setting of a world (see FEATURES.md; a game system can say it with `visible`); messages only some can read (see Messages only those present can read in BACKLOG.md); partial knowledge, e.g. "Unidentified sword"; a button for revealing something (the GM edits an attribute).
+Not built: the Other Players' Characters setting of a world (see Other Players' Characters in docs/features/visibility.md; a game system can say it with `visible`); messages only some can read (see Messages only those present can read in BACKLOG.md); partial knowledge, e.g. "Unidentified sword"; a button for revealing something (the GM edits an attribute).
 
 ## Who can see what
 
@@ -73,4 +73,4 @@ The GM may run any ask or any command secretly, as a referee rolls for what the 
 * **Counting**: a secret ask or command which changes a value nobody can see still counts in a player's entry and tick numbers, as the change is on the Timeline. One which changes nothing is unseen in every way, and its tick is not counted at all
 * **Elsewhere**: Explain names "the GM" for what one changed; an undo of one is not told to players, and an undo of nothing but secret entries is itself secret: no notice, and not counted in a player's numbers; the GM's Timeline marks each secret entry with `secret`; and a notice leaves out the kinds of change only secret entries made, so a player is not told `command` or `ask`, but `edit` if it changed something
 * **Rolls a rule makes** are never secret: a rule's roll has no player to ask, its message is content's to leave out, and its reactions are offered as for any roll
-* Not built: revealing a secret roll later (see BACKLOG.md); a secret seen by the GM and the rolling player (see Visibility and Permissions in FEATURES.md)
+* Not built: revealing a secret roll later (see BACKLOG.md); a secret seen by the GM and the rolling player (see Visibility and Permissions in docs/features/visibility.md)

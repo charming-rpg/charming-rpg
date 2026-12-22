@@ -67,7 +67,7 @@ A player answering an ask chooses how its dice are rolled: by the world's genera
 
 ## Own dice
 
-A seat can roll its own dice: every roll its character makes then stops for its faces, as an ask answered with own dice does (see Real dice). It is principle 6 at the table (see Principles at the Table in FEATURES.md).
+A seat can roll its own dice: every roll its character makes then stops for its faces, as an ask answered with own dice does (see Real dice). It is principle 6 at the table (see Principles at the Table in docs/features/principles.md).
 
 * **A setting of the seat**, `own_dice`, off to start with. Its player or the GM turns it on or off (`Game::set_own_dice`), and the GM by the edit `OwnDice`. It is an edit, so it is on the Timeline, as `Edited` and `OwnDiceSet`, with who changed it, and it replays. Setting it to what it is already is done, and records nothing. Something which is not a seat is refused: "Goblin is not a seat, so has no player to roll"
 * **A character's roll** is one whose roller it is: its action's, its reaction's, a procedure's it calls, a command's run on it, its Initiative, and its side of an opposed roll. A roll another makes against it, such as a goblin's bite, is the goblin's, and the generator's

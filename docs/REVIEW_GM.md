@@ -1,6 +1,6 @@
 # A review of the GM's side
 
-A review of what a GM can do, on 2026-11-09: what is built, what the GM screen is like to run a fight on, and how both measure up against what GMs complain about in other virtual tabletops. GM Combat Tools are a must-have (see FEATURES.md).
+A review of what a GM can do, on 2026-11-09: what is built, what the GM screen is like to run a fight on, and how both measure up against what GMs complain about in other virtual tabletops. GM Combat Tools are a must-have (see GM Combat Tools in docs/features/combat.md).
 
 ## How it was run
 
@@ -75,7 +75,7 @@ From FEATURES.md and the MVPs, not built:
 * **Combat**: placing who takes part on the map as an Encounter starts; changing a roll or result as it happens; skipping a turn; rough health for players ("bloodied", which content can do); future scheduled events in view
 * **Quick play**: a monster or NPC made on the spot from a definition, placed and in turns at once; a game system's own default GM screen (The GM's screen in docs/page/gm-screen.md, Excluded)
 * **Secrecy**: revealing something to players, and secret rolls the GM chooses to make (Visibility in docs/engine/visibility.md, Excluded)
-* **Notes**: GM notes, secret notes on entities, handouts, and a session log or recap (FEATURES.md; marked to be decided)
+* **Notes**: GM notes, secret notes on entities, handouts, and a session log or recap (docs/features/notes.md; marked to be decided)
 * **People**: changing a member's role, co-GMs as a role, spectators (Who is who in a world in docs/server/roles.md, Excluded)
 * **The GM in the TTY**: commands, chapters, the mode switch
 
@@ -103,7 +103,7 @@ By 2026-12-06, 8 was built too, and of What is missing: asking for a roll, secre
 
 Found while reading, worth putting right. All four are right now (checked in docs/REVIEW_FEATURES.md):
 
-* FEATURES.md, Maps says "None of it is built"; Maps in docs/engine/maps.md is built
-* FEATURES.md, Architecture says "Not built yet: Explain and pools"; Explain in docs/engine/explain.md built Explain
+* Maps in docs/features/maps.md says "None of it is built"; Maps in docs/engine/maps.md is built
+* Architecture in docs/features/architecture.md says "Not built yet: Explain and pools"; Explain in docs/engine/explain.md built Explain
 * GM edits in docs/engine/gm.md, Excluded still lists editing on the page, which The GM's screen in docs/page/gm-screen.md added
 * Advancement in docs/engine/characters.md's status for steps 4, 5 and 7 says "the API and the page not yet"; step 9 says both are built

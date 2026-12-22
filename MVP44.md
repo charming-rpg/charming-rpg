@@ -10,7 +10,7 @@ A GM who runs a fifth edition game wants their own scenario: a crypt of their ow
 * **The dice pool builder**: a pool put together from the game's own dice, with the exact chance of each result
 * **The encounter builder**: monsters chosen from the game's catalogue and the scenario's own, placed on the scenario's map, with the game's own measure of how hard the fight is, kept as a prepared encounter the GM starts in one step
 
-It starts on Authoring Tools, Encounter builder (GM Combat Tools) and Custom Dice and Pool Results in FEATURES.md, and on Diagrams of a game's content (now this document's graph), Chances with advantage, Monsters onto the map and into the turns in one step, and Homebrew items a player brought, once in BACKLOG.md (now What a definition gives in docs/dsl/abilities.md). It makes a game system's own content no easier to write: the first designer is a GM making a scenario on a game system which exists, and a fifth edition game is the test of it.
+It starts on Authoring Tools, Encounter builder (GM Combat Tools) and Custom Dice and Pool Results in docs/features/dice.md, and on Diagrams of a game's content (now this document's graph), Chances with advantage, Monsters onto the map and into the turns in one step, and Homebrew items a player brought, once in BACKLOG.md (now What a definition gives in docs/dsl/abilities.md). It makes a game system's own content no easier to write: the first designer is a GM making a scenario on a game system which exists, and a fifth edition game is the test of it.
 
 As ever, the engine knows no game. The page knows no monster, spell or item: every form, filter and preview comes from what the game system declares, so the same tools make a Uugh! stone and a fifth edition game wight.
 
@@ -91,7 +91,7 @@ table "crypt_monsters" {
 * **`adds_to`** names a table of the game system, or any other table which does not itself add rows. The scenario's table has no `key`, `type` or `column` blocks of its own: it has the other's, and its file must have the other's columns, as a table's file always must. It takes `source` or `rows`, and nothing else
 * It is no table of its own: `table.crypt_monsters` names nothing. A table whose key is a range takes no rows from another, as each row's range would have to fit around the others'
 * Its rows come after the game system's, in the order of its file, so everything made from the table, and every lookup, has them as if the game system had written them
-* A key the game system's table already has is an error, at its cell: "`skeleton` is already a row of `monsters`, in monsters.csv. A scenario adds rows, and does not change them (see Content Layers in FEATURES.md)." Changing or removing rows is Content Layers, which this does not build
+* A key the game system's table already has is an error, at its cell: "`skeleton` is already a row of `monsters`, in monsters.csv. A scenario adds rows, and does not change them (see Content Layers and Patches in docs/features/content-management.md)." Changing or removing rows is Content Layers, which this does not build
 * Several scenario tables may add to one table, in the order of their file paths. A scenario which `extends` another has its tables too
 * Blocks made from a table with rows from a scenario are made when the scenario is loaded with its game system. A game system's checks still run on it alone, with no rows added
 
@@ -354,7 +354,7 @@ function "xp_budget" {
 * Sharing a design with another user, designing together, and offering a design to every GM on the server
 * Players making homebrew, and a GM approving it
 * Random tables, decks and cards in the pool builder
-* The rulebook (see Rulebook Rendering in FEATURES.md)
+* The rulebook (see Rulebook Rendering in docs/features/rulebook.md)
 
 # Risk
 

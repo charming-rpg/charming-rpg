@@ -2,7 +2,7 @@
 
 Part of [How a World Runs](../../ENGINE.md), which lists every section.
 
-A game system with time names a unit of it, e.g. a round, and an event sent as each unit passes, in its `system` block (see Time in docs/dsl/time.md). The GM controls when time advances (see Time and Turns in FEATURES.md): actions and rules only ask for time, and the GM approves, holds or skips ahead. The engine never advances time by itself, and real time never advances it. What a round is, and what happens in one, is the game system's. Turns within a round are in Turns and Encounters.
+A game system with time names a unit of it, e.g. a round, and an event sent as each unit passes, in its `system` block (see Time in docs/dsl/time.md). The GM controls when time advances (see Time and Turns in docs/features/time.md): actions and rules only ask for time, and the GM approves, holds or skips ahead. The engine never advances time by itself, and real time never advances it. What a round is, and what happens in one, is the game system's. Turns within a round are in Turns and Encounters.
 
 A game system may declare larger units (`larger` in its `time` block, see Time in docs/dsl/time.md), and amounts of time are then said in them, in the summary, the header, requests and the Timeline's text, "8 hours" for 4800 rounds, and a unit's plural by English's rule ("2 watches", "3 days"); a GM's reminder says when the same way (see Waiting reminders in docs/engine/maps.md); the page's header shows that, with the tick, the program's count, only as the GM's tooltip.
 

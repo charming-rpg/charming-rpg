@@ -9,7 +9,7 @@ These are the rules for every change. Work in some folders has rules of its own 
 
 ## Where things are
 
-* `FEATURES.md` - the full feature set and design
+* `FEATURES.md` - the full feature set and design. It is an index: each section is a file in `docs/features/`
 * `DSL.md` - the game definition language: its blocks, expressions, effects and language rules, and what `charming-rpg check` holds content to. It is an index: each section is a file in `docs/dsl/`
 * `ENGINE.md` - how a world runs, whatever the game system: ticks, the Timeline, rolls, time, seats, visibility, turns, the GM, statuses, abilities, maps, Explain, characters and sheets. It is an index: each section is a file in `docs/engine/`
 * `PAGE.md` - the page in the browser: playing, the GM's screen, making a character, sheets, maps, and the engine in the browser (the module). It is an index: each section is a file in `docs/page/`
@@ -30,7 +30,7 @@ These are the rules for every change. Work in some folders has rules of its own 
 * `web-tests/` - tests of the page against the whole stack, and `duel`, the game they play
 * `crates/` - the Rust code: `charming-rpg-dsl` (loading and checking the DSL, and the formatter), `charming-rpg-engine` (the game engine and its API), `charming-rpg-storage` (SQLite for worlds, PostgreSQL for users), `charming-rpg-server` (the HTTP API server, and the web page in `web/`), `charming-rpg-cli` (the `charming-rpg` command, TTY, `charming-rpg serve` and `charming-rpg remote play`), `charming-rpg-wasm` (the engine for the browser, built by `scripts/build-module.sh`, the only crate with unsafe code)
 
-The documents are the source of truth. A change in behaviour updates the document which specifies it, in the same change; where the code deliberately differs from a document, the difference is recorded (as a "Not built:" line in the reference, or in the Implementation Status of the MVP being built). When an MVP is complete, its specification moves into the reference documents (DSL.md, ENGINE.md, PAGE.md, SERVER.md and docs/API.md), its open gaps into BACKLOG.md, and its document is removed. `DSL.md`, `ENGINE.md`, `PAGE.md` and `SERVER.md` are indexes, with their sections in `docs/dsl/`, `docs/engine/`, `docs/page/` and `docs/server/`: a change updates the sub-page which says it, and a section's new heading goes in the index's list.
+The documents are the source of truth. A change in behaviour updates the document which specifies it, in the same change; where the code deliberately differs from a document, the difference is recorded (as a "Not built:" line in the reference, or in the Implementation Status of the MVP being built). When an MVP is complete, its specification moves into the reference documents (DSL.md, ENGINE.md, PAGE.md, SERVER.md and docs/API.md), its open gaps into BACKLOG.md, and its document is removed. `DSL.md`, `ENGINE.md`, `PAGE.md`, `SERVER.md` and `FEATURES.md` are indexes, with their sections in `docs/dsl/`, `docs/engine/`, `docs/page/`, `docs/server/` and `docs/features/`: a change updates the sub-page which says it, and a section's new heading goes in the index's list.
 
 ## Before every commit
 
@@ -64,7 +64,7 @@ Game results must be exactly the same on every computer, every run, and every re
 
 ### The table
 
-* Every feature is held to the Principles at the Table in FEATURES.md: the GM never asks a player for a value, sees what matters at a glance and the rest quickly, has every option to hand and can override anything, never leaves Charming to look something up; players can enter their own rolls; and every change is stored as it is made. Each MVP checks its features against them
+* Every feature is held to the Principles at the Table in docs/features/principles.md: the GM never asks a player for a value, sees what matters at a glance and the rest quickly, has every option to hand and can override anything, never leaves Charming to look something up; players can enter their own rolls; and every change is stored as it is made. Each MVP checks its features against them
 
 ### Nothing from closed sites and tools
 
@@ -100,7 +100,7 @@ No publisher's or product's name or mark is in this repository: not in content, 
 * No change quietly undoes an earlier one. Many changes have reworked the same code and screens, and a fix can set back what an earlier change did on purpose: at once (A, B, back to A), over two or three changes (A, B, C, back to A), or by letting a fixed bug back in another way. Before changing a line, a value, a default or a test's assertion, read its whole history (`git log -L`, and `git log -S` or `-G` for the value or assertion itself), and what BACKLOG.md and `docs/REVIEW_*.md` say was fixed there. A change which sets back an earlier decision says so in its commit message ("Reverses:", with each commit it undoes) and is agreed first, not made in passing. A test which pins earlier behaviour is never weakened or removed to let a change pass, unless the commit says why
 * Content changes keep the transcript tests passing. When output is meant to change, regenerate the expected transcript and review the difference before accepting it
 * The "Uugh!" content stays formatted with `charming-rpg fmt`
-* Tests assume the GM approves every request to move time forward, unless the test is about time not moving (e.g. the GM holding it). The GM controls when time advances (see Time and Turns in FEATURES.md), so a test stands in for the GM's answer
+* Tests assume the GM approves every request to move time forward, unless the test is about time not moving (e.g. the GM holding it). The GM controls when time advances (see Time and Turns in docs/features/time.md), so a test stands in for the GM's answer
 
 ### Style
 

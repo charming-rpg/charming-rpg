@@ -6,4 +6,4 @@ Rules for changing the page in the browser, in `crates/charming-rpg-server/web/`
 * A new feature comes with a test in `web-tests/` (see `web-tests/AGENTS.md`)
 * ESLint reads the scripts and stylelint the stylesheet's parts in `style/`, for mistakes, not a style; both need `npm ci` in `web-tests/` once (see Before every commit in docs/DEVELOPERS.md)
 * Floating point is fine for what is shown alone, and never reaches a game result (see Stable maths in the root `AGENTS.md`)
-* The GM's screen is held to the Principles at the Table in FEATURES.md
+* The GM's screen is held to the Principles at the Table in docs/features/principles.md

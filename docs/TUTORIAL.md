@@ -677,7 +677,7 @@ Last, show the time, as `time.now`, in the `mouse` panel:
   text  = "Minute ${time.now}. Sneak ${subject.SNEAK}. In mouth: ${default(subject.mouth.name, "nothing")}."
 ```
 
-Time is the GM's to give. An action only asks for its minute. With no GM at the table, as here, every request is approved at once. With a GM, they choose when time moves on (see [Time and Turns](../FEATURES.md#time-and-turns) in FEATURES.md).
+Time is the GM's to give. An action only asks for its minute. With no GM at the table, as here, every request is approved at once. With a GM, they choose when time moves on (see [Time and Turns](features/time.md)).
 
 That is the whole game. It is the same as `content/systems/whiskers` and `content/scenarios/cheese_run`, but for the finished `system` block's `kind = "example"`, which lists Whiskers under Examples rather than with the games, and changes nothing in play (see What a game system is for in [Time](dsl/time.md#time) in DSL.md). Play it with `--seed 2` and the same moves as `crates/charming-rpg-cli/tests/transcripts/cheese_run.in`, and you will see what `cheese_run.out` beside it shows.
 

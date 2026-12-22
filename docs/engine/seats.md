@@ -13,7 +13,7 @@ A world can have several players, each playing one character, and the GM. Who ho
 * The first seat is the one the TTY plays, which has no way to choose another
 * `content/scenarios/two_bonk` is an example: Bunny Trouble, for Uugh and Ugga
 * `viewer` in panels, views and `visible` is the character of whoever is looking: the one their seat plays, or for a scenario with one seat, that character, for everyone
-* Not built: deputies, and handing over a character for a while (see Acting for a player in FEATURES.md)
+* Not built: deputies, and handing over a character for a while (see Acting for a player in docs/features/visibility.md)
 
 ## A seat set aside
 
@@ -152,7 +152,7 @@ A seat is a character named by the scenario. **The seat is the entity it is name
 
 * **A turn belongs to the entity.** The seat playing it takes it. A seat playing nothing has no turns, and the game does not wait for it
 * An entity nobody plays is treated as a character with no seat. **A body left standing does not hold up the round**, unless the GM runs it
-* **A Prompt is asked of whoever plays its character when it is answered**, not when it was raised. A `play` does not cancel one. The GM can always answer (see Acting for a player in FEATURES.md)
+* **A Prompt is asked of whoever plays its character when it is answered**, not when it was raised. A `play` does not cancel one. The GM can always answer (see Acting for a player in docs/features/visibility.md)
 
 ### What a player in another body sees
 

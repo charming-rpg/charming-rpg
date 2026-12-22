@@ -1,5 +1,5 @@
 //! The in-process API (see The engine's API in docs/engine/worlds.md) and the tick loop (see Evaluation in
-//! FEATURES.md, as simplified for the MVP).
+//! docs/features/evaluation.md, as simplified for the MVP).
 
 use crate::actor::Actor;
 use crate::words::possessive;

@@ -31,7 +31,7 @@ Names used in an explanation:
 | Read | An attribute a derived attribute's value read while it was worked out, with its value: "Finesse 2", "Scale shirt's Guard 3" |
 | Part | A status's contribution at the bonus or final stage: "+ 2 Braced (cover)" |
 
-Not built: Explain for past ticks, which needs the world as it was (see The Timeline in FEATURES.md); for events and rules, which rules an event set off and why others did not; for inactive rules and Activation States; for an action which is refused, beyond its `require` reason; for a roll, which the Timeline explains, though a player does not see it (see Saying why a roll was changed in BACKLOG.md); and which layer of house rules set a value (see Content Packs in FEATURES.md).
+Not built: Explain for past ticks, which needs the world as it was (see The Timeline in docs/features/persistence.md); for events and rules, which rules an event set off and why others did not; for inactive rules and Activation States; for an action which is refused, beyond its `require` reason; for a roll, which the Timeline explains, though a player does not see it (see Saying why a roll was changed in BACKLOG.md); and which layer of house rules set a value (see Content Packs in docs/features/content-management.md).
 
 ## What an explanation holds
 
