@@ -122,8 +122,11 @@ for ((i = 0; i < SHARDS; i++)); do
         curl -skf "https://localhost:${PORTS[i]}/api/v1/version" >/dev/null && break
         sleep 1
     done
-    curl -skf "https://localhost:${PORTS[i]}/api/v1/version" >/dev/null ||
-        { echo "The server did not come up (port ${PORTS[i]})."; exit 1; }
+    if ! curl -skf "https://localhost:${PORTS[i]}/api/v1/version" >/dev/null; then
+        echo "The server did not come up (port ${PORTS[i]}). Its stack, before it is removed:"
+        (cd "${STACKS[i]}" && docker compose -p "${PROJECTS[i]}" ps -a && docker compose -p "${PROJECTS[i]}" logs --tail 30) || true
+        exit 1
+    fi
 done
 
 cd "$ROOT/web-tests"
