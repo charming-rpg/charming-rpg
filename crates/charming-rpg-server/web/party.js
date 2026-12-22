@@ -582,7 +582,9 @@ export const Party = (() => {
             name: "seat-level",
             step: "1",
             required: true,
-            value: seatLevel.default ?? "",
+            // An open seat is a character not yet made, so it starts at the
+            // foot of the range, below a made character's default
+            value: seatLevel.min ?? seatLevel.default ?? "",
             ...(seatLevel.min === null ? {} : { min: String(seatLevel.min) }),
             ...(seatLevel.max === null ? {} : { max: String(seatLevel.max) }),
           })

@@ -60,10 +60,11 @@ test.describe("the workshop's forms", () => {
     await expect(party.getByLabel("Name of the seat")).toBeVisible();
     await name.fill("Novice");
     // Duel's character maker says which attribute is a level, so the seat is
-    // asked for one, in the range the game gives it (see `level` in Choice
+    // asked for one, in the range the game gives it, starting at its least,
+    // 0, not the default a made character has, 1 (see `level` in Choice
     // processes in docs/dsl/choice-processes.md)
     const level = party.getByLabel("Level of the seat");
-    await expect(level).toHaveValue("1");
+    await expect(level).toHaveValue("0");
     await expect(level).toHaveAttribute("min", "0");
     await expect(level).toHaveAttribute("max", "20");
     await level.fill("21");
