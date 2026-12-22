@@ -316,8 +316,7 @@ A GM, an AI agent using only the page, built a fifth edition scenario again in N
 
 A GM new to Charming, an AI agent using only the page, built a fifth edition scenario in November 2026 from a printed adventure (the map, the party at 3rd level, both fights, the pit and the treasure), not from its file, through the scenario guide, the recipes, the character maker, the map's tools, the encounter wizard and the Endings tab, then played it in three test worlds. Every part went in; the blocks were needed once, for the pit's prone, and no document. Its verdict: a new GM could just about build and run it in an evening, but what is made in a test world did not all come back to the design, and three of the four characters came out short of the printed sheet with no word of it. Each finding was checked against the code, the documents and SRD 5.2.1's own words. What is left, most valuable first:
 
-* **An open seat's level**: Add an open seat (batch 48) asks only a name, as the language declares no level for a game, so a fifth edition game's Novice, level 0, is level 1 until the GM changes it in the blocks; a level asked would need the maker's process to declare which attribute is its level, a language change
-* **An ability taught but not ready**: Teach an ability (batch 48) writes `abilities` beside a character's choices, each ready as its kind allows; a spellbook's copy which is never ready, as `learn` makes one in play, needs a small form, e.g. `abilities_learnt = [...]` (noted in DSL.md); and it is untried on a fifth edition game's own Ilse in the page
+* **Ilse's spellbook**: a character block's `abilities_learnt` (batch 66) holds an ability known and not ready, as Teach an ability writes; a fifth edition game's own Ilse, whose spellbook holds more than she prepares, is untried with it
 * **Fights in waves**: creatures of one encounter arriving part-way, such as the two goblins behind the party. A second encounter started mid-fight joins the one running, which the wizard now says; one encounter in waves is a design change
 * **A walk keeps to an enemy's reach** where another route costs the same: routes know no danger, so it needs a cost the game declares
 * **Skilled** offers skills only, where SRD 5.2.1 gives "any combination of three skills or tools" (noted in a fifth edition game's creation.charmrpg and PLAN.md); a step has one `from`
@@ -325,7 +324,7 @@ A GM new to Charming, an AI agent using only the page, built a fifth edition sce
 * **Preparing spells**: a bard, sorcerer and warlock replace one on gaining a level now (batch 31); what is left is in A Short Rest's other features, in What the play-tests of 2026-12-04 found
 * **Where the party starts**: Starts at… (batch 48) chooses one cell for one character; a group placed on one picture is not built
 
-**Risk**: low to medium. A level for an open seat and an ability learnt but not ready are small language forms; a mark on holders and fights in waves change the language; the rest is the page and a fifth edition game's content.
+**Risk**: low to medium. A mark on holders and fights in waves change the language; the rest is the page and a fifth edition game's content.
 
 ## What MVPs 47 and 48 left
 
@@ -337,7 +336,6 @@ Triggers and endings are made with forms (see Triggers for the GM, and Endings i
 * **The endings' graph**: a hand-written ending is not a node in the design's graph, so its place is read from its span, and the graph does not show which rule reaches which ending
 * **An encounter's treasure** stays words, given by the GM's Give gold and Give an item, not rewards given through the rules when the encounter ends (see Recipes in docs/dsl/recipes.md)
 * **An ending's rewards in a game system's own endings**, and the next chapter reading the ending reached (see Endings in docs/dsl/scenarios.md)
-* **Remove asks about a rule only where its `end_scenario` is found by text, in a file of the design
 
 **Risk**: low. Each is a form or the page; none changes the language or what a world stores.
 
