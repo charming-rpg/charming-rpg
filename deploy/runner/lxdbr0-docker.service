@@ -1,0 +1,17 @@
+# Lets the LXD bridge (lxdbr0) through Docker's firewall, whose FORWARD
+# policy drops everything Docker did not set up itself. Runs each time
+# Docker starts, after it has made its DOCKER-USER chain.
+[Unit]
+Description=Let LXD's lxdbr0 through Docker's firewall
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -i lxdbr0 -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -i lxdbr0 -j ACCEPT'
+ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT'
+ExecStop=/bin/sh -c 'iptables -D DOCKER-USER -i lxdbr0 -j ACCEPT; iptables -D DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; true'
+
+[Install]
+WantedBy=docker.service

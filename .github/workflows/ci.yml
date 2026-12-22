@@ -2,7 +2,8 @@
 # .pre-commit-config.yaml), on every push to trunk and every pull request; and
 # the page's tests against the whole stack (scripts/test-web.sh), which prek
 # runs only when asked, on every pull request and once a night, as they take
-# longest. Each job is one of the three, so a failure says which.
+# longest, on a maintainer's machine (deploy/runner/README.md). Each job is one
+# of the three, so a failure says which.
 name: CI
 
 on:
@@ -114,20 +115,14 @@ jobs:
   page:
     name: The page's tests (scripts/test-web.sh)
     if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    # Allowed to fail until it passes on GitHub's runners: there, some tests
+    # A maintainer's machine, not GitHub's: on GitHub's four cores, some tests
     # lose their connection or measure a different layout, though every one
-    # passes on a developer's machine
-    continue-on-error: true
-    env:
-      # The first of four shards builds the image, with its Cargo registry and
-      # target in the Dockerfile's cache mounts, named for its project
-      # (CHARMING_CACHE in test-web.sh): registry-<it> and target-<it>
-      CHARMING_WEB_TEST_PROJECT: charming-web-test
-      IMAGE_CACHE: charming-web-test-0
-      # The Dockerfile's own base image, so nothing else is pulled
-      BASE: debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587
+    # passes on a developer's machine. It is an LXD container of its own, and
+    # GitHub runs no outside contributor's pull request until a maintainer
+    # approves it (deploy/runner/README.md). The container keeps Docker's
+    # build cache and Playwright's Chromium between runs
+    runs-on: [self-hosted, charming-page]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,88 +134,21 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Cache Playwright's Chromium
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('web-tests/package-lock.json') }}
-
       # A step of its own, with its output shown and a time limit, before the
       # stacks are started: test-web.sh installs it too, quietly, and a stall
-      # there would last until the job's limit. The runner's Ubuntu is newer
-      # than Playwright knows, so it is given 24.04's build, as test-web.sh does
+      # there would last until the job's limit
       - name: Install Playwright's Chromium
         timeout-minutes: 15
         working-directory: web-tests
-        env:
-          PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: ubuntu24.04-x64
         run: |
           npm ci --silent
-          npx playwright install chromium
-
-      # The image's build keeps Cargo's registry and target in cache mounts,
-      # which GitHub's Docker layer cache does not keep. They are carried
-      # between runs as one file: restored and put into the mounts before the
-      # build, and taken out and saved after it, on trunk's runs alone (a pull
-      # request's cache is its own), so a build compiles only what changed
-      - name: Restore the image build's Cargo cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/image-cache/cache.tar
-          key: image-cargo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            image-cargo-${{ runner.os }}-
-
-      - name: Put it in the build's cache mounts
-        run: |
-          cd ~/image-cache 2>/dev/null || exit 0
-          [ -f cache.tar ] || exit 0
-          cat > put.Dockerfile <<EOF
-          FROM $BASE
-          RUN --mount=type=bind,source=cache.tar,target=/cache.tar \
-              --mount=type=cache,id=registry-$IMAGE_CACHE,target=/usr/local/cargo/registry,sharing=locked \
-              --mount=type=cache,id=target-$IMAGE_CACHE,target=/app/target,sharing=locked \
-              tar -xf /cache.tar -C / && echo "run $GITHUB_RUN_ID"
-          EOF
-          docker build --quiet -f put.Dockerfile . >/dev/null
-          rm cache.tar
-          echo "Restored the image build's Cargo cache"
+          npx playwright install --with-deps chromium
 
       # Builds the image, starts the stack with Dex and PostgreSQL, and runs
       # the suite in four shards against it
       - name: scripts/test-web.sh
         timeout-minutes: 100
-        env:
-          PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: ubuntu24.04-x64
         run: scripts/test-web.sh
-
-      - name: Take the build's cache mounts out
-        if: always() && github.ref == 'refs/heads/trunk'
-        continue-on-error: true
-        run: |
-          mkdir -p ~/image-cache/out ~/image-cache/empty
-          cd ~/image-cache
-          cat > take.Dockerfile <<EOF
-          FROM $BASE AS taken
-          RUN --mount=type=cache,id=registry-$IMAGE_CACHE,target=/usr/local/cargo/registry,sharing=locked \
-              --mount=type=cache,id=target-$IMAGE_CACHE,target=/app/target,sharing=locked \
-              mkdir /out && tar -cf /out/cache.tar /usr/local/cargo/registry /app/target && echo "run $GITHUB_RUN_ID"
-          FROM scratch
-          COPY --from=taken /out/cache.tar /
-          EOF
-          # Not --no-cache, which mounts the caches empty: the run's id in the
-          # step makes it new instead
-          docker build --quiet -f take.Dockerfile --output type=local,dest=out empty
-          mv out/cache.tar cache.tar
-          ls -lh cache.tar
-
-      - name: Save the image build's Cargo cache
-        if: always() && github.ref == 'refs/heads/trunk'
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/image-cache/cache.tar
-          key: image-cargo-${{ runner.os }}-${{ github.sha }}
 
       - name: Keep the page tests' results
         if: failure() || cancelled()

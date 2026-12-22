@@ -62,7 +62,7 @@ A game system, a scenario or a table's house rules doesn't need to come here: yo
 
 Keep each pull request to one change. Small pull requests are reviewed sooner.
 
-GitHub runs the same checks and every group of tests on each pull request and each push to `trunk`, and the page's tests on each pull request and once a night (see `.github/workflows/ci.yml`). A pull request is merged only when they pass.
+GitHub runs the same checks and every group of tests on each pull request and each push to `trunk`, and the page's tests on each pull request and once a night, on a maintainer's machine (see `.github/workflows/ci.yml` and `deploy/runner/README.md`). A pull request is merged only when they pass. An outside contributor's pull request runs them once a maintainer has approved it.
 
 ### Style
 
