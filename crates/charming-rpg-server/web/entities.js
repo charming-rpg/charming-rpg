@@ -774,6 +774,9 @@ export function everythingList(table) {
     return insides.get(row.id);
   };
   const found = (row) => called(row) || (wanted !== "" && inside(row));
+  // Who has what was found, in a few lines above the list (see The GM's
+  // table on the page in docs/page/gm-screen.md)
+  const whoHas = wanted === "" ? null : foundLine(table, scene, called, choose);
   const line = (row, deep) => {
     const form = !deep && (withLines || row.id === session.chosen) && table.lineForms?.get(row.id);
     const held = scene.under.get(row.id) ?? [];
@@ -942,6 +945,7 @@ export function everythingList(table) {
           : "Show every thing's bars and buttons, as the party shows them",
       }, "Lines"),
     ),
+    whoHas,
     list,
     h(
       "div",
@@ -1040,6 +1044,78 @@ function heldGroups(held) {
     groups.get(key).rows.push(r);
   }
   return [...groups.values()].sort((a, b) => a.order - b.order || a.first - b.first);
+}
+
+/** Where each thing a search finds is, outer holder first: "Wren (Pack)",
+ * "Wren, Pouch (Belt)" for one in a pouch worn on a belt, "in The Crypt" for one which lies
+ * in a place, and "in The Crypt: Chest" for one in a chest which lies there.
+ * A thing in no place says "nowhere". */
+function whereIs(table, scene, row, byId) {
+  const chain = [];
+  for (let at = byId.get(row.parent); at; at = byId.get(at.parent)) {
+    chain.unshift(at);
+  }
+  const place = chain.length && scene.places.includes(chain[0]) ? chain.shift() : null;
+  const via = chain.map((r) => shownName(table, r)).join(", ");
+  // One in a container says where that container is carried, as "Wren,
+  // Pouch (Belt)"; one held directly, its own slot
+  const slotOf = (chain.length > 1 ? chain[chain.length - 1] : row).holder?.label;
+  const slot = slotOf ? ` (${slotOf})` : "";
+  if (!chain.length) {
+    return place ? `in ${shownName(table, place)}` : "nowhere";
+  }
+  // The outer holder is a seated character or what lies in a place
+  const inPlace = place && !chain[0].seat ? ` in ${shownName(table, place)}` : "";
+  return `${via}${slot}${inPlace}`;
+}
+
+/** What a search of the world finds, and who has it, a line for each name,
+ * "Rope: Wren (Pack), Brannoc (Belt)", each holder opening that thing in
+ * Chosen: up to three names, and up to four holders to a name, and "and N
+ * more" for the rest. Seated characters and places are not listed: the
+ * question is who carries a thing. */
+function foundLine(table, scene, called, choose) {
+  const byId = new Map();
+  for (const r of [...scene.places, ...scene.loose, ...[...scene.under.values()].flat()]) {
+    byId.set(r.id, r);
+  }
+  const names = new Map();
+  for (const r of [...byId.values()].sort((a, b) => a.id - b.id)) {
+    if (!r.seat && !scene.places.includes(r) && called(r) && r.parent != null) {
+      const name = shownName(table, r);
+      names.set(name, [...(names.get(name) ?? []), r]);
+    }
+  }
+  if (!names.size) {
+    return null;
+  }
+  const shown = [...names].slice(0, 3);
+  const more = names.size - shown.length;
+  return h(
+    "div",
+    { className: "world-found", "aria-label": "Who has what was found" },
+    ...shown.map(([name, rows]) =>
+      h(
+        "p",
+        { key: name },
+        h("strong", {}, `${name}: `),
+        ...rows.slice(0, 4).flatMap((r, i) => [
+          i ? ", " : null,
+          h(
+            "button",
+            {
+              type: "button",
+              className: "link-like",
+              title: `Open ${name} in Chosen`,
+              onclick: () => choose(r, { open: true }),
+            },
+            whereIs(table, scene, r, byId),
+          ),
+        ]),
+        rows.length > 4 ? ` and ${rows.length - 4} more` : null,
+      )),
+    more > 0 ? h("p", { className: "hint" }, `and ${more} more name${more === 1 ? "" : "s"}`) : null,
+  );
 }
 
 /** Whether the world list shows every thing's line, for this browser. */

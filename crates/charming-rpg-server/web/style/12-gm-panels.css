@@ -329,6 +329,19 @@ button.link-like {
   min-width: 0;
 }
 
+/* Who has what a search found: a few lines, scrolling past them, so it
+   never pushes the list off a short screen */
+.world-found {
+  max-height: 6.5rem;
+  overflow-y: auto;
+  margin: 0 0 0.4rem;
+}
+
+.world-found p {
+  margin: 0.1rem 0;
+  overflow-wrap: anywhere;
+}
+
 .world-tools button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);

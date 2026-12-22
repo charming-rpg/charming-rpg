@@ -515,6 +515,47 @@ test.describe("the GM's tools", () => {
     await (await worldList(gm)).getByRole("searchbox", { name: "Find in the world" }).fill("");
   });
 
+  test("a search of the world says who has each thing it finds, in a line, each holder opening it", async () => {
+    // See The GM's table on the page in docs/page/gm-screen.md: a line above the list
+    const make = async (body) => {
+      const made = await api(gm, "POST", `/worlds/${id}/edits`, { kind: "create", ...body });
+      expect(made.status).toBe(200);
+    };
+    const red = await entity("Red");
+    const blue = await entity("Blue");
+    const arena = (await api(gm, "GET", `/worlds/${id}/entities`)).body.entities.find((e) => e.id === red.parent);
+    await make({ name: "Moon charm", key: "moon_a", definition: "lucky_charm", location: red.id, holder: "charm" });
+    await make({ name: "Moon charm", key: "moon_b", definition: "lucky_charm", location: blue.id, holder: "charm" });
+    await make({ name: "Moon charm", key: "moon_c", definition: "lucky_charm", location: arena.id });
+    await make({ name: "Strongbox", key: "strongbox", entity_type: "hoard", location: arena.id });
+    const box = await entity("Strongbox");
+    await make({ name: "Moon charm", key: "moon_d", definition: "lucky_charm", location: box.id });
+    await gm.page.reload();
+    const list = await worldList(gm);
+    const search = list.getByRole("searchbox", { name: "Find in the world" });
+    const found = gm.page.locator(".world-found");
+    await expect(found).toHaveCount(0);
+    await search.fill("moon");
+    await expect(found.locator("p")).toHaveCount(1);
+    const line = found.locator("p").first();
+    await expect(line).toContainText("Moon charm: ");
+    // Each holder, in its slot; what lies in a place, and in a box there
+    await expect(line.getByRole("button")).toHaveText(["Red (Charm)", "Blue (Charm)", "in Arena", "Strongbox in Arena"]);
+    // Opening one shows that thing in Chosen
+    await line.getByRole("button", { name: "Blue (Charm)" }).click();
+    await expect(gm.page.locator(".detail h3").first()).toContainText("Moon charm");
+    await gmTab(gm, "The world");
+    // A name which nothing holds has no line, and a short screen is not pushed
+    await search.fill("zzzz");
+    await expect(found).toHaveCount(0);
+    await gm.page.setViewportSize({ width: 1366, height: 768 });
+    await search.fill("e");
+    const box2 = await found.boundingBox();
+    expect(box2.height).toBeLessThan(120);
+    await search.fill("");
+    await expect(found).toHaveCount(0);
+  });
+
   const fame = async (name) => (await api(gm, "GET", `/worlds/${id}/entities/${(await entity(name)).id}`)).body.attributes.FAME.value;
 
   test("the whole party's commands are on the Party and Time tabs, and run on everyone in a seat", async () => {
