@@ -1519,15 +1519,15 @@ entity_type "stance" {
   }
 }
 
-definition "high_guard" {
+definition "high_ward" {
   type        = stance
-  name        = "High guard"
+  name        = "High ward"
   description = "Blade up, chin down."
 }
 
-definition "low_guard" {
+definition "low_ward" {
   type        = stance
-  name        = "Low guard"
+  name        = "Low ward"
   description = "Blade low, weight forward."
 }
 

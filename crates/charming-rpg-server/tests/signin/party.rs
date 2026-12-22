@@ -685,7 +685,7 @@ async fn a_designs_character_is_taught_an_ability_beside_its_choices() {
             .unwrap()
             .clone()
     };
-    assert_eq!(stance("high_guard")["readied"], true, "{gives}");
+    assert_eq!(stance("high_ward")["readied"], true, "{gives}");
     assert!(stance("feint").get("readied").is_none(), "{gives}");
     // A trick is always ready, so it cannot be known and not ready
     let (status, said) = stack
@@ -706,14 +706,14 @@ async fn a_designs_character_is_taught_an_ability_beside_its_choices() {
             "POST",
             &abilities,
             Some(&gm),
-            Some(json!({"definition": "high_guard", "learnt": true})),
+            Some(json!({"definition": "high_ward", "learnt": true})),
         )
         .await;
     assert_eq!(status, StatusCode::OK, "{saved}");
     assert_eq!(saved["check"]["ok"], true, "{saved}");
     let (_, design) = stack.send("GET", &at(""), Some(&gm), None).await;
     let text = design["files"]["party.charmrpg"].as_str().unwrap();
-    assert!(text.contains("abilities_learnt = [high_guard]"), "{text}");
+    assert!(text.contains("abilities_learnt = [high_ward]"), "{text}");
     assert!(!text.contains("abilities = ["), "{text}");
     let (_, party) = stack.send("GET", &at("/characters"), Some(&gm), None).await;
     let member = party["party"]
@@ -724,19 +724,19 @@ async fn a_designs_character_is_taught_an_ability_beside_its_choices() {
         .unwrap();
     assert_eq!(
         member["given"]["abilities"],
-        json!([{"definition": "high_guard", "name": "High guard", "learnt": true}]),
+        json!([{"definition": "high_ward", "name": "High ward", "learnt": true}]),
         "{party}"
     );
     // In one list or the other, not twice, ready or learnt
     for body in [
-        json!({"definition": "high_guard"}),
-        json!({"definition": "high_guard", "learnt": true}),
+        json!({"definition": "high_ward"}),
+        json!({"definition": "high_ward", "learnt": true}),
     ] {
         let (status, said) = stack.send("POST", &abilities, Some(&gm), Some(body)).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
     }
     // Taken away from the list it is in, and the file is as it was
-    let gone = at(&format!("/characters/{key}/abilities/high_guard"));
+    let gone = at(&format!("/characters/{key}/abilities/high_ward"));
     let (status, saved) = stack.send("DELETE", &gone, Some(&gm), None).await;
     assert_eq!(status, StatusCode::OK, "{saved}");
     let (_, design) = stack.send("GET", &at(""), Some(&gm), None).await;

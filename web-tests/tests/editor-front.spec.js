@@ -47,17 +47,18 @@ test.describe("the Editor's first page", () => {
     // The kinds as a tree: the game's groups in its order, each a branch
     // open at first, the rest under Everything else, closed
     const toggles = kinds.locator(".ed-group > .ed-branch-toggle");
-    await expect(toggles).toHaveText(["Creatures (2)", "Things to carry (2)", "Everything else (2)"]);
+    await expect(toggles).toHaveText(["Creatures (2)", "Things to carry (2)", "Everything else (3)"]);
     // Nothing of the design's own yet, so no Yours
     await expect(kinds.locator(".ed-yours-group")).toHaveCount(0);
     await expect(kinds.getByRole("button", { name: "Monster", exact: true })).toHaveAttribute("title", /Someone a duellist may fight/);
     await expect(kinds.getByRole("button", { name: "School", exact: true })).toHaveCount(0);
-    const rest = kinds.getByRole("button", { name: "Everything else (2)" });
+    const rest = kinds.getByRole("button", { name: "Everything else (3)" });
     await expect(rest).toHaveAttribute("aria-expanded", "false");
     await rest.click();
     await expect(kinds.getByRole("button", { name: "School", exact: true })).toBeVisible();
     await expect(kinds.getByRole("button", { name: "Trick", exact: true })).toBeVisible();
-    await kinds.getByRole("button", { name: "Everything else (2)" }).click();
+    await expect(kinds.getByRole("button", { name: "Stance", exact: true })).toBeVisible();
+    await kinds.getByRole("button", { name: "Everything else (3)" }).click();
     await expect(kinds.getByRole("button", { name: "School", exact: true })).toHaveCount(0);
     // A group closes, and opens again
     await kinds.getByRole("button", { name: "Creatures (2)" }).click();
