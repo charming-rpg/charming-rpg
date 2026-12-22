@@ -35,7 +35,7 @@ You need:
 
 * Rust 1.96 or later, through [rustup](https://rustup.rs)
 * Python 3, for some of the checks
-* Node and Docker, for the page's tests and the full stack
+* Node 24 and Docker, for the page's tests and the full stack (under Node 26, Playwright cannot install its Chromium: it hangs once the download ends)
 * [prek](https://github.com/j178/prek), which runs the checks for you on every commit, and every test before a push
 
 ```
@@ -61,6 +61,8 @@ A game system, a scenario or a table's house rules doesn't need to come here: yo
 5. Open the pull request, saying what changed and why
 
 Keep each pull request to one change. Small pull requests are reviewed sooner.
+
+GitHub runs the same checks and every group of tests on each pull request and each push to `trunk`, and the page's tests on each pull request and once a night (see `.github/workflows/ci.yml`). A pull request is merged only when they pass.
 
 ### Style
 

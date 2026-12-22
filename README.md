@@ -1,5 +1,6 @@
 # Charming
 
+[![CI](https://github.com/charming-rpg/charming-rpg/actions/workflows/ci.yml/badge.svg)](https://github.com/charming-rpg/charming-rpg/actions/workflows/ci.yml)
 [![Licence](https://img.shields.io/badge/licence-MIT_%2F_CC_BY_4.0_%2F_CC0_1.0-blue.svg)](#licences)
 [![Rust](https://img.shields.io/badge/rust-1.96-orange.svg?logo=rust)](https://www.rust-lang.org)
 [![prek](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/j178/prek/master/docs/assets/badge-v0.json)](https://github.com/j178/prek)
