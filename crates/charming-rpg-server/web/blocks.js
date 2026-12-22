@@ -28,7 +28,8 @@ import { Editor } from "./editor.js";
 import { GraphView } from "./graph.js";
 import { MapCells, MapCorners } from "./mapcells.js";
 import { Problems } from "./problems.js";
-import { Component, Dom, Fragment, h, hbutton, hnamed, keyed, keysOf as uniqueKeys, opened, render } from "./vdom.js";
+import { openProse } from "./prosewindow.js";
+import { Dom, Fragment, h, hbutton, hnamed, keyed, keysOf as uniqueKeys, opened, render } from "./vdom.js";
 
 export const Blocks = (() => {
   // A shape's group, as the kind of graph node whose colour it takes, or
@@ -372,41 +373,6 @@ export const Blocks = (() => {
   };
 
   /**
-   * What a prose field says in the window which opens to read and write
-   * it: the text as it is typed, so Done writes it as one edit. It is
-   * drawn into the dialog, which `show` keeps apart from the blocks.
-   */
-  class ProseWindow extends Component {
-    state = { text: this.props.text };
-
-    render({ what, raw, help, onready, done }, { text }) {
-      return h(
-        Fragment,
-        null,
-        help ? h("p", { className: "hint" }, help) : null,
-        raw ? h("p", { className: "hint" }, "Written as the language writes it, as it works values out.") : null,
-        hnamed(
-          h("textarea", {
-            className: "blk-prose-window",
-            rows: 12,
-            spellcheck: !raw,
-            value: text,
-            oninput: (event) => this.setState({ text: event.target.value }),
-            ref: (area) => area && onready(area),
-          }),
-          `${what}, in its window`,
-        ),
-        h(
-          "div",
-          { className: "buttons" },
-          hbutton("Done", () => done(text), "main"),
-          hbutton("Cancel", () => document.getElementById("dialog").close()),
-        ),
-      );
-    }
-  }
-
-  /**
    * Prose, e.g. an encounter's `read_aloud` or `notes`: a few lines in a
    * box which grows to hold them, Enter a new line; more, by its first
    * line and how much there is, to open. Either opens in a window of its
@@ -426,25 +392,14 @@ export const Blocks = (() => {
     const lines = text.split("\n");
     const long = text.length > PROSE_INLINE_CHARS || lines.length > PROSE_INLINE_LINES;
     const what = `${key} of ${owner}`;
-    const openWindow = () => {
-      const dialog = document.getElementById("dialog");
-      let area = null;
-      show(
-        `${key} of ${owner}`,
-        h(ProseWindow, {
-          what,
-          raw,
-          help: field?.help,
-          text,
-          onready: (node) => (area = node),
-          done: (written) => {
-            dialog.close();
-            writing(v, [id], () => writeText(v, e, at, blockAt, key, needed, written, raw));
-          },
-        }),
-      );
-      area?.focus();
-    };
+    const openWindow = () =>
+      openProse({
+        what,
+        raw,
+        help: field?.help,
+        text,
+        done: (written) => writing(v, [id], () => writeText(v, e, at, blockAt, key, needed, written, raw)),
+      });
     const opener = hnamed(h("button", { type: "button", className: "blk-prose-open", hidden: long, onclick: openWindow }, "⤢"), `Open ${key} in a window, for ${owner}`);
     let shown;
     if (long) {
@@ -492,6 +447,23 @@ export const Blocks = (() => {
   };
 
   /**
+   * A list written as the formatter lays it out: on one line, `[a, b]`, or,
+   * where it was written over several lines, one item to a line, each as
+   * far in as the first of those it was, the `]` where it was, and a comma
+   * after the last where it had one. `was` is what it was.
+   */
+  const listText = (was, items) => {
+    const lines = was.trim().split("\n");
+    if (lines.length < 2 || lines[0].trim() !== "[") {
+      return `[${items.join(", ")}]`;
+    }
+    const indent = (line) => line.match(/^\s*/)[0];
+    const inner = lines.length > 2 ? indent(lines[1]) : `${indent(lines.at(-1))}  `;
+    const comma = lines.length > 2 && lines.at(-2).trim().endsWith(",") ? "," : "";
+    return `[\n${items.map((x, k) => `${inner}${x}${k < items.length - 1 ? "," : comma}`).join("\n")}\n${indent(lines.at(-1))}]`;
+  };
+
+  /**
    * A list of names or entities, e.g. a scenario's `players`, as a row of
    * sockets, each with its × to take it out and a + to add another,
    * moved by Alt with ← and →. The brackets and commas are the page's to
@@ -505,7 +477,9 @@ export const Blocks = (() => {
     const needed = field.need === "required";
     const what = `${key} of ${owner}`;
     // The file's own entities, for a list of them, beside who a rule names
-    const entities = kind === "entities" ? [...new Set([...v.structure.elements.filter((x) => x.kind === "block" && x.ident === "entity").map((x) => x.labels[0]), ...ENTITIES])] : [];
+    // and those of every file of the design, not this one's alone
+    const own = v.structure.elements.filter((x) => x.kind === "block" && x.ident === "entity").map((x) => x.labels[0]);
+    const entities = kind === "entities" ? [...new Set([...own, ...v.entities().filter(Boolean), ...ENTITIES])] : [];
     const listId = entities.length ? optionList(v, entities) : null;
     // Its items as typed and not yet written, by the list's own place
     const id = `list:${owner}.${key}`;
@@ -516,11 +490,62 @@ export const Blocks = (() => {
       if (kept.length === 0) {
         return e && !needed ? edit({ edit: "remove", at }) : true;
       }
-      const value = `[${kept.join(", ")}]`;
       if (e) {
-        return value === e.value.trim() ? true : edit({ edit: "set_value", at, value });
+        // Unchanged, whatever its layout
+        const was = simpleList(e.value);
+        if (was && was.length === kept.length && was.every((x, k) => x === kept[k])) {
+          return true;
+        }
+        return edit({ edit: "set_value", at, value: listText(e.value, kept) });
       }
+      const value = `[${kept.join(", ")}]`;
       return edit({ edit: "add_attribute", at: blockAt, key, value });
+    };
+    // Moves an item by the pointer: where it is let go, among the others
+    // by their middles, shown by a mark on the item it goes before
+    const dragItem = (event, n) => {
+      if (event.button !== 0) {
+        return;
+      }
+      event.preventDefault();
+      const grip = event.currentTarget;
+      const row = grip.closest(".blk-list");
+      const nodes = [...row.querySelectorAll(".blk-list-item")].slice(0, items.length);
+      // A row may wrap: an item is before the pointer if it is on a row above, or on its row and left of it
+      const target = (x, y) =>
+        nodes.filter((node, k) => {
+          const r = node.getBoundingClientRect();
+          return k !== n && (y > r.bottom || (y >= r.top && x > r.left + r.width / 2));
+        }).length;
+      const mark = (to) => nodes.forEach((node, k) => node.classList.toggle("blk-list-before", k !== n && to === nodes.filter((_, j) => j !== n).indexOf(node)));
+      grip.setPointerCapture(event.pointerId);
+      nodes[n].classList.add("blk-list-dragged");
+      let to = n;
+      const move = (e) => {
+        to = target(e.clientX, e.clientY);
+        mark(to);
+        row.classList.toggle("blk-list-moving", to !== n);
+      };
+      const end = (e) => {
+        grip.removeEventListener("pointermove", move);
+        grip.removeEventListener("pointerup", end);
+        grip.removeEventListener("pointercancel", end);
+        nodes.forEach((node) => node.classList.remove("blk-list-dragged", "blk-list-before"));
+        row.classList.remove("blk-list-moving");
+        if (e.type === "pointerup") {
+          to = target(e.clientX, e.clientY);
+        }
+        if (e.type === "pointerup" && to !== n) {
+          const values = [...rows];
+          const [moved] = values.splice(n, 1);
+          values.splice(to, 0, moved);
+          v.focus = `${owner}.${key}.${to}`;
+          writing(v, [id], () => write(values));
+        }
+      };
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("pointerup", end);
+      grip.addEventListener("pointercancel", end);
     };
     const itemAt = (value, n) => {
       const placeholder = n === 0 && !e ? (needed ? "needed" : key) : "name";
@@ -560,7 +585,22 @@ export const Blocks = (() => {
             `Take ${value || "it"} out of ${what}`,
           )
         : null;
-      return h("span", { className: "sock s-name blk-list-item", key: n }, input, out);
+      // Dragged by its grip to a new place in the row, written as the
+      // keyboard's move writes it, the focus going with it
+      const grip =
+        items[n] && items.length > 1
+          ? hnamed(
+              h("span", {
+                role: "button",
+                tabIndex: -1,
+                className: "blk-list-grip",
+                title: "Drag to move it in the list",
+                onpointerdown: (event) => dragItem(event, n),
+              }, "⋮⋮"),
+              `Drag ${value} in ${what}`,
+            )
+          : null;
+      return h("span", { className: "sock s-name blk-list-item", key: n }, grip, input, out);
     };
     const more = hnamed(
       hbutton(
@@ -573,7 +613,7 @@ export const Blocks = (() => {
       ),
       `Add to ${what}`,
     );
-    const row = h("span", { className: "blk-list", title: `${SOCKET[kind]}${field.help ? `: ${field.help}` : ""}. Alt with ← and → moves one` }, ...rows.map(itemAt), keyed(more, "more"));
+    const row = h("span", { className: "blk-list", title: `${SOCKET[kind]}${field.help ? `: ${field.help}` : ""}. Alt with ← and → moves one, or drag it by its grip` }, ...rows.map(itemAt), keyed(more, "more"));
     return { wrap: row, why: h("span", { className: "blk-misfit", role: "status" }) };
   };
 
@@ -664,25 +704,13 @@ export const Blocks = (() => {
               {
                 type: "button",
                 className: "blk-prose-open",
-                onclick: () => {
-                  const dialog = document.getElementById("dialog");
-                  let area = null;
-                  show(
-                    `${key} of ${owner}`,
-                    h(ProseWindow, {
-                      what: `${key} of ${owner}`,
-                      raw: false,
-                      help: field?.help,
-                      text,
-                      onready: (node) => (area = node),
-                      done: (written) => {
-                        dialog.close();
-                        writing(v, [id], () => writeText(v, e, at, blockAt, key, needed, written.replace(/\s*\n\s*/g, " "), false));
-                      },
-                    }),
-                  );
-                  area?.focus();
-                },
+                onclick: () =>
+                  openProse({
+                    what: `${key} of ${owner}`,
+                    help: field?.help,
+                    text,
+                    done: (written) => writing(v, [id], () => writeText(v, e, at, blockAt, key, needed, written.replace(/\s*\n\s*/g, " "), false)),
+                  }),
               },
               "⤢",
             ),
@@ -2288,7 +2316,7 @@ export const Blocks = (() => {
    * Structure view's are, and says whether it was made; `encounterWizard`, if given, makes an encounter a step at a time (see The encounter wizard in docs/page/gm-screen.md); `goTo` goes to a
    * line of the text.
    */
-  function view({ api, id, edit, goTo, encounterWizard = null, recipes = () => [], recipe = null, editCharacter = null, mapOf = () => null }) {
+  function view({ api, id, edit, goTo, encounterWizard = null, recipes = () => [], recipe = null, editCharacter = null, mapOf = () => null, entities = () => [] }) {
     const root = document.createElement("div");
     root.className = "blk-view";
     root.setAttribute("role", "region");
@@ -2304,6 +2332,8 @@ export const Blocks = (() => {
       editCharacter,
       // A map of the design, by its key, as last drawn, for picking cells on
       mapOf,
+      // The design's entities, of every file, for a list of them to pick from
+      entities,
       // Cells or corners asked for as text, by their socket, until written
       asText: new Set(),
       // What the file's characters made by choices are, from the design's

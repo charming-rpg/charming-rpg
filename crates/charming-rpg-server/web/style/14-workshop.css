@@ -658,6 +658,13 @@ button[aria-busy="true"] {
   font-family: inherit;
 }
 
+/* A text which is prose: its line and the button which opens it in a window */
+.ws-prose {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 .ws-add-top {
   margin-top: 0.75rem;
   padding-top: 0.5rem;

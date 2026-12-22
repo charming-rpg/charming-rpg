@@ -220,6 +220,33 @@
   gap: 2px;
 }
 
+/* Its grip, to drag it by; the item being dragged is faint, and a mark is
+ * drawn before the one it will go before */
+.blk-list-grip {
+  cursor: grab;
+  padding: 0 2px;
+  color: #ffffff;
+  opacity: 0.7;
+  user-select: none;
+  touch-action: none;
+}
+
+.blk-list-grip:hover {
+  opacity: 1;
+}
+
+.blk-list-moving {
+  cursor: grabbing;
+}
+
+.blk-list-dragged {
+  opacity: 0.5;
+}
+
+.blk-list-before {
+  box-shadow: -3px 0 0 0 #ffffff;
+}
+
 .blk-list-out {
   border: 0;
   border-radius: 999px;

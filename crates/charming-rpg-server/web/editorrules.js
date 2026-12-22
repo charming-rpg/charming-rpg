@@ -6,6 +6,7 @@ import { showForm } from "./editorform.js";
 import { drawKinds } from "./editorkinds.js";
 import { hclString, unquoted } from "./hcltext.js";
 import { Picker } from "./picker.js";
+import { openProse } from "./prosewindow.js";
 import { Dom, h } from "./vdom.js";
 
 // The game's own rules, changed by patches of a Content Layer: any block
@@ -185,7 +186,34 @@ const valuePicker = (v, key, written, field, labelled = key) => {
   control.dataset.key = key;
   const help = field?.help ? el("small", { className: "hint" }, ` ${field.help}`) : null;
   const asWritten = kind === "expression" && was !== "" ? el("small", { className: "hint" }, " as the language writes it") : null;
-  const node = el("label", { className: "ed-field" }, el("span", {}, key), control, offered, asWritten, help);
+  // Long text opens in the window the blocks open it in
+  const opener =
+    kind === "prose"
+      ? named(
+          el(
+            "button",
+            {
+              type: "button",
+              className: "blk-prose-open",
+              onclick: (event) => {
+                event.preventDefault();
+                openProse({
+                  what: labelled,
+                  help: field?.help,
+                  text: control.value,
+                  done: (written) => {
+                    control.value = written;
+                    control.dispatchEvent(new Event("input", { bubbles: true }));
+                  },
+                });
+              },
+            },
+            "⤢",
+          ),
+          `Open ${labelled} in a window`,
+        )
+      : null;
+  const node = el("label", { className: "ed-field" }, el("span", {}, key), opener ? el("span", { className: "ed-prose" }, control, opener) : control, offered, asWritten, help);
   // Unchanged, read as it was: a number, a name or a string as written
   const changed = () => {
     const now = read();

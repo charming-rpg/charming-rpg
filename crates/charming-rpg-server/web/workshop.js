@@ -7,6 +7,7 @@
 // Text only ever goes in as text, and every element is made one at a time.
 import { ask, el, gamesFirst, kindTag, openGuide, readAgainWhenBack } from "./app.js";
 import { Blocks } from "./blocks.js";
+import { blocksOf } from "./designtext.js";
 import { Creation } from "./creation.js";
 import { show as showDialog } from "./dialogs.js";
 import { Editor } from "./editor.js";
@@ -1171,6 +1172,8 @@ function startBlocks(w) {
         w.fail(e);
       }
     },
+    // The entities of every file of the design, for a list of them to pick from
+    entities: () => blocksOf({ files: () => w.design.files, call: w.call }, "entity").map(({ block }) => block.labels[0]),
     // The map cells are picked on, as the design's maps last gave it
     mapOf: (key) => w.maps?.list?.find((m) => m.key === key)?.map ?? null,
   });

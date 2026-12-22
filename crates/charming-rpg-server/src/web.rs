@@ -178,6 +178,7 @@ pub const FILES: &[(&str, &str, &str)] = &[
     script!("wentaway"),
     script!("markdown"),
     script!("prose"),
+    script!("prosewindow"),
     script!("words"),
     script!("vendor/preact"),
 ];

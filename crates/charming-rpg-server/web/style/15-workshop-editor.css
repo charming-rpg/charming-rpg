@@ -798,3 +798,24 @@
 .ed-form .ed-folded summary .hint {
   font-weight: 400;
 }
+
+/* A text box and the button which opens it in a window */
+.ed-field .ed-prose {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.ed-field .ed-prose textarea {
+  flex: 1;
+}
+
+.ed-field .blk-prose-open,
+.ws-attribute .blk-prose-open {
+  border: 0;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+}

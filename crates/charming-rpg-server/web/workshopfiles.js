@@ -3,6 +3,7 @@
 import { ask } from "./app.js";
 import { Editor } from "./editor.js";
 import { MapPictures } from "./mappictures.js";
+import { openProse, shapeAt } from "./prosewindow.js";
 import { Component, Fragment, h, hbutton, hnamed, keyed, opened, render } from "./vdom.js";
 import { READ_AFTER_MS, ROWS_AT_FIRST } from "./workshop.js";
 
@@ -204,19 +205,42 @@ function elementTools(w, e, here, what, canUp, canDown) {
 }
 
 /** An attribute of an HCL body: its key and an input for its value. */
-function drawAttribute(w, e, here, comment, tools) {
+function drawAttribute(w, e, here, comment, tools, prose) {
   // Text is shown as its text, without its quotes, and written back
   // in them; anything else as it is written
   const text = Editor.unquoted(e.value);
-  return h(
-    "div",
-    { className: "ws-attribute" },
-    comment,
-    h(
-      "label",
-      null,
-      h("span", { className: "ws-key" }, e.key),
-      h(Typed, {
+  const what = `${e.key} of ${prose?.owner}`;
+  // Prose, which the language says is long text, opens in the window the
+  // blocks open it in, written back as the blocks write it
+  const opener = prose
+    ? hnamed(
+        h(
+          "button",
+          {
+            type: "button",
+            className: "blk-prose-open",
+            onclick: (event) => {
+              event.preventDefault();
+              openProse({
+                what,
+                raw: text == null,
+                help: prose.help,
+                text: text ?? e.value,
+                done: (written) => {
+                  const value = text == null ? written.trim() : Editor.hclText(written, e.value);
+                  if (value !== e.value && written.trim() !== "") {
+                    w.edit({ edit: "set_value", at: here, value });
+                  }
+                },
+              });
+            },
+          },
+          "⤢",
+        ),
+        `Open ${what} in a window`,
+      )
+    : null;
+  const input = h(Typed, {
         value: text ?? e.value,
         spellcheck: text != null,
         autocomplete: "off",
@@ -228,15 +252,19 @@ function drawAttribute(w, e, here, comment, tools) {
             event.target.focus();
           }
         },
-      }),
-    ),
+      });
+  return h(
+    "div",
+    { className: "ws-attribute" },
+    comment,
+    h("label", null, h("span", { className: "ws-key" }, e.key), opener ? h("span", { className: "ws-prose" }, input, opener) : input),
     h("span", { className: "ws-tools" }, ...tools(`\`${e.key}\``)),
   );
 }
 
 /** A block of an HCL body, folded or open, with its elements and the
  * forms to add to it. */
-function drawBlock(w, e, here, key, comment, tools) {
+function drawBlock(w, e, here, key, comment, tools, path) {
   const what = [e.ident, ...e.labels.map((l) => `"${l}"`)].join(" ");
   return h(
     "details",
@@ -255,7 +283,7 @@ function drawBlock(w, e, here, key, comment, tools) {
     ),
     comment,
     h("div", { className: "ws-tools" }, ...tools(what)),
-    h("div", { className: "ws-body" }, ...drawElements(w, e.body, here)),
+    h("div", { className: "ws-body" }, ...drawElements(w, e.body, here, path)),
     hinline(
       "Add attribute",
       [
@@ -278,18 +306,28 @@ function drawBlock(w, e, here, key, comment, tools) {
   );
 }
 
+/** What an attribute of a block says of its prose, if its shape's field is
+ * one: `{owner, help}`. */
+function proseOf(shape, e, owner) {
+  const field = shape?.fields?.find((f) => f.key === e.key);
+  return field?.value === "prose" ? { owner, help: field.help } : null;
+}
+
 /** Elements of an HCL body, each with what can be done to it, and each
  * kept by what it is, so what is typed in one stays with it as another is
  * added, moved or taken away. */
-function drawElements(w, elements, at) {
+function drawElements(w, elements, at, path = []) {
+  // What the language says of the block these are in, for its fields
+  const shape = shapeAt(w.shapes ?? [], path);
+  const owner = path.length ? [path.at(-1).ident, ...path.at(-1).labels].join(" ") : "";
   return elements.map((e, i) => {
     const here = [...at, i];
     const key = here.join(".");
     const tools = (what) => elementTools(w, e, here, what, i > 0, i < elements.length - 1);
     const comment = e.comment ? h("p", { className: "ws-comment" }, e.comment) : null;
     return e.kind === "attribute"
-      ? keyed(drawAttribute(w, e, here, comment, tools), `${key}:attribute:${e.key}`)
-      : keyed(drawBlock(w, e, here, key, comment, tools), `${key}:${e.ident}:${e.labels.join("/")}`);
+      ? keyed(drawAttribute(w, e, here, comment, tools, proseOf(shape, e, owner)), `${key}:attribute:${e.key}`)
+      : keyed(drawBlock(w, e, here, key, comment, tools, [...path, { ident: e.ident, labels: e.labels }]), `${key}:${e.ident}:${e.labels.join("/")}`);
   });
 }
 
@@ -385,6 +423,18 @@ function describeStructure(w) {
 /** The structure drawn: a Preact root of its own, so it keeps the field
  * the designer is in, what is typed in it, and how far it is scrolled. */
 function paintStructure(w) {
+  // The language's shapes, fetched once, say which fields are prose
+  if (w.shapes === undefined && w.design?.id && w.structure?.kind === "hcl") {
+    w.shapes = null;
+    w.api(`/designs/${w.design.id}/blocks`)
+      .then((got) => {
+        w.shapes = got.shapes ?? [];
+        paintStructure(w);
+      })
+      .catch(() => {
+        w.shapes = [];
+      });
+  }
   render(describeStructure(w), w.structureView);
 }
 

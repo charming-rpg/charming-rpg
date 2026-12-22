@@ -64,7 +64,7 @@ The next step for expressions is the checker's own types at the socket (see 1), 
 ## 6. Scale and reach
 
 * **Size**: the blocks draw one file, and only its rules as blocks. Morning Bonk's file draws at once. A fifth edition game file of 2,000 lines would draw every rule's blocks on each read of the text; one rule at a time, from a list, is the way to keep that quick
-* **The keyboard**: everything is a field, a button or a menu, in reading order. A block's head takes the focus, and Alt+↑ and Alt+↓ move it, as its buttons do. There is no drag and drop, which is where block editors usually fail the keyboard and the screen reader. Every block and socket is named for a screen reader, e.g. "when of effect emit of rule rabbit_bonked"
+* **The keyboard**: everything is a field, a button or a menu, in reading order. A block's head takes the focus, and Alt+↑ and Alt+↓ move it, as its buttons do. There is no drag and drop of blocks, which is where block editors usually fail the keyboard and the screen reader; a list's items are dragged by their grips as well as moved by Alt+← and Alt+→, to the same text and focus. Every block and socket is named for a screen reader, e.g. "when of effect emit of rule rabbit_bonked"
 * **A phone**: a field's key goes above its socket, so a rule reads down the page. It is usable for a change to a value; making a rule there is slow
 
 ## 7. Where it lives
@@ -112,7 +112,8 @@ Does not, yet:
 * **Procedure calls are their attributes**, with no shape (see What the graph gives the blocks)
 * **What a shape cannot say yet** (see Every kind of block)
 * **A file is drawn whole**, which will be slow for a fifth edition game's largest (see 6)
-* **Long text was one line**: prose, such as an encounter's `notes` or `read_aloud`, now grows to what it holds, and opens in a window (see Long text in the blocks: what is left in BACKLOG.md)
+* **Long text was one line**: prose, such as an encounter's `notes` or `read_aloud`, grows to what it holds in the blocks, and opens in a window. The Editor's forms (a value whose shape's `value` is `prose`) and the Structure view open the same window, by a ⤢ beside the field, so a GM writing an encounter's read-aloud meets the same box wherever it is written (`prosewindow.js`, `web-tests/tests/prose-window.spec.js`)
+* **Lists of names and entities** are a row of sockets, each with its × and a +, moved by Alt+← and Alt+→ or dragged by its grip (`⋮⋮`): the text is written as the keyboard's move writes it, and the focus stays on the item moved. A list written over several lines, `[`, an item to a line and `]`, is written back as it was laid out, one to a line, with the indent of the first item and a comma after the last where it had one, as `charming-rpg fmt` keeps it. An entity is offered from every file of the design, not the open file's alone (`web-tests/tests/blocks-lists.spec.js`)
 
 # Recommendation
 
