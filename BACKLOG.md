@@ -351,18 +351,16 @@ Asked for by the user on 2026-12-11, under priority 11, and written in batch 63:
 
 The workshop's blocks show prose, a field whose shape's `value` is `prose` (an encounter's `notes`, `read_aloud` and `treasure`, an ending's `read_aloud` and `notes`, and a scenario's `description`), in a box which grows to what it holds, and in a window of its own for long text. Left:
 
-* **Text worked out**, with `${...}` in it: shown and written as the language writes it, where it could say what it works out to for an example, as the editor's form does for a template
-* **The editor's forms and the Structure view**, whose fields for text are one line too, could open the same window
+* **Text worked out**, with `${...}` in it: shown and written as the language writes it, where it could say what it works out to for an example. Batch 66 found nothing in the Editor which works out one field for an example, so it would need the server to work a template out, a new request
+* **The design's own attributes**: the Editor's forms and the Structure view open long text in the blocks' window since batch 66, but for a design's own attribute's description in the Editor, which no shape says is prose
 
 **Risk**: low. The page alone.
 
 ## Lists in the blocks: what is left
 
-The workshop's blocks draw a list of names or entities written simply, e.g. a scenario's `players = [brannoc, wren, ilse, tamsin, novice]`, as a row of sockets, each with its × to take it out and a + to add another, picked from the file's entities for a list of them, and moved by Alt with ← and →; the brackets and commas are the page's to write. A list worked out, e.g. `[for c in ...]`, and one with fixed options, such as a trigger's `on`, are a socket of their own, as written. Left:
-* **Dragged**: an item is moved by the keyboard alone, not by the pointer
-* **Said in its sentence by names**: "played by Brannoc, Wren, Ilse, Tamsin and Novice", with the sockets on focus; and a list's entities picked from every file of the design, not this file's alone
+The workshop's blocks draw a list of names or entities written simply, e.g. a scenario's `players = [brannoc, wren, ilse, tamsin, novice]`, as a row of sockets, each with its × to take it out and a + to add another, picked from the entities of every file of the design for a list of them, and moved by Alt with ← and → or dragged by its grip, a list laid out one item to a line keeping its layout (batch 66); the brackets and commas are the page's to write. A list worked out, e.g. `[for c in ...]`, and one with fixed options, such as a trigger's `on`, are a socket of their own, as written. Left:
+* **Said in its sentence by names**: "played by Brannoc, Wren, Ilse, Tamsin and Novice", with the sockets on focus
 * **Other lists**: a `list` of anything, and points (see A creature of several, and points, as blocks), are text as written; a map's `cells` are said by how many and picked on the map (see Cells in the blocks in MVP44.md)
-* **A list over several lines** is written again on one, where the formatter would keep its layout
 
 **Risk**: low. The page alone.
 
