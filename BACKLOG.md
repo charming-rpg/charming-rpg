@@ -880,14 +880,14 @@ The first run's orphans removed in the same change, each looked at, since a rule
 
 ## A scenario's tables checked against its game system's
 
-Asked for by the user, 2026-12-22. A scenario or layer which names a game system's table, adding rows to it with `adds_to` or changing them with a patch, must use that table's columns, and the game system may have changed them since it was written: a fifth edition game removed columns from `monster_attacks` in December 2026, and its own scenario's `marsh_kin_attacks.csv` had to follow (see Publishing content in a repository in docs/dsl/files.md). `charming-rpg check` refuses a column the table does not have, with the closest name; but a column left out is reported at line 1 of the game system's own file, not the scenario's, and columns in another order are read by position ([#14](https://github.com/charming-rpg/charming-rpg/issues/14)). Wanted, as the check reads a scenario or layer against the game system it runs on:
+Asked for by the user, 2026-12-22. A scenario or layer which names a game system's table, adding rows to it with `adds_to` or changing them with a patch, must use that table's columns, and the game system may have changed them since it was written: a fifth edition game removed columns from `monster_attacks` in December 2026, and its own scenario's `marsh_kin_attacks.csv` had to follow (see Publishing content in a repository in docs/dsl/files.md). `charming-rpg check` refuses a column the table does not have, with the closest name. Since [#14](https://github.com/charming-rpg/charming-rpg/issues/14) ([#27](https://github.com/charming-rpg/charming-rpg/pull/27)), added rows are read by column name, in any order, and every column left out is named at the scenario's own header. Wanted, as the check reads a scenario or layer against the game system it runs on:
 
 * **Every heading compared at once**, at the scenario's file and its header row: the columns it lacks, those the table does not have, and for each a likely match, e.g. "`RIDER_DEPP`: did you mean `RIDER_DEEP`?", or a column the game system has dropped, "`table monster_attacks` has no column `RIDER_DEEP` any more: leave it out here"
 * **Warnings where the rows can still be read**: a column missing which has a default may be read as the default, with a warning saying which, so a game system adding a column does not break every scenario at once; a misspelt or dropped column stays an error, as its values would be lost
 * **A patch's columns** checked the same way, so a layer's patch of a row names columns the table has
 * **In the workshop**: the same words in the design's check, with Show me opening the file at its header
 
-**Risk**: low for the check; medium for a missing column read as its default, a change to what loads, to agree with the fix of [#14](https://github.com/charming-rpg/charming-rpg/issues/14).
+**Risk**: low for the check; medium for a missing column read as its default, a change to what loads.
 
 ## A fifth edition game's things by one pattern
 
