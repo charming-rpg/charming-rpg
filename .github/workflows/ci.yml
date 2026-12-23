@@ -106,15 +106,20 @@ jobs:
 
       # The build is kept on the container's own disk, outside the checkout,
       # which each run cleans: so a run builds only what changed. GitHub's
-      # cache is not used: on PR #20 it took 7 minutes to download 13.5 GB,
-      # saved where the checkout's path differed, so most was built again.
-      # Cargo's downloads stay in the runner's home as well
+      # cache is not used: on the job's first run here it took 7 minutes to
+      # download 13.5 GB, saved where the checkout's path differed, so most
+      # was built again. Cargo's downloads stay in the runner's home as well
       - name: Keep the build on the container's disk
         run: echo "CARGO_TARGET_DIR=$HOME/target/charming" >> "$GITHUB_ENV"
 
-      # The users' store is tested in a throwaway PostgreSQL, in Docker
+      # The users' store is tested in a throwaway PostgreSQL, in Docker.
+      # Every group runs, as CI is the record: the checkout's .git, and the
+      # stamps of groups passed beside it, outlast a run on this machine, so
+      # without CHARMING_TEST_FORCE a run again would skip what passed
       - name: scripts/test.sh all
         run: scripts/test.sh all
+        env:
+          CHARMING_TEST_FORCE: 1
 
       - name: cargo +${{ env.IMAGE_RUST }} check (the image's Rust)
         run: CARGO_TARGET_DIR="$CARGO_TARGET_DIR/rust-${IMAGE_RUST}" cargo "+$IMAGE_RUST" check -q --workspace --all-targets --locked
