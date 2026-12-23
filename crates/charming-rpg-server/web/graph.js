@@ -1103,6 +1103,7 @@ export const GraphView = (() => {
     ask = async (changes = {}, hidden = this.state.hidden, choosing = null) => {
       const form = { ...this.state.form, ...changes };
       const asking = ++this.asking;
+      const before = this.state.chosen;
       this.setState({ form, hidden });
       this.tell("Working it out…");
       try {
@@ -1111,7 +1112,11 @@ export const GraphView = (() => {
           return;
         }
         const drawn = this.drawn(answer);
-        const node = choosing && answer.nodes.find((n) => n.id === choosing);
+        // A block the GM chose while it was worked out stays chosen, if it
+        // is in the answer: the answer coming does not take it away
+        const meanwhile = this.state.chosen !== before && this.state.chosen?.node ? this.state.chosen.id : null;
+        const keep = choosing ?? meanwhile;
+        const node = keep && answer.nodes.find((n) => n.id === keep);
         this.setState({ ...drawn, ...(node ? { chosen: { id: node.id, node } } : {}), tab: "graph" });
         this.tell(
           `${countsOf(answer)}.` +

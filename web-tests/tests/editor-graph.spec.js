@@ -256,4 +256,48 @@ test.describe("the graph and the Editor", () => {
     await expect(form.locator(".graph-local")).toHaveCount(0);
     expect((await api(gm, "DELETE", `/designs/${id}`)).status).toBe(200);
   });
+
+  test("a block chosen while the graph beside a form is worked out again stays chosen", async ({ browser }) => {
+    // The page's own model, so its requests are seen and held (see `signedIn`)
+    const own = await signedIn(browser, "gm", { model: "window" });
+    try {
+      const { page, form, id } = await withThings(own);
+      await page.getByRole("button", { name: "Editor" }).click();
+      await page.getByRole("navigation", { name: "Kinds" }).locator(".ed-yours-entry").getByRole("button", { name: "Mud charm" }).click();
+      await asForm(form);
+      await form.getByRole("button", { name: "Show what is around Mud charm in the graph" }).click();
+      const local = form.locator(".graph-local");
+      const mired = local.locator('.graph-node[data-id="status:mired"]');
+      await expect(mired).toBeVisible();
+      // Two steps out is held, as on a slow server, while the GM chooses a
+      // block of the picture still shown
+      const twoSteps = (url) => new URL(url).pathname.endsWith(`/designs/${id}/graph`) && new URL(url).searchParams.get("steps") === "2";
+      let release;
+      const held = new Promise((resolve) => {
+        release = resolve;
+      });
+      await page.route(twoSteps, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await local.getByRole("button", { name: "Two steps each way" }).click();
+      await mired.focus();
+      await page.keyboard.press("Enter");
+      const side = local.locator(".graph-side");
+      await expect(side.getByRole("button", { name: "Open in the Editor" })).toBeVisible();
+      const read = page.waitForResponse((response) => twoSteps(response.url()));
+      release();
+      await read;
+      await expect(local.getByRole("status")).not.toHaveText("Working it out…");
+      // The answer drawn, Mired still chosen, and its pane still there
+      await expect(local.locator('.graph-node[data-id="status:mired"]')).toHaveClass(/\bchosen\b/);
+      await side.getByRole("button", { name: "Open in the Editor" }).click();
+      await expect(form.getByRole("heading", { name: "Mired" })).toBeVisible();
+      await page.unroute(twoSteps);
+      expect((await api(own, "DELETE", `/designs/${id}`)).status).toBe(200);
+      expect(own.problems).toEqual([]);
+    } finally {
+      await own.context.close();
+    }
+  });
 });
