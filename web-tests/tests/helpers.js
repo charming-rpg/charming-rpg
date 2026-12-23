@@ -129,6 +129,15 @@ async function readWelcome(page) {
   }
 }
 
+/** Sends a request the page made, caught by `page.route`, on to the server,
+ * as `route.fetch` does, but sent again if the connection it goes on is found
+ * closed ("socket hang up"), as the browser itself does. Playwright sends it
+ * from Node, on a connection kept from an earlier request, and twice on the
+ * runner one was closed already; what closed it is not known yet (issue
+ * #25): so this hides it, and is no fix. */
+// eslint-disable-next-line no-restricted-syntax -- the one call, which sends again
+const passOn = (route, options = {}) => route.fetch({ maxRetries: 2, ...options });
+
 /** Asks the API, as whoever is signed in on this page: by the browser's
  * cookie, as the page's own requests are (see Sessions in cookies in
  * docs/server/signing-in.md). */
@@ -319,4 +328,4 @@ async function inBuilder(page) {
   await page.getByRole("region", { name: "Encounter", exact: true }).getByRole("group", { name: "Show the encounter as" }).getByRole("button", { name: "Builder" }).click();
 }
 
-module.exports = { answered, answerWith, api, asForm, asked, choose, contrast, enter, firstScreen, gmTab, headerButton, inBuilder, inTree, opened, play, readWelcome, settled, showText, signedIn, table, worldId, worldList };
+module.exports = { answered, answerWith, api, asForm, asked, choose, contrast, enter, firstScreen, gmTab, headerButton, inBuilder, inTree, opened, passOn, play, readWelcome, settled, showText, signedIn, table, worldId, worldList };

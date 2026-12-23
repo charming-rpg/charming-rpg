@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, play, signedIn, table } = require("./helpers");
+const { api, passOn, play, signedIn, table } = require("./helpers");
 
 // A player's actions grouped by what they cost in a turn, one entry for each
 // action with its options chosen after, and what cannot be done now folded
@@ -118,7 +118,7 @@ test.describe("a player's list of actions", () => {
     // The answer to the action comes with six more above it
     const read = (url) => url.pathname.endsWith("/views/play");
     const grown = async (route) => {
-      const response = await route.fetch();
+      const response = await passOn(route);
       const body = await response.json();
       const panel = body.panels.find((c) => c.kind === "actions");
       const own = panel.actions.find((a) => a.label === "Brag");

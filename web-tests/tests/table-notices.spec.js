@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, enter, gmTab, play, settled, signedIn, table } = require("./helpers");
+const { api, enter, gmTab, passOn, play, settled, signedIn, table } = require("./helpers");
 
 // What a player is told of what happened meanwhile, and where a phone shows
 // its prompt and result (see Playing in docs/page/playing.md).
@@ -298,7 +298,7 @@ test.describe("what happened meanwhile, and prompts on a phone", () => {
       // The Log, as the player's panel shows it after the action, ends with
       // the turn passing on
       await watcher.page.route(/\/views\/play/, async (route) => {
-        const response = await route.fetch();
+        const response = await passOn(route);
         const json = await response.json();
         const log = json.panels?.find((c) => c.kind === "log");
         if (log) {
@@ -453,7 +453,7 @@ test.describe("what happened meanwhile, and prompts on a phone", () => {
         if (read || route.request().method() !== "GET") {
           return route.continue();
         }
-        read = await route.fetch();
+        read = await passOn(route);
         await released;
         await route.fulfill({ response: read });
       });
@@ -465,7 +465,7 @@ test.describe("what happened meanwhile, and prompts on a phone", () => {
         if (route.request().method() !== "POST") {
           return route.continue();
         }
-        const answer = await route.fetch();
+        const answer = await passOn(route);
         const ended = page.waitForResponse((r) =>
           r.request().method() === "GET" && new URL(r.url()).pathname.endsWith(`/worlds/${id}/actions`));
         release();

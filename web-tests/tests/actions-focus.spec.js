@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, play, signedIn, table } = require("./helpers");
+const { api, passOn, play, signedIn, table } = require("./helpers");
 
 /** What has focus, said as a person would: the actions' list, a button by
  * its name, or nothing. */
@@ -154,7 +154,7 @@ test.describe("focus when what happens meanwhile takes the action which has it f
     let dropped = false;
     const read = (url) => url.pathname.endsWith("/views/play") || url.pathname.endsWith("/actions");
     const without = async (route) => {
-      const response = await route.fetch();
+      const response = await passOn(route);
       const body = await response.json();
       if (dropped) {
         const panel = body.panels?.find((c) => c.kind === "actions");

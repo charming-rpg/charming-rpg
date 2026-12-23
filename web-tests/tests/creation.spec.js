@@ -1,6 +1,6 @@
 // Making a character, from the first screen to playing it (see Creation in docs/engine/characters.md).
 const { test, expect } = require("@playwright/test");
-const { api, enter, firstScreen, signedIn, table } = require("./helpers");
+const { api, enter, firstScreen, passOn, signedIn, table } = require("./helpers");
 
 async function makeOne(page, game) {
   await page.getByRole("button", { name: "Make a character" }).click();
@@ -260,7 +260,7 @@ test.describe("making a character", () => {
     const { page } = ann;
     const long = Array.from({ length: 40 }, (_, i) => `Word${i}`).join(" ");
     await page.route("**/steps/trick/options**", async (route) => {
-      const answer = await route.fetch();
+      const answer = await passOn(route);
       const body = await answer.json();
       const feint = body.options.find((o) => o.id === "feint");
       for (let i = 1; i <= 8; i++) {
@@ -288,7 +288,7 @@ test.describe("making a character", () => {
     // Duel has few tricks, each shown whole; with more, as a fifth edition game has
     // spells, each shows its first paragraph and has More for the rest
     await page.route("**/steps/trick/options**", async (route) => {
-      const answer = await route.fetch();
+      const answer = await passOn(route);
       const body = await answer.json();
       const feint = body.options.find((o) => o.id === "feint");
       for (let i = 1; i <= 6; i++) {
@@ -1045,7 +1045,7 @@ test.describe("making a character", () => {
     // tag is not the one loaded, so they are loaded, and previews still work
     const rules = "**/systems/*/creation*";
     await page.route(rules, async (route) => {
-      const real = await route.fetch();
+      const real = await passOn(route);
       await route.fulfill({ response: real, headers: { ...real.headers(), etag: '"another"' } });
     });
     await leaveAndCarryOn();

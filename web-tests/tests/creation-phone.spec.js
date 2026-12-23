@@ -2,7 +2,7 @@
 // choice does is not for a pointer alone, a long text does not cover the next
 // card, and the count of steps does not say a total which grows.
 const { test, expect } = require("@playwright/test");
-const { api, signedIn } = require("./helpers");
+const { api, passOn, signedIn } = require("./helpers");
 
 async function makeOne(page, game) {
   await page.getByRole("button", { name: "Make a character" }).click();
@@ -15,7 +15,7 @@ const next = (page) => page.getByRole("button", { name: "Next", exact: true });
  * list, not a few cards which show all they have. */
 async function manyTricks(page) {
   await page.route("**/steps/trick/options**", async (route) => {
-    const answer = await route.fetch();
+    const answer = await passOn(route);
     const body = await answer.json();
     const feint = body.options.find((o) => o.id === "feint");
     for (let i = 1; i <= 8; i++) {

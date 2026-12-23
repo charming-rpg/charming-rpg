@@ -1,7 +1,7 @@
 // Maps on the page: what the GM and the players see of one, and find on it, on each
 // kind of map (see Drawing the map in docs/page/maps.md).
 const { expect, test } = require("@playwright/test");
-const { api, choose, enter, gmTab, settled, signedIn, table, worldList } = require("./helpers");
+const { api, choose, enter, gmTab, passOn, settled, signedIn, table, worldList } = require("./helpers");
 const { mapTable } = require("./map-table");
 
 test.describe("maps", () => {
@@ -681,7 +681,7 @@ test.describe("maps", () => {
         return route.continue();
       }
       held = true;
-      const response = await route.fetch();
+      const response = await passOn(route);
       await late;
       await route.fulfill({ response });
     });

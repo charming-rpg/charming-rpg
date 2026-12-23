@@ -100,6 +100,18 @@ export default [
       sourceType: "commonjs",
       globals: { ...globals.node, ...globals.browser, charming: "readonly", Model: "readonly" },
     },
+    rules: {
+      // A request caught by page.route goes on by passOn in helpers.js, which
+      // sends it again if its kept connection is found closed: route.fetch
+      // alone fails then, "socket hang up"
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='fetch']",
+          message: 'A route caught by page.route goes on by passOn(route) from helpers.js, which sends it again on "socket hang up".',
+        },
+      ],
+    },
   },
   // The play-testers' helpers, in Node, and what they run in the page
   {

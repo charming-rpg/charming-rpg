@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, enter, firstScreen, play, signedIn, table, worldId } = require("./helpers");
+const { api, enter, firstScreen, passOn, play, signedIn, table, worldId } = require("./helpers");
 
 // Sheets (see Sheets in docs/dsl/sheets.md): Vigil's fighter, from `content/`, in groups, each
 // value pointing to how it was worked out.
@@ -231,7 +231,7 @@ test.describe("a sheet", () => {
     // sheet's own path
     const sheetRead = (url) => url.pathname.endsWith("/views/character_sheet") || url.pathname.includes("/sheet/");
     await page.route(sheetRead, async (route) => {
-      const response = await route.fetch();
+      const response = await passOn(route);
       const body = await response.json();
       twice(body);
       await route.fulfill({ response, json: body });
@@ -307,7 +307,7 @@ test.describe("a sheet", () => {
     // have one: the first value which explains itself.
     await page.getByRole("button", { name: "Close" }).click();
     await page.route("**/api/v1/**", async (route) => {
-      const response = await route.fetch();
+      const response = await passOn(route);
       const body = (response.headers()["content-type"] ?? "").includes("json") ? await response.json() : null;
       const model = body?.sheet ?? (body?.pages ? body : null);
       if (route.request().method() !== "GET" || !model) {
@@ -471,7 +471,7 @@ test.describe("a sheet", () => {
     const draft = (await api(player, "POST", "/drafts", { system: "kinetic_campus" })).body;
     const route = `**/api/v1/drafts/${draft.id}**`;
     await page.route(route, async (r) => {
-      const response = await r.fetch();
+      const response = await passOn(r);
       const body = await response.json().catch(() => null);
       if (body && Array.isArray(body.budgets)) {
         body.budgets = [{ id: "coin", label: "Coin", short: "For gear.", left: "5", total: "10", unspent: "lost" }];
@@ -579,7 +579,7 @@ test.describe("a sheet", () => {
     // The draft as read, and as answered when a step is reached
     const asked = new RegExp(`/drafts/${draft.id}(/steps/[^/]+/reach)?$`);
     await page.route(asked, async (route) => {
-      const answer = await route.fetch();
+      const answer = await passOn(route);
       const body = await answer.json();
       body.steps.find((s) => s.id === "skill").taken_off = ["Chain mail"];
       body.steps.find((s) => s.id === "group").taken_off = ["Shield", "Spear"];
@@ -626,7 +626,7 @@ test.describe("a sheet", () => {
     const { page } = player;
     await page.route("**/creation.wasm*", (route) => route.abort());
     await page.route("**/sheet/preview", async (r) => {
-      const response = await r.fetch();
+      const response = await passOn(r);
       const body = await response.json();
       const parts = body.columns.flatMap((c) => c.groups).flatMap((g) => g.parts);
       const skills = parts.find((p) => p.kind === "chips" && p.label === "Skills");
@@ -663,7 +663,7 @@ test.describe("a sheet", () => {
     // The draft's sheet and its preview, not the page's own sheet.js
     const draftSheet = (url) => /\/drafts\/[^/]+\/sheet(\/[^/]+)?$/.test(url.pathname);
     await page.route(draftSheet, async (r) => {
-      const response = await r.fetch();
+      const response = await passOn(r);
       const body = await response.json();
       if (!body.columns) {
         await r.fulfill({ response });

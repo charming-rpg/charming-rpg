@@ -3,7 +3,7 @@
 // told who moved theirs (see Select many and Actions on the map in
 // docs/page/maps.md).
 const { expect, test } = require("@playwright/test");
-const { api, enter, gmTab, play, signedIn, table } = require("./helpers");
+const { api, enter, gmTab, passOn, play, signedIn, table } = require("./helpers");
 
 test.describe("what a drag moves", () => {
   let gm, player;
@@ -200,7 +200,7 @@ test.describe("what a drag moves", () => {
         return route.continue();
       }
       held = true;
-      const reply = await route.fetch();
+      const reply = await passOn(route);
       await new Promise((done) => setTimeout(done, 1200));
       return route.fulfill({ response: reply });
     });

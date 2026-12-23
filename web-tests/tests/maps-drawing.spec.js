@@ -1,7 +1,7 @@
 // The GM's tools which draw a map: areas, sites, grounds, walls, fog and pictures
 // (see docs/page/maps.md).
 const { expect, test } = require("@playwright/test");
-const { api, enter, play, signedIn, table } = require("./helpers");
+const { api, enter, passOn, play, signedIn, table } = require("./helpers");
 const { KINDS, mapTable } = require("./map-table");
 
 test.describe("drawing a map", () => {
@@ -920,7 +920,7 @@ test.describe("drawing a map", () => {
     let pass;
     const held = new Promise((resolve) => { pass = resolve; });
     await page.route("**/edits", async (route) => {
-      const answer = await route.fetch();
+      const answer = await passOn(route);
       await held;
       await route.fulfill({ response: answer });
     }, { times: 1 });

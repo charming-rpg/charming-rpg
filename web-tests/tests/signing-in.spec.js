@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, signedIn, worldId } = require("./helpers");
+const { api, passOn, signedIn, worldId } = require("./helpers");
 
 test("nobody is signed in to begin with", async ({ page }) => {
   await page.goto("/");
@@ -150,7 +150,7 @@ test("a GM with no world yet is told how to start one, join one or design one, w
   const person = await signedIn(browser, "gm", { model: "window", viewport: { width: 1440, height: 900 } });
   const { page } = person;
   await page.route("**/api/v1/me", async (route) => {
-    const answer = await route.fetch();
+    const answer = await passOn(route);
     route.fulfill({ response: answer, json: { ...(await answer.json()), worlds: [] } });
   });
   await page.reload();
@@ -212,7 +212,7 @@ test("a player with no world yet is shown how to join one, its form open", async
   const person = await signedIn(browser, "player", { model: "window", viewport: { width: 1280, height: 800 } });
   const { page } = person;
   await page.route("**/api/v1/me", async (route) => {
-    const answer = await route.fetch();
+    const answer = await passOn(route);
     route.fulfill({ response: answer, json: { ...(await answer.json()), worlds: [] } });
   });
   await page.reload();
@@ -564,7 +564,7 @@ test("Join a world is headed once for a player with no world, as the button's wo
   const person = await signedIn(browser, "player", { model: "window", viewport: { width: 1280, height: 800 } });
   const { page } = person;
   await page.route("**/api/v1/me", async (route) => {
-    const answer = await route.fetch();
+    const answer = await passOn(route);
     route.fulfill({ response: answer, json: { ...(await answer.json()), worlds: [] } });
   });
   await page.reload();

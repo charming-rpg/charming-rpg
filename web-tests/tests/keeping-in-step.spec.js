@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, enter, gmTab, play, signedIn, table } = require("./helpers");
+const { api, enter, gmTab, passOn, play, signedIn, table } = require("./helpers");
 
 // A page keeps in step with its world as others change it: what comes while
 // it acts is not lost, every kind of change is read again, and what the
@@ -40,7 +40,7 @@ test.describe("a page in step with its world", () => {
       if (read || route.request().method() !== "GET") {
         return route.continue();
       }
-      read = await route.fetch();
+      read = await passOn(route);
       await released;
       await route.fulfill({ response: read });
     });

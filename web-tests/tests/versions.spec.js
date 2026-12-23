@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { signedIn } = require("./helpers");
+const { passOn, signedIn } = require("./helpers");
 
 // The page and the server in step (see Versions in docs/page/module.md): a page open
 // across an upgrade is told to reload; one asked for by an old stamp is
@@ -29,7 +29,7 @@ test.describe("a page in step with its server's version", () => {
     await expect(page.locator("#stale")).toHaveCount(0);
     // The server answers as a new build
     await page.route(/\/api\/v1\/worlds$/, async (route) => {
-      const real = await route.fetch();
+      const real = await passOn(route);
       await route.fulfill({ response: real, headers: { ...real.headers(), "charming-build": "0123456789abcdef" } });
     });
     await page.evaluate(() => charming.api("/worlds"));

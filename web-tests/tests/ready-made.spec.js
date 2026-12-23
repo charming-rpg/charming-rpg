@@ -2,7 +2,7 @@
 // the server as cards, each copied into the library as it is, to change as any
 // character (see Ready-made characters in PAGE.md).
 const { expect, test } = require("@playwright/test");
-const { api, firstScreen, signedIn } = require("./helpers");
+const { api, firstScreen, passOn, signedIn } = require("./helpers");
 
 test.describe("a ready-made character", () => {
   let player;
@@ -57,7 +57,7 @@ test.describe("a ready-made character", () => {
       if (route.request().method() !== "GET") {
         return route.continue();
       }
-      const answer = await route.fetch();
+      const answer = await passOn(route);
       const body = await answer.json();
       const party = body.scenarios.find((s) => s.scenario === "tryout_party");
       party.characters[0].summary = "A very long summary which runs on and on, as a high elf's of many classes and a long background may, over three lines";

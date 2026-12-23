@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { answerWith, api, asked, enter, gmTab, play, signedIn, table } = require("./helpers");
+const { answerWith, api, asked, enter, gmTab, passOn, play, signedIn, table } = require("./helpers");
 
 // More than a hundred rounds at once is asked about, and more than ten
 // thousand is not passed (see Time passing in docs/engine/time.md).
@@ -211,7 +211,7 @@ test.describe("a long stretch of time passing in parts", () => {
       // Read whole, not as unchanged since the page last read it
       const headers = { ...route.request().headers() };
       delete headers["if-none-match"];
-      const read = await route.fetch({ headers });
+      const read = await passOn(route, { headers });
       const kept = { ...read.headers() };
       delete kept["content-length"];
       delete kept["etag"];

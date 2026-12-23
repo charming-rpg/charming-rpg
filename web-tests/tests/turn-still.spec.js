@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { answerWith, api, asked, play, signedIn, table } = require("./helpers");
+const { answerWith, api, asked, passOn, play, signedIn, table } = require("./helpers");
 
 // A player's turn holds still and is seen at a glance (see Turns for players,
 // A phone, and the map's View and Sites in PAGE.md): as the turn comes, no
@@ -248,7 +248,7 @@ test.describe("a player's turn on a phone holds still", () => {
     // action spends its budget would: the Feints' heading goes, and Brag
     const read = (url) => url.pathname.endsWith("/views/play") || url.pathname.endsWith("/actions");
     const spent = async (route) => {
-      const response = await route.fetch();
+      const response = await passOn(route);
       const body = await response.json();
       const list = body.panels?.find((c) => c.kind === "actions")?.actions ?? body.actions ?? [];
       for (const a of list) {

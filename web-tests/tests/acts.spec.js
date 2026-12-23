@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, enter, gmTab, play, signedIn, table } = require("./helpers");
+const { api, enter, gmTab, passOn, play, signedIn, table } = require("./helpers");
 
 // Who cannot act (see Who cannot act in docs/dsl/entity-types.md): a dazed fighter's actions are
 // all unavailable for that one reason, which the list says once, with the
@@ -84,7 +84,7 @@ test.describe("who cannot act", () => {
     };
     const read = (url) => url.pathname.endsWith("/views/play");
     await page.route(read, async (route) => {
-      const response = await route.fetch();
+      const response = await passOn(route);
       const body = await response.json();
       used(body);
       await route.fulfill({ response, json: body });

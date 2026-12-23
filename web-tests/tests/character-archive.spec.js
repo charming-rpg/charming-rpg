@@ -1,7 +1,7 @@
 // A library character out as an archive, and back in through Import, checked
 // again by the game's rules (see Archives in docs/server/api-server.md).
 const { expect, test } = require("@playwright/test");
-const { api, firstScreen, signedIn } = require("./helpers");
+const { api, firstScreen, passOn, signedIn } = require("./helpers");
 
 test.describe("a character as an archive", () => {
   let gm, player;
@@ -83,7 +83,7 @@ test.describe("a character as an archive", () => {
       await page.route(
         (url) => url.pathname.endsWith("/archives/look"),
         async (route) => {
-          const response = await route.fetch();
+          const response = await passOn(route);
           const body = await response.json();
           body.words.splice(1, 0, "Needs the tile set plains and the theme parchment", "Carries the scenarios probe");
           await route.fulfill({ response, json: body });

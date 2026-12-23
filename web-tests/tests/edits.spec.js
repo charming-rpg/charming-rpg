@@ -1,7 +1,7 @@
 // Editing a finished character (see Editing a character in play in docs/engine/characters.md): in the library, in a world
 // with the GM's approval, and an offer sent back.
 const { test, expect } = require("@playwright/test");
-const { api, enter, firstScreen, signedIn, worldId } = require("./helpers");
+const { api, enter, firstScreen, passOn, signedIn, worldId } = require("./helpers");
 
 /** Makes a Dicey character through the API, as the page's own making is
  * tested in creation.spec.js: every attribute at 3 but Brawn and Finesse
@@ -243,7 +243,7 @@ test.describe("editing a character", () => {
     await expect(offer).toHaveCount(1);
     // Another GM answers it first, so the page's own answer is refused
     await gm.page.route("**/offers/*/accept", async (route) => {
-      await route.fetch();
+      await passOn(route);
       await route.fulfill({ status: 404, json: { error: "there is no offer from that character; another GM answered it" } });
     });
     await offer.getByRole("button", { name: "Accept" }).click();

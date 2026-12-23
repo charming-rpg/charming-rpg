@@ -4,7 +4,7 @@
 // model here, so the test sees and changes what the page asks (see The local
 // model in docs/page/module.md).
 const { expect, test } = require("@playwright/test");
-const { api, enter, firstScreen, signedIn, table, worldId } = require("./helpers");
+const { api, enter, firstScreen, passOn, signedIn, table, worldId } = require("./helpers");
 
 test.describe("limits for those signed in", () => {
   let gm, player;
@@ -44,7 +44,7 @@ test.describe("limits for those signed in", () => {
         const url = new URL(route.request().url());
         asked.push(url.search);
         url.search = "";
-        const whole = await (await route.fetch({ url: url.toString() })).json();
+        const whole = await (await passOn(route, { url: url.toString() })).json();
         const all = whole.systems.flatMap((s) => s.characters.map((c) => ({ ...c, system: s.system, shelf: s })));
         const half = Math.ceil(all.length / 2);
         const asking = new URL(route.request().url()).searchParams.has("after");
@@ -79,7 +79,7 @@ test.describe("limits for those signed in", () => {
         const url = new URL(route.request().url());
         asked.push(url.search);
         url.search = "";
-        const whole = await (await route.fetch({ url: url.toString() })).json();
+        const whole = await (await passOn(route, { url: url.toString() })).json();
         const half = Math.ceil(whole.entities.length / 2);
         const asking = new URL(route.request().url()).searchParams.has("after");
         await route.fulfill({
@@ -120,7 +120,7 @@ test.describe("limits for those signed in", () => {
     // The test server holds no one to it, so its answer is stood in for
     const stands = (url) => url.pathname.endsWith("/api/v1/auth");
     const standIn = async (route) => {
-      const said = await (await route.fetch()).json();
+      const said = await (await passOn(route)).json();
       await route.fulfill({ json: { ...said, locked_to: 3 } });
     };
     await player.page.route(stands, standIn);

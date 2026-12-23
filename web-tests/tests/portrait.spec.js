@@ -4,7 +4,7 @@
 // upload, or is left for later; Review and the library's card show it, and it
 // goes into a world's seat and back.
 const { expect, test } = require("@playwright/test");
-const { api, enter, firstScreen, signedIn, table, worldId } = require("./helpers");
+const { api, enter, firstScreen, passOn, signedIn, table, worldId } = require("./helpers");
 
 /** A PNG of 4 by 4, of one colour. */
 function png(red) {
@@ -246,7 +246,7 @@ test.describe("a portrait chosen as a character is made", () => {
     const { page } = who;
     // The test server holds no one to the lock, so the server's answers are stood in for
     await page.route((url) => url.pathname.endsWith("/api/v1/auth"), async (route) => {
-      const said = await (await route.fetch()).json();
+      const said = await (await passOn(route)).json();
       await route.fulfill({ json: { ...said, locked_to: 3 } });
     });
     await page.route((url) => url.pathname.endsWith("/api/v1/assets"), (route) => (route.request().method() === "GET" ? route.fulfill({ json: { assets: [] } }) : route.continue()));
@@ -273,7 +273,7 @@ test.describe("a portrait chosen as a character is made", () => {
     const { page } = who;
     // The test server holds no one to the lock, so the server's answers are stood in for
     await page.route((url) => url.pathname.endsWith("/api/v1/auth"), async (route) => {
-      const said = await (await route.fetch()).json();
+      const said = await (await passOn(route)).json();
       await route.fulfill({ json: { ...said, locked_to: 3 } });
     });
     await page.route((url) => url.pathname.endsWith("/api/v1/assets"), (route) => (route.request().method() === "GET" ? route.fulfill({ json: { assets: [] } }) : route.continue()));

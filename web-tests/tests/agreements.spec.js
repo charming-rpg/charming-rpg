@@ -3,7 +3,7 @@
 // makes a key in their browser to, and signs; the GM countersigns, and
 // retires it. A key is removed from Your keys, on the first screen.
 const { expect, test } = require("@playwright/test");
-const { api, enter, firstScreen, play, signedIn, table } = require("./helpers");
+const { api, enter, firstScreen, passOn, play, signedIn, table } = require("./helpers");
 
 test("a player signs the table's agreement with a key made in their browser, and the GM countersigns it", async ({ browser }) => {
   const gm = await signedIn(browser, "gm");
@@ -148,7 +148,7 @@ test("a signature sent again after a lost answer is refused as signed already, a
   let reaches = true;
   await player.page.route(signatures, async (route) => {
     if (reaches) {
-      await route.fetch();
+      await passOn(route);
     }
     await route.fulfill({ status: 409, json: { error: "you have signed this agreement already" } });
   });

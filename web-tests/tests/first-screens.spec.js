@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, firstScreen, opened, signedIn, table, worldId } = require("./helpers");
+const { api, firstScreen, opened, passOn, signedIn, table, worldId } = require("./helpers");
 
 // The first screens' small things: what is first in Tab order, what looks
 // heavy, and what a control says before it is used (see The first screen in
@@ -378,7 +378,7 @@ test.describe("the first screens", () => {
     const id = await table(own, "duel_night", [other]);
     for (const who of [own, other]) {
       await who.page.route("**/api/v1/me", async (route) => {
-        const response = await route.fetch();
+        const response = await passOn(route);
         const body = await response.json();
         for (const w of body.worlds) {
           w.opens = false;
