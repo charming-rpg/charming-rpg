@@ -1048,7 +1048,7 @@ function heldGroups(held) {
 
 /** Where each thing a search finds is, outer holder first: "Wren (Pack)",
  * "Wren, Pouch (Belt)" for one in a pouch worn on a belt, "in The Crypt" for one which lies
- * in a place, and "in The Crypt: Chest" for one in a chest which lies there.
+ * in a place, and "Chest in The Crypt" for one in a chest which lies there.
  * A thing in no place says "nowhere". */
 function whereIs(table, scene, row, byId) {
   const chain = [];
@@ -1093,7 +1093,7 @@ function foundLine(table, scene, called, choose) {
   const more = names.size - shown.length;
   return h(
     "div",
-    { className: "world-found", "aria-label": "Who has what was found" },
+    { className: "world-found", role: "region", "aria-label": "Who has what was found" },
     ...shown.map(([name, rows]) =>
       h(
         "p",
