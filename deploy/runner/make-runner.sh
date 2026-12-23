@@ -13,11 +13,16 @@
 #   deploy/runner/make-runner.sh
 #
 # RUNNER_CONTAINER (charming-runner), RUNNER_REPO (charming-rpg/charming-rpg),
-# RUNNER_CPUS (12) and RUNNER_MEMORY (32GiB) choose others.
+# RUNNER_LABELS (charming-page), RUNNER_WORKFLOWS (this repository's
+# .github/workflows, whose pinned actions are cached), RUNNER_CPUS (12) and
+# RUNNER_MEMORY (32GiB) choose others, e.g. for a game system published apart
+# in a repository of its own (README.md).
 set -eu
 
 NAME=${RUNNER_CONTAINER:-charming-runner}
 REPO=${RUNNER_REPO:-charming-rpg/charming-rpg}
+LABELS=${RUNNER_LABELS:-charming-page}
+WORKFLOWS=${RUNNER_WORKFLOWS:-$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows}
 CPUS=${RUNNER_CPUS:-12}
 MEMORY=${RUNNER_MEMORY:-32GiB}
 
@@ -35,8 +40,9 @@ if ! lxc exec "$NAME" -- curl -sfI --max-time 10 https://github.com >/dev/null; 
     exit 1
 fi
 
-# Docker, the tools scripts/test-web.sh calls, the fonts a developer's Ubuntu
-# has, and the user the runner runs as. The page's tests measure words on the
+# Docker, the tools scripts/test-web.sh calls, what building Rust needs (a job
+# installs rustup itself, as GitHub's own runners have it), the fonts a
+# developer's Ubuntu has, and the user the runner runs as. The page's tests measure words on the
 # screen: without these fonts, Chromium draws every family in the one font
 # Playwright's dependencies bring, a Chinese one, and some fail. The user may
 # use Docker and sudo inside the container, as a job on GitHub's own runners
@@ -45,6 +51,7 @@ lxc exec "$NAME" -- sh -eu -c '
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -q
     apt-get install -yq docker.io docker-compose-v2 docker-buildx git curl python3 tar ca-certificates \
+        build-essential pkg-config \
         fonts-noto-core fonts-noto-mono fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono \
         fonts-liberation fonts-urw-base35
     id runner >/dev/null 2>&1 || useradd --create-home --shell /bin/bash runner
@@ -78,7 +85,7 @@ lxc exec "$NAME" --cwd /home/runner/actions-runner -- ./bin/installdependencies.
 # can be slow enough (tens of kilobytes a second) that its downloads time out
 # and the job never starts. An action pinned since this last ran is
 # downloaded as before: run this again after a change to the pins
-actions=$(cd "$(dirname "$0")/../.." && grep -ho 'uses: [^ ]*@[0-9a-f]\{40\}' .github/workflows/*.yml | sed 's/uses: //' | sort -u)
+actions=$(grep -ho 'uses: [^ ]*@[0-9a-f]\{40\}' "$WORKFLOWS"/*.yml | sed 's/uses: //' | sort -u)
 for action in $actions; do
     repo=$(printf '%s' "${action%@*}" | cut -d/ -f1-2)
     sha=${action#*@}
@@ -109,8 +116,8 @@ if lxc exec "$NAME" -- test -f /home/runner/actions-runner/.runner; then
         runuser -u runner -- sh -eu -c 'cd ~/actions-runner && ./config.sh remove --token "$RUNNER_TOKEN" >/dev/null'
 fi
 # shellcheck disable=SC2016 # expanded inside the container
-lxc exec "$NAME" --env RUNNER_TOKEN="$token" --env RUNNER_URL="https://github.com/$REPO" --env RUNNER_NAME="$NAME" -- \
-    runuser -u runner -- sh -eu -c 'cd ~/actions-runner && ./config.sh --unattended --replace --url "$RUNNER_URL" --token "$RUNNER_TOKEN" --name "$RUNNER_NAME" --labels charming-page --work _work >/dev/null'
+lxc exec "$NAME" --env RUNNER_TOKEN="$token" --env RUNNER_URL="https://github.com/$REPO" --env RUNNER_NAME="$NAME" --env RUNNER_LABELS="$LABELS" -- \
+    runuser -u runner -- sh -eu -c 'cd ~/actions-runner && ./config.sh --unattended --replace --url "$RUNNER_URL" --token "$RUNNER_TOKEN" --name "$RUNNER_NAME" --labels "$RUNNER_LABELS" --work _work >/dev/null'
 # shellcheck disable=SC2016 # expanded inside the container
 lxc exec "$NAME" -- runuser -u runner -- sh -eu -c '
     cd ~/actions-runner

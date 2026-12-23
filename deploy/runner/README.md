@@ -46,6 +46,18 @@ The container keeps Docker's build cache and Playwright's Chromium between
 runs, so a run after the first builds only what changed. While the machine
 is off, the page job waits for it, for up to a day.
 
+## A runner for a game system published apart
+
+A game system in a repository of its own, such as [the fifth edition game](https://github.com/charming-rpg/charming-rpg-system-fifth), runs its checks and tests on a container of its own, made by the same script, so its jobs and Charming's page job never share a machine's cores or Docker:
+
+```
+RUNNER_CONTAINER=fifth-runner RUNNER_REPO=charming-rpg/charming-rpg-system-fifth \
+RUNNER_LABELS=fifth-ci RUNNER_WORKFLOWS=../charming-rpg-system-fifth/.github/workflows \
+RUNNER_CPUS=8 RUNNER_MEMORY=24GiB deploy/runner/make-runner.sh
+```
+
+Its repository must require approval for every outside contributor's workflow first, as Charming's does. `RUNNER_WORKFLOWS` names its workflows, whose pinned actions go in the runner's archive cache. Its workflow's `runs-on` names the label, `[self-hosted, fifth-ci]`, and installs rustup where the container has none.
+
 ## Taking it away
 
 ```
