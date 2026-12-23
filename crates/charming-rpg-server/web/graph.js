@@ -995,6 +995,9 @@ export const GraphView = (() => {
     // answer about another is not shown
     dragging = null;
     asking = 0;
+    // Whether the GM has changed or asked the question, so the first picture,
+    // worked out as the whole graph is read, does not put theirs back
+    touched = false;
 
     get where() {
       const { system, scenario, design } = this.props;
@@ -1052,6 +1055,15 @@ export const GraphView = (() => {
         }
         const blocks = [...own, ...all.nodes.filter((n) => !n.own)].map((n) => n.id);
         this.setState({ own, blocks });
+        // A question the GM chose while the game was read is theirs: the
+        // names of the blocks are for it, and no first picture replaces it
+        if (this.touched) {
+          // "Reading the game…" is done; one the GM asked says its own
+          if (this.asking === 0) {
+            this.tell("");
+          }
+          return;
+        }
         const { focus } = this.props;
         if (focus && all.nodes.some((n) => n.id === focus)) {
           // Opened at a block, e.g. by an Editor field's Why?: around it, chosen
@@ -1422,8 +1434,14 @@ export const GraphView = (() => {
             form,
             blocks,
             ownOffered: Boolean(this.where.design) && own.length > 0,
-            onField: (changes) => this.setState({ form: { ...form, ...changes } }),
-            onSubmit: () => this.ask(),
+            onField: (changes) => {
+              this.touched = true;
+              this.setState({ form: { ...form, ...changes } });
+            },
+            onSubmit: () => {
+              this.touched = true;
+              this.ask();
+            },
           }),
           h("p", { className: said.error ? "said error" : "said", role: "status" }, said.text),
           h(

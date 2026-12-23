@@ -74,9 +74,9 @@ test.describe("the graph and the Editor", () => {
   ].join("\n");
 
   /** A design on Duel with an own charm which gives an own status, and a rule. */
-  async function withThings() {
-    await firstScreen(gm);
-    const page = gm.page;
+  async function withThings(person = gm) {
+    await firstScreen(person);
+    const page = person.page;
     const name = `Wired ${Date.now().toString(36)}`;
     const workshop = page.locator(".workshop-panel");
     await workshop.getByRole("button", { name: "New design", exact: true }).click();
@@ -86,9 +86,9 @@ test.describe("the graph and the Editor", () => {
     await workshop.getByLabel("Show me everything").check();
     await workshop.getByRole("button", { name: "Make it" }).click();
     await expect(page.getByRole("heading", { name: `Workshop · ${name}` })).toBeVisible();
-    const made = (await api(gm, "GET", "/designs")).body.designs.find((d) => d.name === name);
-    const design = (await api(gm, "GET", `/designs/${made.id}`)).body;
-    const saved = await api(gm, "PUT", `/designs/${made.id}/files/things.charmrpg`, { text: THINGS, revision: design.revision });
+    const made = (await api(person, "GET", "/designs")).body.designs.find((d) => d.name === name);
+    const design = (await api(person, "GET", `/designs/${made.id}`)).body;
+    const saved = await api(person, "PUT", `/designs/${made.id}/files/things.charmrpg`, { text: THINGS, revision: design.revision });
     expect(saved.body.check.ok).toBe(true);
     await page.reload();
     await expect(page.getByRole("heading", { name: `Workshop · ${name}` })).toBeVisible();
@@ -143,6 +143,60 @@ test.describe("the graph and the Editor", () => {
     await expect(side.getByRole("button", { name: "Open in the Editor" })).toHaveCount(0);
     await expect(side.getByRole("button", { name: "Open in the blocks" })).toBeVisible();
     expect((await api(gm, "DELETE", `/designs/${id}`)).status).toBe(200);
+  });
+
+  test("a question chosen while the game is read is kept, and the first picture does not replace it", async ({ browser }) => {
+    // The page's own model, so its requests are seen and held (see `signedIn`)
+    const own = await signedIn(browser, "gm", { model: "window" });
+    try {
+      const { page, id } = await withThings(own);
+      // The whole graph's reading is held, as on a slow server, until the
+      // question is chosen: then let through
+      const whole = (url) => new URL(url).pathname.endsWith(`/designs/${id}/graph`) && !new URL(url).search;
+      const asked = [];
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (url.pathname.endsWith(`/designs/${id}/graph`) && url.search) {
+          asked.push(url.searchParams.toString());
+        }
+      });
+      let release;
+      const held = new Promise((resolve) => {
+        release = resolve;
+      });
+      await page.route(whole, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.locator(".ws-tabs").getByRole("button", { name: "Graph", exact: true }).click();
+      const graph = page.locator(".ws-graph");
+      await expect(graph.getByRole("status")).toHaveText("Reading the game…");
+      await graph.getByLabel("Question").selectOption("around");
+      await graph.getByLabel("Block", { exact: true }).fill("definition:mud_charm");
+      const read = page.waitForResponse((response) => whole(response.url()));
+      release();
+      await read;
+      // The block names are in, so the reading is done, and it asked nothing
+      // of its own: the GM's question stands, and the status is not left
+      // saying the game is still being read
+      await expect(graph.locator("#graph-blocks option")).not.toHaveCount(0);
+      // An empty status is hidden, so it is read as text, not as a status
+      await expect(graph.locator(".graph-pane > p.said")).toHaveText("");
+      await expect(graph.getByLabel("Question")).toHaveValue("around");
+      await expect(graph.getByLabel("Block", { exact: true })).toHaveValue("definition:mud_charm");
+      await graph.getByRole("button", { name: "Show", exact: true }).click();
+      await expect(graph.locator('.graph-node[data-id="definition:mud_charm"]')).toBeVisible();
+      // The page asked no first picture of its own, the design's own one step
+      // out, and the last question is the GM's (the reading's own read of the
+      // blocks in stacks, `steps=0`, is for their names)
+      expect(asked).not.toContain("own=true&steps=1");
+      expect(asked.at(-1)).toBe(new URLSearchParams({ focus: "definition:mud_charm", look: "both", steps: "1" }).toString());
+      await page.unroute(whole);
+      expect((await api(own, "DELETE", `/designs/${id}`)).status).toBe(200);
+      expect(own.problems).toEqual([]);
+    } finally {
+      await own.context.close();
+    }
   });
 
   test("a field's Why? opens the graph at its node, with what reads and changes it around it", async () => {
