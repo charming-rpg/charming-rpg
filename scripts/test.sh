@@ -201,7 +201,8 @@ with_postgres() {
 # not read (only DSL.md, ENGINE.md, PAGE.md, SERVER.md and their sub-pages
 # in docs/dsl/, docs/engine/, docs/page/ and docs/server/, docs/SCENARIO_DESIGN.md,
 # docs/COOKBOOK.md and docs/GLOSSARY.md, which the server includes, and what is under crates/,
-# content/ and web-tests/), and but for what the group's tests
+# content/ and web-tests/; .github/workflows/ci.yml's paths list the same,
+# so CI skips a change to the rest), and but for what the group's tests
 # cannot read (see unread_of: the crates it does not build, and but for the
 # CLI's, the stack's files and the page's tests), with the compiler's and
 # cargo's versions, the machine, the group, its test files, and whether the

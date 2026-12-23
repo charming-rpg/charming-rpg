@@ -5,12 +5,55 @@
 # longest. The tests and the page's tests run on a maintainer's machine, each
 # in an LXD container of its own (deploy/runner/README.md). Each job is one of
 # the three, so a failure says which.
+#
+# A change to Markdown alone which nothing reads, such as BACKLOG.md, an MVP
+# or a review, runs none of it. The paths below are those which can reach a
+# check or a test: every file but Markdown, and the Markdown the server
+# includes or a test reads, as `scripts/test.sh` counts them (see Tests by
+# group in docs/DEVELOPERS.md). A later pattern wins, so `!**.md` leaves
+# Markdown out and the lines after it put back what is read. The two lists
+# are the same. A document's own checks, its links, the indexes and
+# trademarks, run in prek on each commit.
 name: CI
 
 on:
   push:
     branches: [trunk]
+    paths:
+      - "**"
+      - "!**.md"
+      - "crates/**"
+      - "content/**"
+      - "web-tests/**"
+      - "DSL.md"
+      - "ENGINE.md"
+      - "PAGE.md"
+      - "SERVER.md"
+      - "docs/dsl/**"
+      - "docs/engine/**"
+      - "docs/page/**"
+      - "docs/server/**"
+      - "docs/SCENARIO_DESIGN.md"
+      - "docs/COOKBOOK.md"
+      - "docs/GLOSSARY.md"
   pull_request:
+    paths:
+      - "**"
+      - "!**.md"
+      - "crates/**"
+      - "content/**"
+      - "web-tests/**"
+      - "DSL.md"
+      - "ENGINE.md"
+      - "PAGE.md"
+      - "SERVER.md"
+      - "docs/dsl/**"
+      - "docs/engine/**"
+      - "docs/page/**"
+      - "docs/server/**"
+      - "docs/SCENARIO_DESIGN.md"
+      - "docs/COOKBOOK.md"
+      - "docs/GLOSSARY.md"
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
