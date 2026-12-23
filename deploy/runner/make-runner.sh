@@ -42,11 +42,11 @@ fi
 
 # Docker, the tools scripts/test-web.sh calls, what building Rust needs (a job
 # installs rustup itself, as GitHub's own runners have it), the fonts a
-# developer's Ubuntu has, and the user the runner runs as. The page's tests measure words on the
-# screen: without these fonts, Chromium draws every family in the one font
-# Playwright's dependencies bring, a Chinese one, and some fail. The user may
-# use Docker and sudo inside the container, as a job on GitHub's own runners
-# may: neither reaches past the container.
+# developer's Ubuntu has, and the user the runner runs as. The page's tests
+# measure words on the screen: without these fonts, Chromium draws every
+# family in the one font Playwright's dependencies bring, a Chinese one, and
+# some fail. The user may use Docker and sudo inside the container, as a job
+# on GitHub's own runners may: neither reaches past the container.
 lxc exec "$NAME" -- sh -eu -c '
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -q
