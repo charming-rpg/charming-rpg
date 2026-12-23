@@ -779,6 +779,8 @@ struct Loader {
     /// While rows a table adds to another are read, the other's name, so
     /// what is wrong with them says so.
     adding_to: Option<String>,
+    /// And the other's columns, which the added rows have, and no others.
+    adding_columns: Vec<String>,
     /// Entity types named by `definition(...)` columns, checked once types
     /// are known.
     column_entity_types: Vec<(String, Option<Span>)>,
@@ -855,6 +857,7 @@ impl Loader {
             bindings: Vec::new(),
             generated: BTreeMap::new(),
             adding_to: None,
+            adding_columns: Vec::new(),
             column_entity_types: Vec::new(),
             from_disk: false,
             party_to_come: false,

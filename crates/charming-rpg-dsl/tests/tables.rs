@@ -730,6 +730,113 @@ fn rows_added_are_held_to_the_tables_columns() {
     assert!(said.contains("heavy"), "{said}");
 }
 
+/// `with_added`, to a table of the given system and items file.
+fn with_added_to(system: &str, items: &str, added_csv: &str) -> Result<GameDefinition, String> {
+    load_sources(
+        &[
+            ("s/game.charmrpg", system),
+            ("s/items.csv", items),
+            ("sc/more.charmrpg", ADDED),
+            ("sc/more.csv", added_csv),
+        ],
+        true,
+    )
+    .map_err(|f| f.render())
+}
+
+fn typed_items() -> String {
+    typed("  column \"description\" {\n    type     = string\n    template = true\n  }\n")
+}
+
+/// The cell of a row of the table, by its key and the column's name.
+fn cell(game: &GameDefinition, table: &str, key: &str, column: &str) -> String {
+    let t = game.table(table).unwrap();
+    let k = t.column(&t.key).unwrap();
+    let c = t.column(column).unwrap();
+    let row = t
+        .rows
+        .iter()
+        .find(|r| format!("{:?}", r.cells[k].kind).contains(key))
+        .unwrap();
+    format!("{:?}", row.cells[c].kind)
+}
+
+#[test]
+fn rows_added_are_found_by_column_name_in_any_order() {
+    let system = typed_items();
+    // Types which differ: the wrong places would be errors
+    let game = with_added_to(
+        &system,
+        ITEMS,
+        "BETTER,BONK,TAGS,name,id,description\n,3,weapon,Bone club,bone_club,Old bone.\n",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(game.table("items").unwrap().rows.len(), 3);
+    assert!(cell(&game, "items", "bone_club", "name").contains("Bone club"));
+    assert!(cell(&game, "items", "bone_club", "BONK").contains('3'));
+    // Types which agree: two texts swapped would load, in the wrong places
+    let game = with_added_to(
+        &system,
+        ITEMS,
+        "id,description,name,TAGS,BONK,BETTER\nbone_club,Old bone.,Bone club,weapon,3,\n",
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(cell(&game, "items", "bone_club", "name").contains("Bone club"));
+    assert!(cell(&game, "items", "bone_club", "description").contains("Old bone."));
+    // The key found by name is held to the rows already there
+    let said = with_added_to(
+        &system,
+        ITEMS,
+        "name,id,description,TAGS,BONK,BETTER\nBig stone,stone,Heavy.,,5,\n",
+    )
+    .unwrap_err();
+    assert!(
+        said.contains("`stone` is already a row of table `items`"),
+        "{said}"
+    );
+}
+
+#[test]
+fn rows_added_with_a_column_left_out_say_so_at_their_header() {
+    for system in [typed_items(), SYSTEM.to_string()] {
+        let said = with_added_to(
+            &system,
+            ITEMS,
+            "id,name,description,TAGS\nbone,Bone,Old.,\n",
+        )
+        .unwrap_err();
+        assert!(
+            said.contains("sc/more.csv:1:1: error: rows added to table `items` have all its columns: `BONK`, `BETTER` are missing"),
+            "{said}"
+        );
+        assert!(!said.contains("s/game.charmrpg:1:1"), "{said}");
+    }
+    let said = with_added_to(
+        &typed_items(),
+        ITEMS,
+        "id,name,description,TAGS,BONK\nbone,Bone,Old.,,1\n",
+    )
+    .unwrap_err();
+    assert!(said.contains("sc/more.csv:1:1: error: rows added to table `items` have all its columns: `BETTER` is missing"), "{said}");
+}
+
+#[test]
+fn rows_added_with_a_column_the_table_lacks_say_so_at_their_header() {
+    // The type has the attribute, but the table does not read it
+    let items = "id,name,description,TAGS,BONK\ntree_branch,Tree branch,Long stick.,weapon,2\n";
+    let said = with_added_to(
+        &typed_items(),
+        items,
+        "id,name,description,TAGS,BONK,BETTER\nbone,Bone,Old.,,1,\n",
+    )
+    .unwrap_err();
+    assert!(
+        said.contains("sc/more.csv:1:")
+            && said.contains("column `BETTER` is not a column of table `items`"),
+        "{said}"
+    );
+}
+
 #[test]
 fn a_table_which_adds_rows_says_only_where_they_are() {
     let said = with_added(

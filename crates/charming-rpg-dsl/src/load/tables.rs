@@ -392,8 +392,14 @@ impl Loader {
         let before = self.diags.len();
         let what = format!("{what}, which adds rows to table `{target_name}`");
         self.adding_to = Some(target_name.clone());
-        let added = self.read_table(other_file, other, bodies, Some((file, b, &what)));
+        self.adding_columns = self.tables[t]
+            .columns
+            .iter()
+            .map(|c| c.name.clone())
+            .collect();
+        let mut added = self.read_table(other_file, other, bodies, Some((file, b, &what)));
         self.adding_to = None;
+        self.adding_columns.clear();
         if other_file != file {
             let mut k = before;
             while k < self.diags.len() {
@@ -403,6 +409,45 @@ impl Loader {
                     k += 1;
                 }
             }
+        }
+        // Each row's cells in the other's column order, whatever order the
+        // added rows' columns were read in
+        let spot = self.span(file, &b.labels[0]);
+        let places: Vec<Option<usize>> = self.tables[t]
+            .columns
+            .iter()
+            .map(|c| added.columns.iter().position(|a| a.name == c.name))
+            .collect();
+        for (c, place) in self.tables[t].columns.clone().iter().zip(&places) {
+            if place.is_some() {
+                continue;
+            }
+            // Only rows written in HCL leave a column out unreported
+            if added.rows.is_empty() || c.default.is_some() {
+                continue;
+            }
+            self.diags.push(
+                Diagnostic::new(
+                    spot,
+                    format!(
+                        "rows added to table `{target_name}` have all its columns: `{}` is missing",
+                        c.name
+                    ),
+                )
+                .with_help(format!("give the rows a `{}`", c.name)),
+            );
+            added.rows.clear();
+        }
+        for row in &mut added.rows {
+            let mut cells = Vec::new();
+            for (c, place) in self.tables[t].columns.iter().zip(&places) {
+                let cell = match place {
+                    Some(i) => row.cells.get(*i).cloned(),
+                    None => c.default.clone(),
+                };
+                cells.push(cell.unwrap_or_else(|| Expr::new(ExprKind::Null, None)));
+            }
+            row.cells = cells;
         }
         let key = self.tables[t].column(&self.tables[t].key);
         let key_of = |r: &RowDef| key.and_then(|k| r.cells.get(k)).map(key_text);
@@ -1061,8 +1106,26 @@ impl Loader {
         // Where each declared column is in the file.
         let mut places: Vec<Option<usize>> = vec![None; columns.len()];
         let mut whole = true;
+        let adding = self.adding_to.clone();
         for (i, cell) in header.iter().enumerate() {
             let name = cell.text.trim();
+            // Rows added to a table have its columns, and only those
+            if let Some(other) = &adding
+                && !self.adding_columns.iter().any(|c| c == name)
+            {
+                let mut d = Diagnostic::new(
+                    at(cell.at.clone()),
+                    format!("column `{name}` is not a column of table `{other}`"),
+                );
+                if let Some(c) = closest(name, self.adding_columns.iter().map(String::as_str)) {
+                    d = d.with_help(format!("did you mean `{c}`?"));
+                } else {
+                    d = d.with_help(format!("rows added to table `{other}` have its columns, and only those; add the column to `{other}`, or leave it out here"));
+                }
+                self.diags.push(d);
+                whole = false;
+                continue;
+            }
             if !columns.iter().any(|c| c.name == name)
                 && let Some(from) = from
             {
@@ -1102,8 +1165,31 @@ impl Loader {
                 }
             }
         }
+        if let Some(other) = &adding {
+            let missing: Vec<String> = self
+                .adding_columns
+                .iter()
+                .filter(|n| !header.iter().any(|h| h.text.trim() == n.as_str()))
+                .map(|n| format!("`{n}`"))
+                .collect();
+            if !missing.is_empty() {
+                let span = match (header.first(), header.last()) {
+                    (Some(a), Some(z)) => at(a.at.start..z.at.end),
+                    _ => None,
+                };
+                self.error(
+                    span,
+                    format!(
+                        "rows added to table `{other}` have all its columns: {} {} missing",
+                        missing.join(", "),
+                        if missing.len() == 1 { "is" } else { "are" }
+                    ),
+                );
+                whole = false;
+            }
+        }
         for (c, place) in columns.iter().zip(&places) {
-            if place.is_none() {
+            if place.is_none() && adding.is_none() {
                 self.error(
                     c.span,
                     format!(
