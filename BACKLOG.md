@@ -898,6 +898,23 @@ Asked for by the user in November 2026, after MVP 50: a spell, an item, a monste
 
 **Risk**: medium. It changes a fifth edition game's numbers' formulas, so every test of them must pass unchanged, as MVP 50's move of the magic items did; resistance needs a decision first.
 
+## Spells with more than one step, in the cookbook and as recipes
+
+Asked for by the user, 2026-12-22. docs/COOKBOOK.md shows a spell as an ability a character prepares (Give characters spells they prepare), and the pieces a spell is made of one at a time: a status which wears off, concentration, halving a roll, a creature turned into something else, an entity made in play. It shows no spell whose effect takes several steps together, which is what most of what [a fifth edition game](https://github.com/charming-rpg/charming-rpg-system-fifth) leaves to the GM needs (see 7 in Shipping the MVP). An author writing a homebrew spell, or a game system's, finds these only by reading a game system's content. Wanted, a recipe in the cookbook for each, with a short example in a made-up game, as the cookbook's others are:
+
+* **An area, a save each, half on a success**: a shape from the caster or at a point (a cone, a cube, a sphere), each creature in it chosen by a `select`, its own save, and the damage halved for those who make it
+* **More at a higher level**: dice or a flat amount added for each level above the spell's own, given as it is cast
+* **A threshold, with no roll**: an effect on a creature with so many Hit Points or fewer, and something else on one with more
+* **A mark which acts later**: a spell whose target, if it dies of it, rises as something else, by a status the spell gives and a rule on the death event which reads it, matched by the spell's definition, not its name
+* **A save each turn to end it**, with damage while it lasts
+* **What a shared rule's roll told**: an attack's own rule reading the save a shared rule rolled, e.g. failing it by 5 or more, through an event the shared rule sends carrying the total, so no second roll changes the odds
+* **One row's own behaviour beside a table**: a rule or function keyed on a definition, where a column only one row sets would do it, with why (a table holds values, the DSL behaviour)
+* **Creatures summoned or raised, and commanded**: an entity made in play for the caster, which acts on the caster's turn or when told
+
+And, where a game system offers a GM a spell of their own to make, a **recipe** in the workshop (see Recipes in docs/dsl/recipes.md) asking the few questions the common ones need, damage, save, area and the level it scales by, and writing the spell's row or block; a GM's homebrew spell made in the Editor today has its values, not its steps.
+
+**Risk**: low. Documents, and a recipe which writes content `charming-rpg check` already holds to. Each cookbook example is checked as the cookbook's others are.
+
 ## Party formations: a marching order kept and placed
 
 Between encounters a GM often asks the players to arrange their order, who walks in front, who carries the light, who watches the rear, and lets them move freely while they do (the user, 2026-12-17, after Pipsqueak's first table, where three mice were stranded with free move off; see docs/REVIEW_PIPSQUEAK.md). Today that is free move and a drag of each token, done again at every door. What a formation would be:
