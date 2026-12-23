@@ -2,8 +2,9 @@
 # .pre-commit-config.yaml), on every push to trunk and every pull request; and
 # the page's tests against the whole stack (scripts/test-web.sh), which prek
 # runs only when asked, on every pull request and once a night, as they take
-# longest, on a maintainer's machine (deploy/runner/README.md). Each job is one
-# of the three, so a failure says which.
+# longest. The tests and the page's tests run on a maintainer's machine, each
+# in an LXD container of its own (deploy/runner/README.md). Each job is one of
+# the three, so a failure says which.
 name: CI
 
 on:
@@ -80,7 +81,10 @@ jobs:
 
   tests:
     name: Tests (every group)
-    runs-on: ubuntu-latest
+    # A maintainer's machine, as the page's tests are: on GitHub's own runners
+    # every group took half an hour. An LXD container of its own, charming-tests,
+    # apart from the page's, so the two do not share Docker
+    runs-on: [self-hosted, charming-tests]
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,6 +93,13 @@ jobs:
 
       - name: Install Rust, and the image's
         run: |
+          # GitHub's own runners have rustup; the container has it, in the
+          # runner's home, once a job has installed it
+          export PATH="$HOME/.cargo/bin:$PATH"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          if ! command -v rustup >/dev/null; then
+            curl -sSf --proto '=https' --tlsv1.2 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
+          fi
           rustup toolchain install "$NIGHTLY" --profile minimal
           rustup toolchain install "$IMAGE_RUST" --profile minimal
           rustup default "$NIGHTLY"

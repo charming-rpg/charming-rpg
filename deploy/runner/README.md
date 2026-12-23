@@ -6,6 +6,13 @@ own runners have four cores: there, some tests lose their connection
 ("socket hang up") or measure a different layout, though every one passes on
 a developer's machine. So the page job in `.github/workflows/ci.yml` runs on
 a machine of a maintainer's, a self-hosted runner labelled `charming-page`.
+The tests job, every group of `scripts/test.sh`, which took half an hour on
+GitHub's runners, runs there too, in a container of its own labelled
+`charming-tests`, made by the same script:
+
+```
+RUNNER_CONTAINER=charming-tests RUNNER_LABELS=charming-tests RUNNER_CPUS=10 deploy/runner/make-runner.sh
+```
 
 The repository is public, so anyone may open a pull request, and a pull
 request can change the workflow. Two things keep such a change off the
