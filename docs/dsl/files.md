@@ -68,6 +68,15 @@ Its `.gitattributes` holds `*.charmrpg linguist-language=HCL`, as Charming's doe
 
 Its README says what the content is, which game system a scenario or layer needs, and which revision of Charming it was last tested with. Its licence says what others may do with it. Where it adapts another's work, it gives the attribution that work's licence asks for, word for word.
 
+**A game system's attributes and tables are what others write to.** A scenario adds rows to a table of the game system with `adds_to`, its file having every one of the table's columns (see Rows a scenario adds to a table in MVP44.md); a definition of one of its types sets the type's attributes by name; and other people's scenarios and house rules, and what GMs make in the workshop and download, do the same where the game system's maker cannot reach them. So a game system published for others changes them with care:
+
+* Adding an attribute, with a default which keeps every definition as it was, is safe for a definition, but a column added to a table needs adding to every file which adds rows to it
+* Removing or renaming one breaks everything which names it: only for a reason, with what a scenario elsewhere must do said where the change is published, e.g. in its pull request and release notes
+* Changing one's type, default or meaning loads cleanly and quietly changes every row and definition elsewhere: the same care
+* Re-ordering a table's columns breaks no file which adds rows to it, as a file's columns are read by name, in any order (see Strict columns in docs/dsl/tables.md); but it rewrites every line of a long table and moves a spreadsheet's columns under whoever edits it
+
+A game system's own rules for this, e.g. [a fifth edition game's](https://github.com/charming-rpg/charming-rpg-system-fifth/blob/trunk/AGENTS.md), say how it keeps them.
+
 **What a group makes is theirs to share**, as long as it is free of anyone else's copyright. A GM makes a scenario, or house rules for a game (New design's **House rules for the game**), in the workshop, and **Download** saves it as an archive with who made it, its licence and its attribution, which another group takes in with **Import…** (see Archives in docs/server/api-server.md). Anyone may also write content as files and publish it as this section says. To keep it free to share:
 
 * It uses only the game system's material, as that game's licence allows, and the maker's own work: story, maps, characters, text and pictures
