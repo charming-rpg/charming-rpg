@@ -104,24 +104,26 @@ jobs:
           rustup toolchain install "$IMAGE_RUST" --profile minimal
           rustup default "$NIGHTLY"
 
-      - name: Cache Cargo's downloads and the build
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            target
-          key: tests-${{ runner.os }}-${{ env.NIGHTLY }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            tests-${{ runner.os }}-${{ env.NIGHTLY }}-
+      # The build is kept on the container's own disk, outside the checkout,
+      # which each run cleans: so a run builds only what changed. GitHub's
+      # cache is not used: on PR #20 it took 7 minutes to download 13.5 GB,
+      # saved where the checkout's path differed, so most was built again.
+      # Cargo's downloads stay in the runner's home as well
+      - name: Keep the build on the container's disk
+        run: echo "CARGO_TARGET_DIR=$HOME/target/charming" >> "$GITHUB_ENV"
 
       # The users' store is tested in a throwaway PostgreSQL, in Docker
       - name: scripts/test.sh all
         run: scripts/test.sh all
 
       - name: cargo +${{ env.IMAGE_RUST }} check (the image's Rust)
-        run: CARGO_TARGET_DIR=target/rust-${IMAGE_RUST} cargo "+$IMAGE_RUST" check -q --workspace --all-targets --locked
+        run: CARGO_TARGET_DIR="$CARGO_TARGET_DIR/rust-${IMAGE_RUST}" cargo "+$IMAGE_RUST" check -q --workspace --all-targets --locked
+
+      # Builds a newer one has replaced, so the kept build does not grow
+      # without end (see Building in docs/DEVELOPERS.md)
+      - name: Prune the kept build
+        if: always()
+        run: scripts/prune-target.sh 3 "$CARGO_TARGET_DIR" "$CARGO_TARGET_DIR/rust-${IMAGE_RUST}" || true
 
   page:
     name: The page's tests (scripts/test-web.sh)

@@ -8,7 +8,9 @@ a developer's machine. So the page job in `.github/workflows/ci.yml` runs on
 a machine of a maintainer's, a self-hosted runner labelled `charming-page`.
 The tests job, every group of `scripts/test.sh`, which took half an hour on
 GitHub's runners, runs there too, in a container of its own labelled
-`charming-tests`, made by the same script:
+`charming-tests`, made by the same script. It keeps its build in the
+container, in `~/target/charming`, pruned after each run, so a run builds
+only what changed:
 
 ```
 RUNNER_CONTAINER=charming-tests RUNNER_LABELS=charming-tests RUNNER_CPUS=10 deploy/runner/make-runner.sh
