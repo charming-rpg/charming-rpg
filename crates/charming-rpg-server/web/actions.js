@@ -96,11 +96,7 @@ export async function refresh() {
         return;
       }
       reading.summary = summary;
-    // An End turn question left open as the turn passed is withdrawn
-    if (reading.endAsked && (!summary.turns || `${summary.turns.current}:${summary.turns.who.join()}` !== reading.endAsked)) {
-      reading.endAsked = null;
-      withdrawAsk();
-    }
+      withdrawPassedEnd(reading, summary);
       // What the seat showed goes with it
       reading.play = { panels: [], errors: [] };
       reading.changed = null;
@@ -181,6 +177,7 @@ export async function refresh() {
       return;
     }
     reading.summary = summary;
+    withdrawPassedEnd(reading, summary);
     // Time this player asked for is answered once none waits: one the GM
     // holds still waits, held (see `heard` in listen.js)
     if (!summary.time_request) {
@@ -773,6 +770,17 @@ export async function time(body) {
   // The GM's Approve or Hold goes with what it answered: focus is not lost
   if (session?.gm && document.activeElement === document.body) {
     focusUp();
+  }
+}
+
+/** Withdraws an End turn question left open as the turn passed, the GM
+ * ending it or time passing, as End turn would then end another's (see
+ * `endTurn`). Read wherever a summary is taken in, a seated player's above
+ * all: once, it was read only as a seat was given up. */
+function withdrawPassedEnd(reading, summary) {
+  if (reading.endAsked && (!summary.turns || `${summary.turns.current}:${summary.turns.who.join()}` !== reading.endAsked)) {
+    reading.endAsked = null;
+    withdrawAsk();
   }
 }
 

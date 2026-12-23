@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, play, settled, signedIn, table } = require("./helpers");
+const { answerWith, api, play, settled, signedIn, table } = require("./helpers");
 
 // A player's Actions, in sight on their turn (see Turns for players in
 // docs/page/playing.md): a fifth edition scenario's table of 2026-12-20 found the
@@ -115,12 +115,19 @@ test.describe("the End turn question when the turn passes meanwhile", () => {
         }
       }
       const { page } = player;
+      const red = (await api(gm, "GET", `/worlds/${id}`)).body.turns.current;
+      // The question stays open until something closes it: the helpers would
+      // answer it yes at once, and the test would race that answer
+      await answerWith(page, "hold");
       await page.locator(".turn-order.theirs .turn-buttons").getByRole("button", { name: "End turn" }).click();
       await expect(page.locator("#ask-dialog")).toBeVisible();
       // The GM passes the turn on while the question is open
       expect((await api(gm, "POST", `/worlds/${id}/turn`, { kind: "end" })).status).toBe(200);
       await expect(page.locator("#ask-dialog")).toBeHidden();
       await expect(page.locator(".turn-order.theirs")).toHaveCount(0);
+      // Withdrawn, so answered no: only the GM's End turn was sent, and the
+      // turn is the one after Red's, not the one after that
+      expect((await api(gm, "GET", `/worlds/${id}`)).body.turns.current).toBe(red + 1);
     } finally {
       await gm.context.close();
       await player.context.close();
