@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// The API's own version, in semver. Its major version is the one in the
 /// path, `/api/v1`. A minor version adds to the API without breaking
 /// clients; a major version may break them, and gets a new path.
-pub const API_VERSION: &str = "1.359.0";
+pub const API_VERSION: &str = "1.360.0";
 
 /// Charming's version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

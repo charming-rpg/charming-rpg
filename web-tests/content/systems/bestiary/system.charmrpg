@@ -1,0 +1,55 @@
+# A bestiary of two dozen beasts, for the page's tests of the Editor's form
+# for a big table (see The Editor's rare fields in docs/page/gm-screen.md):
+# every beast has hit points, half have traits, and an aura, a venom and a
+# lair are filled by one or two, so the form folds them under Seldom filled,
+# and opens that fold for a beast which has one. It is only ever put in a
+# stack for testing (see scripts/test-web.sh).
+system "bestiary" {
+  name        = "Bestiary"
+  version     = "0.1.0"
+  kind        = "test"
+  description = "Beasts, most with the same few things filled and a few with rare ones: a small game for the Editor's form of a big table."
+}
+
+entity_type "beast" {
+  attribute "HP" {
+    type    = number
+    default = 5
+    label   = "Hit points"
+    section = "Essentials"
+  }
+  # Any words, which the form shows as chips
+  attribute "TRAITS" {
+    type    = list(string)
+    default = []
+    label   = "Traits"
+    section = "Essentials"
+  }
+  attribute "AURA" {
+    type    = string
+    default = ""
+    label   = "Aura"
+  }
+  attribute "VENOM" {
+    type    = string
+    default = ""
+    label   = "Venom"
+  }
+  attribute "LAIR" {
+    type    = string
+    default = ""
+    label   = "Lair"
+  }
+}
+
+table "beasts" {
+  source = "beasts.csv"
+  key    = "id"
+  type   = beast
+}
+
+definition "beast" {
+  for_each   = table.beasts
+  type       = beast
+  attributes = row
+}

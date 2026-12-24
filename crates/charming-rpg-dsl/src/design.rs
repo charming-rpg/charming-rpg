@@ -113,6 +113,11 @@ pub struct Field {
     /// Whether its attribute or column says it is rare, `folded`.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub folded: bool,
+    /// Whether the game's own rows seldom fill it, fewer than one in ten of
+    /// at least twenty, so the form folds it with the others (see The
+    /// Editor's rare fields in docs/page/gm-screen.md).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub seldom: bool,
     /// Whether it is the row's own key by default (`default = key`), so no
     /// form asks it, and a copy leaves it for the key to fill.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -692,6 +697,39 @@ fn attribute<'g>(
         .find(|a| a.name == name)
 }
 
+/// The fewest rows a table has for how many fill a column to say anything.
+const SELDOM_MIN_ROWS: usize = 20;
+
+/// Marks each field of a table which fewer than one row in ten fills, a
+/// cell which is empty, or the field's default, filling nothing: the
+/// rare traits of a big table, which a form folds. The key, the name and
+/// the description are never seldom.
+fn mark_seldom(game: &GameDefinition, t: &crate::model::TableDef, fields: &mut [Field]) {
+    if t.rows.len() < SELDOM_MIN_ROWS {
+        return;
+    }
+    for f in fields {
+        if f.key || f.own_key || f.template || f.name == "name" || f.name == "description" {
+            continue;
+        }
+        let Some(at) = t.column(&f.name) else {
+            continue;
+        };
+        let kept = f.default.as_deref().unwrap_or("");
+        let filled = t
+            .rows
+            .iter()
+            .filter(|row| {
+                row.cells
+                    .get(at)
+                    .and_then(|cell| written(game, cell))
+                    .is_some_and(|text| !text.is_empty() && text != kept)
+            })
+            .count();
+        f.seldom = filled * 10 < t.rows.len();
+    }
+}
+
 fn table_kind(
     game: &GameDefinition,
     graph: &Graph,
@@ -741,6 +779,7 @@ fn table_kind(
                     .clone()
                     .or_else(|| attr.and_then(|a| a.section.clone())),
                 folded: c.folded || attr.is_some_and(|a| a.folded),
+                seldom: false,
                 own_key: c.own_key,
                 not_copied: c.not_copied,
                 read_by: Vec::new(),
@@ -760,6 +799,7 @@ fn table_kind(
     // A column labelled as the key is, e.g. a `KEY` beside the key `id`,
     // says which it is by its name, so a form has one obvious Key
     let mut fields = fields;
+    mark_seldom(game, t, &mut fields);
     let key_label = fields.iter().find(|f| f.key).map(|f| f.label.clone());
     for f in fields.iter_mut().filter(|f| !f.key) {
         if key_label.as_deref() == Some(f.label.as_str()) {
@@ -859,6 +899,7 @@ fn type_kind(game: &GameDefinition, graph: &Graph, ty: &str, names: &[&str]) -> 
             template: false,
             section: a.section.clone(),
             folded: a.folded,
+            seldom: false,
             own_key: false,
             not_copied: false,
             read_by: Vec::new(),
@@ -1080,6 +1121,30 @@ fn finished(game: &GameDefinition, graph: &Graph, mut kind: Kind, names: &[&str]
     }
     kind.sections.sort_by_key(|s| s.folded);
     kind.findings = disagreements(game, &kind, &sheets, &fields, &reached);
+    // What the game's own rows seldom fill is folded together, last, as
+    // the entry's own values open it
+    let seldom: BTreeSet<String> = kind
+        .fields
+        .iter()
+        .filter(|f| f.seldom && !f.folded)
+        .map(|f| f.name.clone())
+        .collect();
+    if !seldom.is_empty() {
+        for section in &mut kind.sections {
+            section.fields.retain(|n| !seldom.contains(n));
+        }
+        kind.sections.retain(|s| !s.fields.is_empty());
+        kind.sections.push(Section {
+            label: "Seldom filled".into(),
+            fields: kind
+                .fields
+                .iter()
+                .filter(|f| seldom.contains(&f.name))
+                .map(|f| f.name.clone())
+                .collect(),
+            folded: true,
+        });
+    }
     kind.filters = kind
         .fields
         .iter()

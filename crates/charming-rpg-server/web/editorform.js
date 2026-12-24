@@ -313,6 +313,11 @@ export const choicesOf = (v, types) => {
 /** Whether a field holds several, a `set(...)` or `list(...)`. */
 const holdsMany = (f) => f.type.startsWith("set(") || f.type.startsWith("list(");
 
+/** Whether a field is a set or list of any text, which a row writes
+ * between `;`: chips, one typed and added on Enter, as one of fixed
+ * values is, with nothing to choose from. */
+const freeText = (f) => /^(set|list)\(string\)$/.test(f.type) && !f.values?.length && !f.refers_to?.length;
+
 /** What a field is one of: an enum's values. A set or list of text with
  * `values` holds several of them, so it is no choice of one. */
 export const oneOf = (f) => (holdsMany(f) ? [] : (f.values ?? []));
@@ -566,7 +571,8 @@ class Field extends Component {
     const { adding } = this.state;
     const items = itemsOf(where, current);
     const set = (next) => setField(v, f, writtenItems(where, next));
-    const left = f.values.filter((x) => !items.includes(x));
+    const free = freeText(f);
+    const left = (f.values ?? []).filter((x) => !items.includes(x));
     const id = `ed-values-${f.name}`;
     const add = (event) => {
       if (event.key !== "Enter") {
@@ -578,7 +584,11 @@ class Field extends Component {
         return;
       }
       // Exactly one of them, as the check holds it; case apart is the same one
-      const found = f.values.find((x) => x === typed) ?? f.values.find((x) => x.toLowerCase() === typed.toLowerCase());
+      const found = free ? typed : (f.values.find((x) => x === typed) ?? f.values.find((x) => x.toLowerCase() === typed.toLowerCase()));
+      if (free && typed.includes(";")) {
+        fail(v, new Error(`${f.label}: add one at a time, as a ; would make it two.`));
+        return;
+      }
       if (!found) {
         fail(v, new Error(`${f.label}: ${notAmong(f, typed)}`));
         return;
@@ -594,7 +604,7 @@ class Field extends Component {
       "span",
       { className: "ed-chips" },
       ...items.map((k, i) => {
-        const wrong = !f.values.includes(k);
+        const wrong = !free && !f.values.includes(k);
         // The check's own words, once it has said them
         const said = (problems ?? []).find((p) => p.includes(`\`${k}\``));
         return h(
@@ -609,14 +619,14 @@ class Field extends Component {
         autocomplete: "off",
         spellcheck: false,
         placeholder: "Add one",
-        list: id,
+        list: free ? undefined : id,
         "aria-label": `Add to ${f.label}`,
         disabled,
         value: adding,
         oninput: (event) => this.setState({ adding: event.target.value }),
         onkeydown: add,
       }),
-      h("datalist", { id }, ...left.map((x) => h("option", { key: x, value: x }))),
+      free ? null : h("datalist", { id }, ...left.map((x) => h("option", { key: x, value: x }))),
     );
   }
 
@@ -668,7 +678,7 @@ class Field extends Component {
 
   render({ v, where, f, problems }, { why }) {
     // Several of fixed values, in a row: chosen from them, as chips
-    const valued = holdsMany(f) && Boolean(f.values?.length) && Boolean(where.grid);
+    const valued = holdsMany(f) && (Boolean(f.values?.length) || freeText(f)) && Boolean(where.grid);
     const present = !where.grid || where.grid.columns.includes(f.name);
     const current = valueOf(where, f.name);
     if (current !== this.seen) {
@@ -690,7 +700,7 @@ class Field extends Component {
     const hints = [
       f.help,
       holdsMany(f) && !f.refers_to?.length && !valued ? "Several, each after a semicolon, e.g. a; b." : null,
-      valued ? "Pick from the list, or type one and press Enter." : null,
+      valued ? (freeText(f) ? "Type one and press Enter." : "Pick from the list, or type one and press Enter.") : null,
       !present ? `Not a column of ${where.path}: add it there to give it.` : null,
     ].filter(Boolean);
     // Beyond the attribute's limits, which play would hold it to

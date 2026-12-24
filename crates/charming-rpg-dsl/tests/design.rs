@@ -397,6 +397,63 @@ fn a_section_of_folded_fields_is_folded_and_last() {
     );
 }
 
+/// The test game's items, with `n` rows: BONK is filled by every row,
+/// WEIGHT by one in three, TAGS by two, SIZE by none, as it says its
+/// default, and NOTE, which has none, by every row.
+fn items_of(n: usize) -> Kind {
+    let mut csv = String::from("id,name,description,BONK,WEIGHT,TAGS,SIZE,NOTE\n");
+    for i in 0..n {
+        let weight = if i % 3 == 0 { "4" } else { "" };
+        let tags = if i < 2 { "weapon" } else { "" };
+        csv.push_str(&format!(
+            "i{i},Item {i},Text.,2,{weight},{tags},small,Plain\n"
+        ));
+    }
+    let game = load_sources(
+        &[
+            ("game.charmrpg", GAME),
+            ("items.csv", &csv),
+            ("spells.csv", "id,name,description\nzap,Zap,A spark.\n"),
+            ("casts.csv", "id,SPELL,DAMAGE\ncast_zap,zap,1\n"),
+        ],
+        true,
+    )
+    .unwrap_or_else(|f| panic!("{}", f.render()));
+    kind(&kinds(&game, &Graph::of(&game)), "items").clone()
+}
+
+/// A field which fewer than one row in ten of a big table fills is seldom,
+/// and folded together, last, in a section of its own; with fewer than
+/// twenty rows a count says nothing, so none is.
+#[test]
+fn a_field_the_games_rows_seldom_fill_is_folded_last() {
+    let items = items_of(24);
+    let seldom: Vec<&str> = items
+        .fields
+        .iter()
+        .filter(|f| f.seldom)
+        .map(|f| f.name.as_str())
+        .collect();
+    assert_eq!(seldom, ["TAGS", "SIZE"]);
+    let (last, rest) = items.sections.split_last().unwrap();
+    assert_eq!((last.label.as_str(), last.folded), ("Seldom filled", true));
+    assert_eq!(last.fields, ["TAGS", "SIZE"]);
+    // They are in no other section; the key, name and WEIGHT stay
+    let elsewhere: Vec<&str> = rest
+        .iter()
+        .flat_map(|s| s.fields.iter().map(String::as_str))
+        .collect();
+    for gone in ["TAGS", "SIZE"] {
+        assert!(!elsewhere.contains(&gone), "{gone}");
+    }
+    for stays in ["id", "name", "WEIGHT", "BONK", "NOTE"] {
+        assert!(elsewhere.contains(&stays), "{stays}");
+    }
+    let few = items_of(19);
+    assert!(few.fields.iter().all(|f| !f.seldom));
+    assert!(few.sections.iter().all(|s| s.label != "Seldom filled"));
+}
+
 /// A column whose default is `key` is the row's own key when its cell is
 /// empty, so a new row needs none typed, and no form asks it.
 #[test]
