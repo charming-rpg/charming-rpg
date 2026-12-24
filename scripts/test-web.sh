@@ -57,11 +57,25 @@ for ((i = 0; i < SHARDS; i++)); do
 done
 TARFILE=$(mktemp)
 
+# Removes what a compose project has, by the labels compose gives it: its
+# containers, networks and volumes, whether or not the folder it was started
+# from is still there. A run which was killed (SIGKILL, or a cancelled job)
+# leaves its stack behind, volumes with their own secrets included, and
+# PostgreSQL then refuses the next run's passwords
+remove_project() { # name
+    local kind
+    docker ps -aq --filter "label=com.docker.compose.project=$1" | xargs -r docker rm -f -v >/dev/null 2>&1 || true
+    for kind in network volume; do
+        docker "$kind" ls -q --filter "label=com.docker.compose.project=$1" | xargs -r docker "$kind" rm -f >/dev/null 2>&1 || true
+    done
+}
+
 # shellcheck disable=SC2329 # run by the trap below
 finish() {
     local i
     for ((i = 0; i < ${#STACKS[@]}; i++)); do
         (cd "${STACKS[i]}" && docker compose -p "${PROJECTS[i]}" down -v >/dev/null 2>&1) || true
+        remove_project "${PROJECTS[i]}"
         # The image was tagged for each stack but the first
         [ "$i" -eq 0 ] || docker rmi "${PROJECTS[i]}-charming" >/dev/null 2>&1 || true
         rm -rf "${STACKS[i]}"
@@ -101,6 +115,10 @@ start_stack() { # i
         { docker compose up --detach --no-build >>setup.log 2>&1; } || { tail -20 setup.log; return 1; }
     fi
 }
+
+# What an earlier run of these projects left, e.g. one killed outright, as its
+# volumes hold secrets of its own
+for ((i = 0; i < SHARDS; i++)); do remove_project "${PROJECTS[i]}"; done
 
 # The first stack's image is kept from the last run (finish removes only the
 # others' names), and the others start as soon as it is there: without this,
