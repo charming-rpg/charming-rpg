@@ -132,12 +132,24 @@ test.describe("the page's own time, sent back", () => {
           sent.push(request.postDataJSON());
         }
       });
+      // What the page gives its model, by kind: Next's wait ends a little
+      // after its step is drawn, and a window which goes before that has
+      // not measured it yet
+      await page.evaluate(() => {
+        const given = (window.measuredKinds = []);
+        const measured = charming.link.measured;
+        charming.link.measured = (item) => {
+          given.push(item.wait);
+          return measured(item);
+        };
+      });
       await page.getByRole("button", { name: "Make a character" }).click();
       await page.getByRole("button", { name: /Dicey/ }).click();
       await expect(page.locator(".wz-step h2")).toHaveText("Name");
       await page.getByLabel("Name").fill("Vale");
       await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(page.locator(".wz-step h2")).toHaveText("Attributes");
+      await expect.poll(() => page.evaluate(() => window.measuredKinds)).toContain("maker.next");
       // As the window goes: a worker may not keep a request alive once its
       // last window has gone, so the window sends what it gave the model
       await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false })));
