@@ -913,5 +913,12 @@ export const Grants = (() => {
     ed.show(v, () => h(StatusForm, { key: `${name}#${shown}`, v, ed, where, name, offers }));
   };
 
-  return { section, given, chooseStatuses, forget: (v) => { v.offers = null; } };
+  /** An entity type and the types it extends, nearest first, as the game
+   * declares them; just the type if the game's types cannot be read. */
+  const chainOf = async (v, type) => {
+    const offers = await offersOf(v);
+    return offers?.types?.find((t) => t.name === type)?.chain ?? [type];
+  };
+
+  return { section, given, chooseStatuses, chainOf, forget: (v) => { v.offers = null; } };
 })();

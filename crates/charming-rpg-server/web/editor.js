@@ -697,6 +697,54 @@ const freeKey = (v, start) => {
   return key;
 };
 
+/** The kinds a new one of the chosen kind may be made as instead: those
+ * of its `workshop` group which the game marks `often`, which are not
+ * within another kind, and whose entity type comes from the same root as
+ * its own, by what the game says each type extends, e.g. a plain magic
+ * item or a weapon with a bonus, which are both items. None, but for
+ * those, so a kind alone in its family asks nothing. */
+const likeKinds = async (v) => {
+  const kind = v.kind;
+  if (!kind?.group || kind.parent) {
+    return [];
+  }
+  const rootOf = async (type) => (await Grants.chainOf(v, type)).at(-1);
+  const root = await rootOf(kind.entity_type);
+  const alike = [];
+  for (const k of v.kinds) {
+    if (k.kind.id !== kind.id && k.kind.group === kind.group && k.kind.often && !k.kind.parent && (await rootOf(k.kind.entity_type)) === root) {
+      alike.push(k.kind);
+    }
+  }
+  return alike;
+};
+
+/** Which kind a new one is, as radio buttons above its name: the chosen
+ * kind, and its likes (see `likeKinds`), choosing another makes it the
+ * chosen kind and asks its name, the name typed kept. */
+const whichKind = async (v) => {
+  const { el, naming, nameIt } = v;
+  const kind = v.kind;
+  const alike = await likeKinds(v).catch(() => []);
+  // Another kind chosen, or the form closed, while the game's types were read
+  if (!alike.length || v.kind !== kind || v.namingFrom || naming.hidden) {
+    return;
+  }
+  const choose = async (id) => {
+    const typed = nameIt.value;
+    await chooseKind(v, id);
+    asked(v, null);
+    nameIt.value = typed;
+  };
+  const radio = (k) => {
+    const input = el("input", { type: "radio", name: "ed-which", value: k.id, checked: k.id === kind.id, onchange: () => k.id !== kind.id && choose(k.id) });
+    return el("label", { className: "ed-which-choice", title: k.help ?? "" }, input, ` ${k.label}`, k.help ? el("span", { className: "hint" }, ` ${k.help}`) : null);
+  };
+  naming.prepend(
+    el("fieldset", { className: "ed-which" }, el("legend", {}, "Which kind is it?"), radio(kind), ...alike.map(radio)),
+  );
+};
+
 /** The form asking a name for a new one, or a copy of `from`. */
 export const asked = (v, from) => {
   const { named, nameIt, naming, el, button, listPane } = v;
@@ -724,6 +772,9 @@ export const asked = (v, from) => {
   }
   naming.hidden = false;
   nameIt.focus();
+  if (!from) {
+    whichKind(v);
+  }
 };
 
 /** A value a kind within a kind narrows by, as the language writes it

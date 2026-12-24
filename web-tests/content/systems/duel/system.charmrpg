@@ -2309,8 +2309,11 @@ workshop "duel" {
       }
     }
 
+    # Often as well, so a new monster asks which of the two it is (see
+    # Which kind a new one is in docs/page/gm-screen.md)
     kind "fighter" {
-      help = "One who fights the duel, as a player's character is."
+      help  = "One who fights the duel, as a player's character is."
+      often = true
     }
   }
 

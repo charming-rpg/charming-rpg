@@ -38,7 +38,7 @@ test.describe("the Editor's first page", () => {
     // sentence and New, and statuses, which every game has
     await expect(form.getByRole("heading", { name: "What will you make?" })).toBeVisible();
     const cards = form.locator(".ed-front-card");
-    await expect(cards.locator("h3")).toHaveText(["Monster", "Charm", "Status"]);
+    await expect(cards.locator("h3")).toHaveText(["Monster", "Fighter", "Charm", "Status"]);
     await expect(cards.first()).toContainText("Someone a duellist may fight");
     await expect(form.getByRole("button", { name: "New monster" })).toBeVisible();
     await expect(form.getByRole("button", { name: "The game's own: Monster, 2" })).toBeVisible();
