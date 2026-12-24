@@ -61,8 +61,12 @@ on:
 permissions:
   contents: read
 
+# A newer run of a pull request, or of trunk, cancels the older one. A pull
+# request's runs are grouped by its number, not its ref: a run started just
+# as its pull request is merged is given trunk's ref, and in trunk's group it
+# cancelled trunk's own run (2026-12-23, #31's merge)
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
