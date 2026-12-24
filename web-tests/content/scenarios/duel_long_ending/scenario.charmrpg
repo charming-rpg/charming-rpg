@@ -1,0 +1,55 @@
+# Duel Long Ending: the duel in a pit with a cellar beside it, for the page's tests
+# of the ending's card, whose ending has a long read-aloud and long rewards of its own
+
+scenario "duel_long_ending" {
+  name               = "Duel Long Ending"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+map "pit" {
+  type        = place
+  name        = "Trap Pit"
+  description = "Sand, and a low wall."
+  grid        = "square"
+  columns     = 12
+  rows        = 8
+  scale       = 5
+
+  region "door" {
+    label = "The door"
+    cells = [point(4, 1), point(5, 1)]
+  }
+
+  region "corner" {
+    label = "The far corner"
+    cells = [point(11, 7)]
+  }
+}
+
+map "cellar" {
+  type        = place
+  name        = "The Cellar"
+  description = "Cold and dark."
+  grid        = "square"
+  columns     = 6
+  rows        = 6
+  scale       = 5
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = pit
+  at       = point(1, 1)
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = pit
+  at       = point(4, 1)
+}

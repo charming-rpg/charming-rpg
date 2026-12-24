@@ -1,0 +1,10 @@
+# How Duel Long Ending can end, for the page's tests of the ending's card: its
+# words and its rewards are long, as a fifth edition scenario's are, so the
+# card folds them and a test writes nothing into the page's state to make them so
+
+ending "grudge" {
+  label      = "A grudge"
+  read_aloud = "Paragraph 1: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 2: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 3: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 4: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 5: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 6: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 7: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 8: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 9: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 10: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 11: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 12: the crowd roars, and the sand drinks the last of the light."
+  rewards    = "100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. The last reward."
+  likely     = entity.blue.LIF <= 0
+}

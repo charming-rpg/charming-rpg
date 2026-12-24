@@ -13,7 +13,7 @@ test.describe("the GM's ending card", () => {
   test.beforeAll(async ({ browser }) => {
     gm = await signedIn(browser, "gm");
     player = await signedIn(browser, "player");
-    id = await table(gm, "duel_places", [player]);
+    id = await table(gm, "duel_long_ending", [player]);
     await play(player, id, "Red");
     await enter(gm, id);
     await gm.page.setViewportSize({ width: 1366, height: 768 });
@@ -22,13 +22,11 @@ test.describe("the GM's ending card", () => {
     await end.locator("label.ending").filter({ hasText: "A grudge" }).getByRole("radio").check();
     await end.getByRole("button", { name: "End the scenario" }).click();
     await expect(end).toBeHidden();
-    // As if the ending's words and its rewards were long
-    const long = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}: the crowd roars, and the sand drinks the last of the light.`).join("\n\n");
-    await gm.page.evaluate((text) => {
-      const { session, render } = window.charming;
-      session.summary.ending = { ...session.summary.ending, read_aloud: text, rewards: `${"100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. ".repeat(6)}The last reward.` };
-      render();
-    }, long);
+    // The card is drawn with the ending's own long words and rewards (the
+    // scenario's, see duel_long_ending), so no test writes into the page's
+    // state for the page's refresh of the summary to replace
+    await expect(gm.page.getByText("The scenario has ended: A grudge.")).toBeVisible();
+    await settled(gm.page);
   });
 
   test.afterEach(() => {
