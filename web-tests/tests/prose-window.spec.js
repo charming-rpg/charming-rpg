@@ -2,7 +2,7 @@
 // value is prose opens in the window the blocks open it in (see Long text in
 // the blocks in docs/page/gm-screen.md).
 const { expect, test } = require("@playwright/test");
-const { answered, firstScreen, inTree, signedIn } = require("./helpers");
+const { answered, asForm, firstScreen, inTree, signedIn } = require("./helpers");
 
 test.describe("prose in the forms and the structure", () => {
   let gm;
@@ -92,6 +92,38 @@ test.describe("prose in the forms and the structure", () => {
     await page.getByRole("button", { name: "Files", exact: true }).click();
     await page.getByRole("button", { name: "Open patches.charmrpg" }).click();
     await expect(page.getByLabel("Text of patches.charmrpg")).toHaveValue(/description\s*=\s*"Spend them all\.\\nRanks 5 and 6 cost 2\."/);
+    await removed(page, name);
+  });
+
+  test("a design's own definition's description opens in the same window in the Editor's form", async () => {
+    await firstScreen(gm);
+    const { page } = gm;
+    const workshop = page.locator(".workshop-panel");
+    const name = `Prose own ${Date.now().toString(36)}`;
+    await workshop.getByRole("button", { name: "New design", exact: true }).click();
+    await workshop.getByLabel("Name").first().fill(name);
+    await workshop.getByLabel("Game system").first().selectOption({ label: "Duel" });
+    await workshop.getByLabel("Show me everything").check();
+    await workshop.getByRole("button", { name: "Make it" }).click();
+    await expect(page.getByRole("heading", { name: `Workshop · ${name}` })).toBeVisible();
+    await page.getByRole("button", { name: "Editor", exact: true }).click();
+    const form = page.getByRole("region", { name: "Form" });
+    await page.getByRole("navigation", { name: "Kinds" }).getByRole("button", { name: "Monster", exact: true }).click();
+    await inTree(page, "Goblin");
+    await form.getByRole("button", { name: "Copy Goblin" }).click();
+    await form.getByLabel("Name of the copy of Goblin").fill("Cave goblin");
+    await form.getByRole("button", { name: "Make the copy" }).click();
+    await expect(form.getByRole("heading", { name: "Cave goblin" })).toBeVisible();
+    await asForm(form);
+    const description = form.locator('[data-field="description"]');
+    await form.getByRole("button", { name: /^Open .* in a window$/ }).first().click();
+    const dialog = page.getByRole("dialog");
+    const wide = dialog.locator("textarea.blk-prose-window");
+    await expect(wide).toHaveValue(await description.inputValue());
+    await wide.fill("A small cave thing.\nIt hides in the dark.");
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(description).toHaveValue("A small cave thing.\nIt hides in the dark.");
+    await expect(page.locator(".kept")).toContainText("Saved");
     await removed(page, name);
   });
 });

@@ -6,6 +6,7 @@ import { drawKinds } from "./editorkinds.js";
 import { showRule } from "./editorrules.js";
 import { Grants } from "./grants.js";
 import { cellAt, hclString, hclText, nodeWords, unquoted } from "./hcltext.js";
+import { openProse } from "./prosewindow.js";
 import { Component, Dom, Fragment, h, hbutton, hnamed, keyed, keysOf, render } from "./vdom.js";
 
 /** Whether the design is a Content Layer of house rules: one of its files
@@ -662,7 +663,40 @@ class Field extends Component {
       );
     }
     if (f.name === "description" || f.template) {
-      return h("textarea", { ...common, rows: 2, value: shown, spellcheck: true });
+      // Long text, so it opens in the window the blocks open it in; text
+      // worked out is written as the language writes it there
+      const area = h("textarea", { ...common, rows: 2, value: shown, spellcheck: !f.template });
+      return h(
+        "span",
+        { className: "ed-prose" },
+        area,
+        hnamed(
+          h(
+            "button",
+            {
+              type: "button",
+              className: "blk-prose-open",
+              disabled,
+              onclick: (event) => {
+                event.preventDefault();
+                openProse({
+                  what: f.label,
+                  help: f.help,
+                  raw: f.template,
+                  text: shown,
+                  done: (written) => {
+                    this.typed = written;
+                    this.keep(written, disabled);
+                    this.setState({});
+                  },
+                });
+              },
+            },
+            "⤢",
+          ),
+          `Open ${f.label} in a window`,
+        ),
+      );
     }
     return h("input", {
       ...common,

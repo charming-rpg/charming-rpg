@@ -352,7 +352,6 @@ Asked for by the user on 2026-12-11, under priority 11, and written in batch 63:
 The workshop's blocks show prose, a field whose shape's `value` is `prose` (an encounter's `notes`, `read_aloud` and `treasure`, an ending's `read_aloud` and `notes`, and a scenario's `description`), in a box which grows to what it holds, and in a window of its own for long text. Left:
 
 * **Text worked out**, with `${...}` in it: shown and written as the language writes it, where it could say what it works out to for an example. Batch 66 found nothing in the Editor which works out one field for an example, so it would need the server to work a template out, a new request
-* **The design's own attributes**: the Editor's forms and the Structure view open long text in the blocks' window since batch 66, but for a design's own attribute's description in the Editor, which no shape says is prose
 
 **Risk**: low. The page alone.
 
