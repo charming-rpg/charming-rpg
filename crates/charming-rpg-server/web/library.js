@@ -683,6 +683,9 @@ function library(said, { first = true } = {}) {
   // Until the library is read, which takes a moment, it says so, as the
   // designs do
   const shelves = el("div", {}, el("p", { className: "hint loading", role: "status", "aria-busy": "true" }, "Loading characters…"));
+  // The characters whose levels the reader has opened, kept as the cards are
+  // drawn again, as when the window is come back to
+  const folds = new Set();
   const load = async () => {
     await trying(said, async () => {
       const [{ systems }, { drafts: every }, { worlds = [] }] = await Promise.all([
@@ -701,7 +704,7 @@ function library(said, { first = true } = {}) {
       const drafts = all.filter((d) => !d.edits || !systems.some((s) => s.characters.some((c) => c.id === d.edits)));
       // Each shelf shown as Show all, on any of them, has left them all
       const shows = [];
-      shelves.replaceChildren(...systems.map((shelf) => shelfOf({ shelf, shows, fresh, editOf, said, told, load, names })));
+      shelves.replaceChildren(...systems.map((shelf) => shelfOf({ shelf, shows, fresh, editOf, said, told, load, names, folds })));
       if (systems.length === 0) {
         // Under an unfinished one, "No characters yet" reads as a
         // contradiction (a play-test of a fifth edition game)
@@ -751,9 +754,9 @@ function library(said, { first = true } = {}) {
 /** One game system's characters, as cards, its first SHELF_FIRST shown and
  * the rest behind Show all, which this browser keeps for every shelf; the
  * shelf with the character just made is whole. */
-function shelfOf({ shelf, shows, fresh, editOf, said, told, load, names }) {
+function shelfOf({ shelf, shows, fresh, editOf, said, told, load, names, folds }) {
   const name = shelf.name ?? shelf.system;
-  const cards = shelf.characters.map((c) => characterRow({ c, shelf, fresh, editOf, said, told, load, names }));
+  const cards = shelf.characters.map((c) => characterRow({ c, shelf, fresh, editOf, said, told, load, names, folds }));
   const made = shelf.characters.some((c) => c.id === fresh);
   const toggle = cards.length > SHELF_FIRST && !made
     ? button("", () => {
@@ -788,7 +791,7 @@ function shelfOf({ shelf, shows, fresh, editOf, said, told, load, names }) {
 
 /** One of a shelf's characters: who it is, and what may be done with it, as
  * a card, with its levels folded. */
-function characterRow({ c, shelf, fresh, editOf, said, told, load, names }) {
+function characterRow({ c, shelf, fresh, editOf, said, told, load, names, folds }) {
   // Copies of one name are named by what tells them apart, in each button
   // and question
   const label = tellApart(c, shelf.characters);
@@ -897,16 +900,26 @@ function characterRow({ c, shelf, fresh, editOf, said, told, load, names }) {
     // docs/engine/characters.md), folded to how many and the last, as a character of many
     // levels made its card, and its row, screens tall
     levelRows.length
-      ? el(
-        "details",
-        { className: "levels-fold" },
-        el("summary", {}, `Levels gained (${levelRows.length}) · last: Level ${levelRows.length + 1}: ${c.levels[c.levels.length - 1]}`),
-        el("span", { className: "levels" }, ...levelRows),
-      )
+      ? levelsFold(c.id, folds, el("summary", {}, `Levels gained (${levelRows.length}) · last: Level ${levelRows.length + 1}: ${c.levels[c.levels.length - 1]}`), el("span", { className: "levels" }, ...levelRows))
       : null,
   );
   card.append(el("span", { className: "card-foot" }, showToGms(c, said, told, load), gain));
   return card;
+}
+
+/** A character's levels, folded, and open if the reader opened them and the
+ * cards were drawn again since. `folds` holds the ids opened. */
+function levelsFold(id, folds, ...parts) {
+  const fold = el("details", { className: "levels-fold" }, ...parts);
+  fold.open = folds.has(id);
+  fold.addEventListener("toggle", () => {
+    if (fold.open) {
+      folds.add(id);
+    } else {
+      folds.delete(id);
+    }
+  });
+  return fold;
 }
 
 /** One unfinished character, a row: who, in what game and where it was

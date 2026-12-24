@@ -78,7 +78,8 @@ test.describe("levels", () => {
     // No Details: Revise is in the fold
     await expect(row().getByRole("button", { name: `Details of ${name}` })).toHaveCount(0);
     await fold.locator("summary").click();
-    await expect(row()).toContainText("Level 2: The Blade");
+    await expect(fold).toHaveJSProperty("open", true);
+    await expect(row().getByRole("button", { name: `Revise ${name}'s level 2` })).toBeVisible();
     // Revised, it opens with its choices
     await row().getByRole("button", { name: `Revise ${name}'s level 2` }).click();
     await step(page, /^Lesson/).click();
@@ -91,6 +92,7 @@ test.describe("levels", () => {
     // Taken back, it is gone
     await firstScreen(ann);
     await row().locator(".levels-fold summary").click();
+    await expect(row().locator(".levels-fold")).toHaveJSProperty("open", true);
     await row().getByRole("button", { name: `Take back ${name}'s last level` }).click();
     await step(page, /^Review/).click();
     await button(page, "Apply").click();
@@ -100,6 +102,35 @@ test.describe("levels", () => {
     await expect(row().locator(".levels-fold")).toHaveCount(0);
     const back = await api(ann, "GET", `/characters/${vale.id}`);
     expect(back.body.attributes.LEVEL).toEqual({ kind: "number", value: "1" });
+  });
+
+  // The cards are drawn again as the window is come back to (see Reading again
+  // in docs/page/module.md), which must not shut what the reader opened
+  test("levels opened stay open as the library is read again", async () => {
+    const { page } = ann;
+    const name = worldId("Vale");
+    await fighter(ann, name);
+    await firstScreen(ann);
+    const row = () => page.locator("p.who").filter({ hasText: name });
+    await row().getByRole("button", { name: `Gain a level for ${name}` }).click();
+    await trainAtTheBlade(page);
+    await button(page, "Apply").click();
+    await expect(page.getByText(`${name} is changed.`)).toBeVisible();
+    await firstScreen(ann);
+    const fold = row().locator(".levels-fold");
+    await fold.locator("summary").click();
+    await expect(fold).toHaveJSProperty("open", true);
+    // Coming back is read at most every three seconds, so ask until the card
+    // is drawn anew (the old one is marked)
+    await fold.evaluate((node) => {
+      node.dataset.old = "yes";
+    });
+    await expect.poll(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      return row().locator(".levels-fold[data-old]").count();
+    }, { timeout: 15000 }).toBe(0);
+    await expect(row().locator(".levels-fold")).toHaveJSProperty("open", true);
+    await expect(row().getByRole("button", { name: `Revise ${name}'s level 2` })).toBeVisible();
   });
 
   // An advancement with no `advance` step levels the character itself, so
