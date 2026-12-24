@@ -163,6 +163,9 @@ test.describe("dialogs hold the page still", () => {
     await end.locator("label.ending").filter({ hasText: "Red wins" }).getByRole("radio").check();
     await end.getByRole("button", { name: "End the scenario" }).click();
     await expect(end).toBeHidden();
+    // The ending as the server says it comes after the dialog closes, and
+    // would draw over the long one put in its place
+    await expect.poll(() => gm.page.evaluate(() => window.charming.session.summary.ending?.read_aloud)).toContain("The crowd roars");
     const long = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}: the crowd roars, and the sand drinks the last of the light.`).join("\n\n");
     await gm.page.evaluate((text) => {
       const { session, render } = window.charming;
