@@ -33,6 +33,9 @@ test.describe("a player's windows", () => {
     const problems = [];
     page.on("pageerror", (e) => problems.push(e.message));
     await page.waitForLoadState();
+    // A new window starts the page afresh, which a loaded machine takes
+    // longer over than a word is waited for
+    await page.waitForFunction(() => window.charming?.ready, null, { timeout: 30000 });
     return { page, problems };
   }
 
@@ -63,7 +66,16 @@ test.describe("a player's windows", () => {
     await expect(sheet.page.locator(".play-sheet .ability")).toHaveText("Feint (0 of 1 left)");
 
     // Put back, the log is in the first window again
-    await log.page.getByRole("button", { name: "Put back" }).click();
+    // The window closes itself as it is pressed, which can end the press
+    // before Playwright has seen it done
+    await Promise.all([
+      log.page.waitForEvent("close"),
+      log.page.getByRole("button", { name: "Put back" }).click().catch((e) => {
+        if (!log.page.isClosed()) {
+          throw e;
+        }
+      }),
+    ]);
     await expect.poll(() => panels(page)).toEqual(["actions", "character", "log", "shown", "turns"]);
     await expect(page.locator(".log")).toContainText("Red feints.");
     await sheet.page.close();
