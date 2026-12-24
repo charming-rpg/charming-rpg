@@ -8,6 +8,9 @@
 # CHARMING_WEB_TEST_PROJECT choose others, so two trees can run it at once,
 # e.g. 17879, 15557 and charming-web-test-2, and a shard's ports follow them
 # (the whole suite runs in four shards, see CHARMING_WEB_TEST_SHARDS below).
+# The server's, Dex's and PostgreSQL's logs of each stack, with timestamps, are
+# kept in web-tests/test-results/stack-logs/ before the stack is removed, so
+# a failed or flaky test can be read against what the server said.
 # Anything after the script's name goes to Playwright, e.g.
 # `scripts/test-web.sh --grep turns`, and runs in one.
 # CHARMING_WEB_TEST_FILES=s3 keeps the server's files in MinIO, served from
@@ -70,10 +73,23 @@ remove_project() { # name
     done
 }
 
+# Keeps each service's log of a stack, with the time of each line, in the
+# results folder (so the CI's artifact has them beside the traces), before the
+# stack is removed
+# shellcheck disable=SC2329 # run by finish, which the trap below runs
+keep_logs() { # i
+    local service
+    mkdir -p "$RESULTS/stack-logs"
+    for service in $(cd "${STACKS[$1]}" && docker compose -p "${PROJECTS[$1]}" ps -a --services 2>/dev/null); do
+        (cd "${STACKS[$1]}" && docker compose -p "${PROJECTS[$1]}" logs --timestamps --no-color "$service") >"$RESULTS/stack-logs/${PROJECTS[$1]}-$service.log" 2>&1 || true
+    done
+}
+
 # shellcheck disable=SC2329 # run by the trap below
 finish() {
     local i
     for ((i = 0; i < ${#STACKS[@]}; i++)); do
+        keep_logs "$i"
         (cd "${STACKS[i]}" && docker compose -p "${PROJECTS[i]}" down -v >/dev/null 2>&1) || true
         remove_project "${PROJECTS[i]}"
         # The image was tagged for each stack but the first

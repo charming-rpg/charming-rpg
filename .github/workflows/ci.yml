@@ -215,8 +215,10 @@ jobs:
         timeout-minutes: 100
         run: scripts/test-web.sh
 
+      # Whether the job passed or not: a test tried again and passed (flaky)
+      # leaves a trace and the stacks' logs (stack-logs/), which say why
       - name: Keep the page tests' results
-        if: failure() || cancelled()
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: page-test-results
