@@ -158,6 +158,9 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
       const up = gm.page.locator(".to-hand-up");
       const seen = [];
       for (let i = 0; i < 4; i++) {
+        // A round over waits for the time the GM approves, and the next
+        // is not up until it is drawn
+        await expect(up).not.toHaveText("The round is over.");
         const words = (await up.textContent()).trim();
         seen.push(words);
         expect(await up.evaluate((n) => n.scrollWidth <= n.clientWidth), `"${words}" is cut`).toBe(true);
