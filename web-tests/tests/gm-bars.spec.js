@@ -38,6 +38,9 @@ for (const [width, height] of [[1366, 768], [1920, 1080]]) {
 
 for (const [width, height] of [[1366, 768], [1920, 1080]]) {
   test(`End turn's own button stays in one place on every tab, chosen or not, through a round, at ${width} by ${height}`, async ({ browser }) => {
+    // Three turns through every tab: some eighty steps, which a loaded
+    // machine does not do in 30 seconds
+    test.setTimeout(90000);
     const gm = await signedIn(browser, "gm", { viewport: { width, height } });
     const id = await table(gm, "duel_traps", []);
     expect((await api(gm, "POST", `/worlds/${id}/encounters/current`, { start: true })).status).toBe(200);
