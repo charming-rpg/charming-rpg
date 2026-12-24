@@ -171,6 +171,7 @@ test.describe("the workshop, tidied", () => {
     const catalogue = build.locator(".en-catalogue-box");
 
     await page.setViewportSize({ width: 1300, height: 900 });
+    await expect(map).toBeVisible();
     const narrow = { map: await map.boundingBox(), difficulty: await difficulty.boundingBox(), play: await play.boundingBox(), catalogue: await catalogue.boundingBox() };
     expect(narrow.map.y).toBeLessThan(narrow.catalogue.y);
     expect(narrow.difficulty.y).toBeLessThan(narrow.catalogue.y);
@@ -178,6 +179,7 @@ test.describe("the workshop, tidied", () => {
 
     // With room for two columns the catalogue is beside the map
     await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(map).toBeVisible();
     const wide = { map: await map.boundingBox(), catalogue: await catalogue.boundingBox() };
     expect(wide.catalogue.x).toBeLessThan(wide.map.x);
     await removed(name);
