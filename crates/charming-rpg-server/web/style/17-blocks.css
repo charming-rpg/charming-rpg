@@ -208,11 +208,33 @@
 /* A list, e.g. a scenario's players, as a row of sockets, each with its
  * × to take it out, and a + to add another */
 .blk-list {
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   max-width: 100%;
+}
+
+/* A list said by names, until it is focused: its sockets stay in the row,
+ * clipped out of sight but reached by the keyboard, and shown by focus */
+.blk-list-said {
+  color: #ffffff;
+  cursor: text;
+}
+
+.blk-list-said-by:not(:focus-within) > .blk-list-item,
+.blk-list-said-by:not(:focus-within) > .blk-list-more {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.blk-list-said-by:focus-within > .blk-list-said {
+  display: none;
 }
 
 .blk-list-item {

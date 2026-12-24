@@ -9,7 +9,7 @@ import { Explained, MAKER_LOOK, whyAmount } from "./explain.js";
 import { Prose } from "./prose.js";
 import { Sheet } from "./sheet.js";
 import { h, keysOf } from "./vdom.js";
-import { possessive } from "./words.js";
+import { listWords, possessive } from "./words.js";
 
 // Explain: why a value on the sheet is what it is (see Explain in docs/engine/explain.md), worked
 // out by the module if there is one, and otherwise by the server.
@@ -352,8 +352,7 @@ export function appearing(before, after) {
   return out;
 }
 
-/** Words joined as a list is said: "A", "A and B", "A, B and C". */
-export const listWords = (words) => words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : words.join("");
+export { listWords };
 
 /** What the choice pointed at changes, between the step and the sheet, so
  * a preview is in sight however far down the sheet its values are. */

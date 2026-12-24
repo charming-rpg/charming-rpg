@@ -358,8 +358,7 @@ The workshop's blocks show prose, a field whose shape's `value` is `prose` (an e
 
 ## Lists in the blocks: what is left
 
-The workshop's blocks draw a list of names or entities written simply, e.g. a scenario's `players = [brannoc, wren, ilse, tamsin, novice]`, as a row of sockets, each with its × to take it out and a + to add another, picked from the entities of every file of the design for a list of them, and moved by Alt with ← and → or dragged by its grip, a list laid out one item to a line keeping its layout (batch 66); the brackets and commas are the page's to write. A list worked out, e.g. `[for c in ...]`, and one with fixed options, such as a trigger's `on`, are a socket of their own, as written. Left:
-* **Said in its sentence by names**: "played by Brannoc, Wren, Ilse, Tamsin and Novice", with the sockets on focus
+The workshop's blocks draw a list of names or entities written simply, e.g. a scenario's `players = [brannoc, wren, ilse, tamsin, novice]`, said in its sentence by names, "Ren and Sam", and as a row of sockets on focus, each with its × to take it out and a + to add another, picked from the entities of every file of the design for a list of them, and moved by Alt with ← and → or dragged by its grip, a list laid out one item to a line keeping its layout (batch 66); the brackets and commas are the page's to write. A list worked out, e.g. `[for c in ...]`, and one with fixed options, such as a trigger's `on`, are a socket of their own, as written. Left:
 * **Other lists**: a `list` of anything, and points (see A creature of several, and points, as blocks), are text as written; a map's `cells` are said by how many and picked on the map (see Cells in the blocks in MVP44.md)
 
 **Risk**: low. The page alone.

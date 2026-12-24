@@ -62,6 +62,8 @@ test.describe("lists in the blocks", () => {
     await text.fill((await text.inputValue()).replace("[ren, sam]", "[ren, sam, kim]"));
     const item = (n) => scenario.getByLabel(`players ${n} of scenario ${id}`, { exact: true });
     await expect(item(3)).toHaveValue("kim");
+    // Said by names until it is clicked, which shows its sockets
+    await scenario.locator(".blk-list-said").click();
     // The first dragged past the last, to the end
     await drag(page, scenario.getByRole("button", { name: `Drag ren in players of scenario ${id}` }), item(3));
     await expect(text).toHaveValue(/players\s*=\s*\[sam, kim, ren\]/);
@@ -88,6 +90,7 @@ test.describe("lists in the blocks", () => {
     await expect(scenario.getByLabel(`players 2 of scenario ${id}`, { exact: true })).toHaveValue("sam");
     await expect(page.locator(".kept")).toContainText("Saved");
     // Taken out, and added, in the lines the formatter keeps
+    await scenario.locator(".blk-list-said").click();
     await scenario.getByRole("button", { name: `Take ren out of players of scenario ${id}` }).click();
     await expect(text).toHaveValue(/players\s*=\s*\[\n    sam,\n  \]/);
     await scenario.getByRole("button", { name: `Add to players of scenario ${id}` }).click();
@@ -106,11 +109,38 @@ test.describe("lists in the blocks", () => {
     await page.getByLabel("Text of others.charmrpg").fill('entity "kim" {\n  type = character\n}\n');
     await page.getByRole("button", { name: "Open scenario.charmrpg" }).click();
     await page.getByLabel("View").selectOption("text-blocks");
+    await scenario.locator(".blk-list-said").click();
     await scenario.getByRole("button", { name: `Add to players of scenario ${id}` }).click();
     const added = scenario.getByLabel(`players 3 of scenario ${id}`, { exact: true });
     const list = await added.getAttribute("list");
     await expect(page.locator(`datalist[id="${list}"] option[value="kim"]`)).toHaveCount(1);
     await expect(page.locator(`datalist[id="${list}"] option[value="ren"]`)).toHaveCount(1);
+    await removed(page, name);
+  });
+
+  test("a list is said by names in its sentence, its sockets shown on focus", async () => {
+    const { page, name, id, text, scenario } = await rivals("Said list");
+    // One entity of another file, named there, and one of none
+    await page.getByLabel("Path of a new file").fill("others.charmrpg");
+    await page.getByRole("button", { name: "Add file" }).click();
+    await showText(page);
+    await page.getByLabel("Text of others.charmrpg").fill('entity "kim" {\n  type = character\n  name = "Kimberly"\n}\n');
+    await page.getByRole("button", { name: "Open scenario.charmrpg" }).click();
+    await page.getByLabel("View").selectOption("text-blocks");
+    await text.fill((await text.inputValue()).replace("[ren, sam]", "[ren, sam, kim, nobody]"));
+    const item = (n) => scenario.getByLabel(`players ${n} of scenario ${id}`, { exact: true });
+    const said = scenario.locator(".blk-list-said");
+    // By each entity's name where it has one, from any file, joined as the page joins words
+    await expect(said).toHaveText("Ren, Sam, Kimberly and nobody");
+    await expect(said).toBeVisible();
+    await expect(item(1)).not.toBeInViewport();
+    // The keyboard still reaches every socket, and focus shows them
+    await item(1).focus();
+    await expect(item(1)).toBeInViewport();
+    await expect(said).toBeHidden();
+    await expect(scenario.getByRole("button", { name: `Take ren out of players of scenario ${id}` })).toBeVisible();
+    await item(1).press("Alt+ArrowRight");
+    await expect(text).toHaveValue(/players\s*=\s*\[sam, ren, kim, nobody\]/);
     await removed(page, name);
   });
 });

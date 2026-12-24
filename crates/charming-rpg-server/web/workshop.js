@@ -1174,6 +1174,14 @@ function startBlocks(w) {
     },
     // The entities of every file of the design, for a list of them to pick from
     entities: () => blocksOf({ files: () => w.design.files, call: w.call }, "entity").map(({ block }) => block.labels[0]),
+    // What each is called, by its name, for a list of them to say
+    entityNames: () =>
+      Object.fromEntries(
+        blocksOf({ files: () => w.design.files, call: w.call }, "entity")
+          .map(({ block }) => [block.labels[0], block.body.find((x) => x.kind === "attribute" && x.key === "name")?.value])
+          .map(([id, value]) => [id, value ? Editor.unquoted(value) : null])
+          .filter(([, name]) => name),
+      ),
     // The map cells are picked on, as the design's maps last gave it
     mapOf: (key) => w.maps?.list?.find((m) => m.key === key)?.map ?? null,
   });

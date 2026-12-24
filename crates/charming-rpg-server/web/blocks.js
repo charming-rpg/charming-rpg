@@ -29,6 +29,7 @@ import { GraphView } from "./graph.js";
 import { MapCells, MapCorners } from "./mapcells.js";
 import { Problems } from "./problems.js";
 import { openProse } from "./prosewindow.js";
+import { listWords } from "./words.js";
 import { Dom, Fragment, h, hbutton, hnamed, keyed, keysOf as uniqueKeys, opened, render } from "./vdom.js";
 
 export const Blocks = (() => {
@@ -581,7 +582,17 @@ export const Blocks = (() => {
       );
       const out = items[n]
         ? hnamed(
-            hbutton("×", () => writing(v, [id], () => write(rows.filter((_, k) => k !== n))), "blk-list-out"),
+            hbutton(
+              "×",
+              () => {
+                // The focus stays in the row, on the item beside it, so it stays open
+                if (rows.length > 1) {
+                  v.focus = `${owner}.${key}.${Math.min(n, rows.length - 2)}`;
+                }
+                writing(v, [id], () => write(rows.filter((_, k) => k !== n)));
+              },
+              "blk-list-out",
+            ),
             `Take ${value || "it"} out of ${what}`,
           )
         : null;
@@ -613,7 +624,37 @@ export const Blocks = (() => {
       ),
       `Add to ${what}`,
     );
-    const row = h("span", { className: "blk-list", title: `${SOCKET[kind]}${field.help ? `: ${field.help}` : ""}. Alt with ← and → moves one, or drag it by its grip` }, ...rows.map(itemAt), keyed(more, "more"));
+    // Said by names until it is focused or changed: "Brannoc, Wren and Ilse",
+    // each by its entity's name where it has one. The sockets stay in the
+    // row, out of sight but reached by the keyboard, and shown by focus
+    const names = { ...v.entityNames() };
+    for (const x of v.structure.elements.filter((x) => x.kind === "block" && x.ident === "entity")) {
+      const name = textOf(x, "name");
+      if (name) {
+        names[x.labels[0]] = name;
+      }
+    }
+    const said = items.length > 0 && JSON.stringify(rows) === base;
+    const row = h(
+      "span",
+      {
+        className: `blk-list${said ? " blk-list-said-by" : ""}`,
+        title: `${SOCKET[kind]}${field.help ? `: ${field.help}` : ""}. Alt with ← and → moves one, or drag it by its grip`,
+      },
+      said
+        ? h(
+            "span",
+            {
+              className: "blk-list-said",
+              "aria-hidden": "true",
+              onclick: (event) => event.currentTarget.parentNode.querySelector("input")?.focus(),
+            },
+            listWords(items.map((x) => names[x] ?? x)),
+          )
+        : null,
+      ...rows.map(itemAt),
+      keyed(more, "more"),
+    );
     return { wrap: row, why: h("span", { className: "blk-misfit", role: "status" }) };
   };
 
@@ -2316,7 +2357,7 @@ export const Blocks = (() => {
    * Structure view's are, and says whether it was made; `encounterWizard`, if given, makes an encounter a step at a time (see The encounter wizard in docs/page/gm-screen.md); `goTo` goes to a
    * line of the text.
    */
-  function view({ api, id, edit, goTo, encounterWizard = null, recipes = () => [], recipe = null, editCharacter = null, mapOf = () => null, entities = () => [] }) {
+  function view({ api, id, edit, goTo, encounterWizard = null, recipes = () => [], recipe = null, editCharacter = null, mapOf = () => null, entities = () => [], entityNames = () => ({}) }) {
     const root = document.createElement("div");
     root.className = "blk-view";
     root.setAttribute("role", "region");
@@ -2334,6 +2375,7 @@ export const Blocks = (() => {
       mapOf,
       // The design's entities, of every file, for a list of them to pick from
       entities,
+      entityNames,
       // Cells or corners asked for as text, by their socket, until written
       asText: new Set(),
       // What the file's characters made by choices are, from the design's
