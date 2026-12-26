@@ -315,7 +315,16 @@ async fn server() -> Server {
 }
 
 async fn server_posting(discord: Shared, posting: DiscordPosting) -> Server {
-    let temp = tempfile::tempdir().unwrap();
+    server_in(tempfile::tempdir().unwrap(), discord, posting).await
+}
+
+/// A folder kept in memory, where the computer has one, so a test which
+/// times the server does not time the disk as well.
+fn in_memory() -> tempfile::TempDir {
+    tempfile::tempdir_in("/dev/shm").unwrap_or_else(|_| tempfile::tempdir().unwrap())
+}
+
+async fn server_in(temp: tempfile::TempDir, discord: Shared, posting: DiscordPosting) -> Server {
     let dir = temp.path().to_path_buf();
     write_content(&dir);
     let mut server = Server {
@@ -640,7 +649,10 @@ async fn lines_come_in_order_once_through_limits_and_outages() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_world_never_waits_for_discord() {
-    let server = server().await;
+    // In memory, as each shout is saved before it is answered, and a save
+    // held up by the disk would look like a world waiting for Discord
+    let (discord, at) = stand_in().await;
+    let server = server_in(in_memory(), discord, DiscordPosting::StandIn(at)).await;
     server.linked("players", PLAYERS_HOOK).await;
     server.discord.lock().unwrap().hang = true;
     // Discord hangs for 30 seconds and the poster gives up on a post after
@@ -672,12 +684,20 @@ async fn a_world_never_waits_for_discord() {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
 
+    // Lines recorded since the post failed are counted as the GM asks, not
+    // only when the next one fails.
+    for waiting in 21..=23 {
+        server.shout("red").await;
+        let info = server.discord_info(&server.gm).await;
+        assert_eq!(info["players"]["waiting"], waiting, "{info}");
+    }
+
     // It answers again, and they are posted.
     server.discord.lock().unwrap().hang = false;
     server.shout("blue").await;
     server.until_posted(PLAYERS_HOOK, "Bob").await;
     let lines = server.lines(PLAYERS_HOOK);
-    assert_eq!(lines.iter().filter(|l| *l == "Red shouts.").count(), 20);
+    assert_eq!(lines.iter().filter(|l| *l == "Red shouts.").count(), 23);
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -2045,7 +2045,7 @@ A world's Discord channels (see Discord in docs/server/api-server.md): the playe
 ```
 
 * `server` and `channel` are Discord's ids, as text, as they are too large for JSON numbers. `name` is the webhook's own, which the group chose in Discord. A channel not linked is left out
-* `posted_to` is the last Timeline entry posted. `waiting` is how many lines wait while Discord cannot be reached, and `since` when they began to, in milliseconds. `problem` says what is wrong, e.g. "Discord no longer knows the players' webhook. Make another and paste it here."
+* `posted_to` is the last Timeline entry posted. `waiting` is how many lines wait while Discord cannot be reached, counted as you ask, and `since` when they began to, in milliseconds. `problem` says what is wrong, e.g. "Discord no longer knows the players' webhook. Make another and paste it here."
 * `lost` is `true` when the channel is linked but its webhook could not be read, as after a restore which did not bring the server's key (see Discord in docs/server/api-server.md), and is left out otherwise. Nothing is posted to it, and `problem` says "Its webhook could not be read: the server's key is new, as after a restore. Link it again." `PUT` the webhook again to link it; the lines recorded meanwhile are posted
 * `unavailable` says why nothing is posted on this server, if nothing is: it was started with `--discord off`, or built without Discord
 * A player is given `{"unavailable": ..., "players": {"link": ...}, "voice": {"link": ...}}`: the players' channel's link and the voice channel's, and nothing of the GMs' channel, not even whether there is one

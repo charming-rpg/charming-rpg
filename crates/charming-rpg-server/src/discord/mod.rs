@@ -79,7 +79,7 @@ impl Channel {
     }
 
     /// Who the channel reads the Event Log as.
-    fn viewer(self) -> Viewer {
+    pub(crate) fn viewer(self) -> Viewer {
         match self {
             Channel::Players => Viewer::player(None),
             Channel::Gms => Viewer::gm(None),
@@ -431,7 +431,8 @@ enum Problem {
 /// How posting to a channel is going, which is not kept.
 #[derive(Debug, Default)]
 struct Status {
-    /// Lines read and not yet posted, while Discord cannot be reached.
+    /// Lines read and not yet posted, while Discord cannot be reached, as of
+    /// the last post which failed (see `ChannelInfo::unreachable`).
     waiting: u64,
     /// When they began to wait, in milliseconds since the Unix epoch.
     since: Option<u64>,
@@ -523,6 +524,11 @@ pub struct ChannelInfo {
     /// is linked again (see Discord in docs/server/api-server.md).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub lost: bool,
+    /// Whether lines wait as Discord cannot be reached. `waiting` is then
+    /// only as of the last post which failed, up to `RETRY_MOST` ago, so
+    /// whoever tells the GM counts the world's lines after `posted_to`.
+    #[serde(skip)]
+    pub unreachable: bool,
 }
 
 /// A voice channel's link.
@@ -798,6 +804,7 @@ impl Discord {
                     Hook::Open(_) => status.problem.map(|p| problem_text(p, channel)),
                 },
                 lost: matches!(linked.hook, Hook::Lost { .. }),
+                unreachable: status.problem == Some(Problem::Unreachable),
             })
         };
         Ok(DiscordInfo {

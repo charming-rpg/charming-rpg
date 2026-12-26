@@ -13,8 +13,10 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tracing::Instrument;
 
-use super::{Answer, ApiError, Body, Sent, authorise, authorise_keeper, blocking, on_world};
-use crate::discord::{Asked, Channel, DiscordInfo, LinkError, voice_link, webhook};
+use super::{
+    Answer, ApiError, Body, Sent, authorise, authorise_keeper, blocking, on_world, read_world,
+};
+use crate::discord::{Asked, Channel, ChannelInfo, DiscordInfo, LinkError, voice_link, webhook};
 use crate::notices::discord_notice;
 use crate::worlds::Worlds;
 use charming_rpg_storage::Role;
@@ -76,9 +78,36 @@ fn told(info: DiscordInfo, role: Role) -> Value {
     }))
 }
 
+/// Counts the lines waiting for `channel` now, while Discord cannot be
+/// reached: its poster counts them only as a post fails, and more may have
+/// been recorded since. If the world cannot be read, the poster's count
+/// stands.
+async fn count_waiting(
+    worlds: &Arc<Worlds>,
+    world: &str,
+    channel: Channel,
+    told: Option<&mut ChannelInfo>,
+) {
+    let Some(told) = told.filter(|t| t.unreachable) else {
+        return;
+    };
+    let after = told.posted_to;
+    let lines = read_world(worlds, world, move |g| {
+        Ok(g.event_log_after_for(after, channel.viewer()).len())
+    })
+    .await;
+    if let Ok(lines) = lines {
+        told.waiting = lines as u64;
+    }
+}
+
 async fn info_for(worlds: &Arc<Worlds>, world: &str, role: Role) -> Answer<Value> {
     let (w, id) = (Arc::clone(worlds), world.to_string());
-    let info = blocking(move || Ok(w.discord().info(&id)?)).await?;
+    let mut info = blocking(move || Ok(w.discord().info(&id)?)).await?;
+    if role == Role::Gm {
+        count_waiting(worlds, world, Channel::Players, info.players.as_mut()).await;
+        count_waiting(worlds, world, Channel::Gms, info.gms.as_mut()).await;
+    }
     Ok(Json(told(info, role)))
 }
 
