@@ -61,7 +61,7 @@ Other game systems are published apart, each in a repository of its own. [Fifth]
 The quickest way to try Charming is to play a world in your terminal. You need [Rust](https://rustup.rs) 1.96 or later:
 
 ```
-git clone git@github.com:charming-rpg/charming-rpg.git
+git clone https://github.com/charming-rpg/charming-rpg.git
 cd charming-rpg
 cargo run -p charming-rpg-cli -- new content/systems/uugh content/scenarios/morning_bonk bonk.db
 ```

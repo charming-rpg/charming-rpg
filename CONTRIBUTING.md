@@ -25,7 +25,7 @@ Please don't report a security problem in a public issue. Use **Report a vulnera
 
 ## Suggesting a change
 
-For anything larger than a small fix, open an issue first and say what you have in mind. Charming is before its first release: fixes, tests, documents and building blocks for the language come first, and new features may wait until after it.
+For anything larger than a small fix, open an issue first and say what you have in mind. Charming is an alpha: fixes, tests, documents and building blocks for the language come first, and new features may wait.
 
 The documents are the source of truth. A change in behaviour updates the document that specifies it, in the same pull request: `DSL.md`, `ENGINE.md`, `PAGE.md`, `SERVER.md` and `FEATURES.md` are indexes of their sections in `docs/`.
 
@@ -39,7 +39,7 @@ You need:
 * [prek](https://github.com/j178/prek), which runs the checks for you on every commit, and every test before a push
 
 ```
-git clone git@github.com:charming-rpg/charming-rpg.git
+git clone https://github.com/charming-rpg/charming-rpg.git
 cd charming-rpg
 prek install
 prek install --hook-type pre-push
