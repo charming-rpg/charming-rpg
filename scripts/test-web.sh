@@ -17,6 +17,9 @@
 # an origin of their own, https://127.0.0.1 (web-tests/s3.yml), and says
 # afterwards what the bucket holds, e.g. `CHARMING_WEB_TEST_FILES=s3
 # scripts/test-web.sh tests/assets.spec.js`.
+# The worlds and databases are kept in memory (web-tests/memory.yml), so tests
+# do not wait for a disk something else keeps busy; CHARMING_WEB_TEST_DATA=disk
+# keeps them on the disk, as a real server's are, e.g. to time the page's saves.
 # The stack takes no world tokens, as a server with sign-in does not unless
 # started to; CHARMING_WEB_TEST_WORLD_TOKENS=on starts it with them
 # (web-tests/world-tokens.yml), for the tests of the page where it offers them
@@ -43,6 +46,11 @@ s3)
     [ "$SHARDS" -eq 1 ] || { echo "CHARMING_WEB_TEST_FILES=s3 runs with one shard." >&2; exit 2; }
     ;;
 *) echo "CHARMING_WEB_TEST_FILES is s3, or not set." >&2; exit 2 ;;
+esac
+case "${CHARMING_WEB_TEST_DATA:-memory}" in
+memory) export COMPOSE_FILE="$COMPOSE_FILE:$ROOT/web-tests/memory.yml" ;;
+disk) ;;
+*) echo "CHARMING_WEB_TEST_DATA is memory or disk, or not set." >&2; exit 2 ;;
 esac
 case "${CHARMING_WEB_TEST_WORLD_TOKENS:-}" in
 "") ;;

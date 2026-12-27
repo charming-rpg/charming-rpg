@@ -1,0 +1,18 @@
+# The page's tests keep their worlds and databases in memory, as they are
+# thrown away once the tests end, so a test's 8 seconds do not go on waiting
+# for a disk which a build beside it keeps busy (see scripts/test-web.sh in
+# docs/DEVELOPERS.md). A volume in memory lasts as long as a container uses
+# it: a server stopped and started again finds no worlds. `size` is the most
+# each may hold, not what it takes.
+volumes:
+  postgres-data:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1g
+  worlds:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      # The server's user (see Dockerfile)
+      o: size=2g,uid=65532,gid=65532,mode=0755
