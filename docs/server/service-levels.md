@@ -29,6 +29,8 @@ On 2026-12-26, over the 15 days Prometheus kept then, most of it AI agents play-
 
 The dashboard **Charming's service levels** (`deploy/grafana/dashboards/service-levels.json`) shows each over 28 days, how much of its budget is left, and the last day beside it. Answers needs Envoy's own metrics (see Envoy's own metrics, log and traces in docs/server/stack.md), and is empty without them; Waits needs only the Grafana stack.
 
+**The first failure counts too.** Envoy has no count of `503`s until there is one, and Prometheus' `increase` takes a count's first value as where it began, not as growth, so failures alone would show as none. The dashboard adds the first value of each count which began within the time shown. Waits leaves it out, as it hides few: 42 of some 1,770 clicks when it was measured, which moved the number by a tenth of a percent.
+
 **When a budget is spent**, an issue is logged, with the number and what spent it, and triaged with the rest: it stops no other work by itself (decided by the user, 2026-12-26). Google's own practice is to put reliability first until the number is back; a table's evening is not a service at that scale, and not every error is critical.
 
 **Nobody is woken by them.** An alert on how fast a budget is spent needs steady traffic, and a table plays an evening a week: with ten requests in an hour, one failure is a tenth of them (see [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/)). So they are read each week, and before a release. A fault too rare for so few requests to show is looked for by a test which makes it certain, as `scripts/test-envoy.sh` does.
