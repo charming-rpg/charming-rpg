@@ -2,7 +2,8 @@
 # Tests the stamps of scripts/test.sh (see Stamps in it, and Tests by group in
 # docs/DEVELOPERS.md): a group which passed is skipped on the same content, and
 # runs again when something it reads changes. It works in a throwaway
-# repository, with stand-ins for cargo, rustc and docker, so it takes a second:
+# repository, with stand-ins for cargo, rustc and docker, so it takes seconds.
+# It also tests that the throwaway PostgreSQL leaves nothing behind:
 #
 #   scripts/test-stamps.sh
 set -euo pipefail
@@ -156,6 +157,51 @@ case "$out" in
 *"use one of smoke dsl engine"*) echo "ok: an unknown group is told with the groups" ;;
 *) echo "FAIL: an unknown group is not told with the groups: $out"; fail=1 ;;
 esac
+
+# Nor this: the throwaway PostgreSQL leaves nothing behind. The stand-in keeps
+# a volume for each container, as the image asks for one, and as Docker does
+# drops it with the container only when told to (`rm -v`)
+export DOCKER_HAS="$WORK/docker-has"
+mkdir -p "$DOCKER_HAS"
+cat >"$WORK/bin/docker" <<'STUB'
+#!/bin/bash
+name="${*: -1}"
+case "$1" in
+run)
+    name=$(sed 's/.*--name \([^ ]*\).*/\1/' <<<"$*")
+    touch "$DOCKER_HAS/container-$name" "$DOCKER_HAS/volume-$name" "$DOCKER_HAS/../docker-ran"
+    ;;
+port) echo "127.0.0.1:5432" ;;
+rm)
+    rm -f "$DOCKER_HAS/container-$name"
+    case " $* " in *" -v "*) rm -f "$DOCKER_HAS/volume-$name" ;; esac
+    ;;
+esac
+STUB
+leaves_nothing() { # what
+    local left
+    left=$(ls "$DOCKER_HAS")
+    if [ ! -e "$WORK/docker-ran" ]; then
+        echo "FAIL: $1: PostgreSQL was not started"
+        fail=1
+    elif [ -n "$left" ]; then
+        echo "FAIL: $1 leaves in Docker: $left"
+        fail=1
+    else
+        echo "ok: $1 leaves nothing in Docker"
+    fi
+    rm -f "$DOCKER_HAS"/* "$WORK/docker-ran"
+}
+CHARMING_TEST_FORCE=1 scripts/test.sh storage >/dev/null 2>&1 || true
+leaves_nothing "a run with PostgreSQL"
+# Stopped part way: cargo stops the script which ran it, by its process group
+cat >"$WORK/bin/cargo" <<'STUB'
+#!/bin/bash
+[ "${1:-}" = "-V" ] && { echo "cargo stub"; exit 0; }
+kill -TERM 0
+STUB
+CHARMING_TEST_FORCE=1 setsid --wait scripts/test.sh storage >/dev/null 2>&1 || true
+leaves_nothing "a run stopped part way"
 
 [ $fail -eq 0 ] && echo "The stamps work."
 exit $fail

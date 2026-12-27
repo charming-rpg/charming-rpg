@@ -180,7 +180,8 @@ with_postgres() {
         "$@"
         return
     fi
-    trap 'docker rm -f "$name" >/dev/null 2>&1' EXIT
+    # With its volume (-v), which would else be left behind, 50 MB a run
+    trap 'docker rm -f -v "$name" >/dev/null 2>&1' EXIT
     port=$(docker port "$name" 5432/tcp | head -n 1 | sed 's/.*://')
     for _ in $(seq 60); do
         docker exec "$name" pg_isready -q -U postgres -h 127.0.0.1 && break
@@ -188,7 +189,7 @@ with_postgres() {
     done
     CHARMING_TEST_DATABASE_URL="postgres://postgres:test@127.0.0.1:$port/postgres" "$@"
     status=$?
-    docker rm -f "$name" >/dev/null 2>&1
+    docker rm -f -v "$name" >/dev/null 2>&1
     trap - EXIT
     return $status
 }
