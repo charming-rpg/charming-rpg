@@ -67,10 +67,16 @@ test.describe("the page keeps drawing", () => {
   test("an error while drawing is said, with Reload, and goes when drawing works", async () => {
     await atTheMap();
     const { page } = gm;
+    // None until the test gives it back: the page may still be reading the
+    // world, and would set what it reads, and draw, before the bar is seen
     await page.evaluate(() => {
       const { session, render } = window.charming;
-      session.summaryKept = session.summary;
-      session.summary = null;
+      window.__summary = session.summary;
+      Object.defineProperty(session, "summary", {
+        configurable: true,
+        get: () => null,
+        set: (read) => { window.__summary = read; },
+      });
       render();
     });
     const bar = page.locator("#draw-error");
@@ -78,7 +84,7 @@ test.describe("the page keeps drawing", () => {
     await expect(bar.getByRole("button", { name: "Reload" })).toBeVisible();
     await page.evaluate(() => {
       const { session, render } = window.charming;
-      session.summary = session.summaryKept;
+      Object.defineProperty(session, "summary", { configurable: true, enumerable: true, writable: true, value: window.__summary });
       render();
     });
     await expect(bar).toHaveCount(0);
