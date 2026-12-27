@@ -205,6 +205,11 @@ impl<S> Accept<TcpStream, S> for Connections {
             },
             None => None,
         };
+        // An answer is sent as it is written: held back until the client says
+        // it has the last part (Nagle's algorithm), the first answer on a new
+        // TLS connection waits some 40 ms. One which cannot be told so still
+        // works, only later
+        let _ = stream.set_nodelay(true);
         self.open.fetch_add(1, Ordering::Relaxed);
         std::future::ready(Ok((
             Held {
@@ -214,5 +219,24 @@ impl<S> Accept<TcpStream, S> for Connections {
             },
             service,
         )))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A connection taken sends what it is given at once: held back (Nagle's
+    /// algorithm), the first answer on a new TLS connection took 43 ms, not 1.
+    #[tokio::test]
+    async fn a_connection_taken_holds_no_answer_back() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let _client = TcpStream::connect(listener.local_addr().unwrap())
+            .await
+            .unwrap();
+        let (stream, _) = listener.accept().await.unwrap();
+        assert!(!stream.nodelay().unwrap(), "held back until told otherwise");
+        let (held, ()) = Connections::new(1).accept(stream, ()).await.unwrap();
+        assert!(held.inner.nodelay().unwrap());
     }
 }
