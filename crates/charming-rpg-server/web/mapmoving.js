@@ -262,6 +262,23 @@ export async function finish(send, kind = "action") {
  * it right is kept, once the server has accepted it. */
 export function edit(body, undoing = false) {
   const back = undoing ? null : opposite(body);
+  return inTurn(async () => ({ body, back }), body.kind === "place" ? "move" : "action", undoing);
+}
+
+/** Sends an edit made from what the map holds, as an area's is from the cells
+ * it has: `make` is given the map as the server has it once the edits before
+ * are done, not the one drawn, which has not heard of them yet, and gives the
+ * edit, or `null` for none. */
+export function editFrom(make) {
+  const { id } = state.map;
+  return inTurn(async () => {
+    const map = await fromServer(`/maps/${id}`);
+    const body = make(map);
+    return body && { body, back: opposite(body, map) };
+  }, "action");
+}
+
+function inTurn(making, kind, undoing = false) {
   // What Undo said is old news once something else is done
   if (!undoing && state.parts && ["Undone.", "Nothing to undo."].includes(state.parts.status.textContent)) {
     state.parts.status.textContent = toolHint(state.tool);
@@ -270,13 +287,18 @@ export function edit(body, undoing = false) {
   // server's order, and what the map says of the last, which is the order of
   // the replies, tell of the same one
   const sent = state.editing.then(() => finish(async () => {
+    const made = await making();
+    if (!made) {
+      return { kind: "none" };
+    }
+    const { body, back } = made;
     const outcome = await fromServer("/edits", { method: "POST", body });
     if (back && outcome?.kind === "accepted") {
       undos.push(back);
       undos.splice(0, Math.max(0, undos.length - UNDO_LIMIT));
     }
     return outcome;
-  }, body.kind === "place" ? "move" : "action"));
+  }, kind));
   state.editing = sent.catch(() => {});
   return sent;
 }

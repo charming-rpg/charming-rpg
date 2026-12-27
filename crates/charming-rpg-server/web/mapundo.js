@@ -32,8 +32,9 @@ const newestOf = (list, key = "id") => {
 
 /** The edit which puts this right, or a function giving it once the map has
  * come back, as a new thing's number is the server's. `null` if nothing
- * does. */
-export function opposite(body) {
+ * does. An area is put back as it is on `map`, the map drawn unless a newer
+ * one is given. */
+export function opposite(body, map = state.map) {
   switch (body.kind) {
     case "place":
     case "unplace":
@@ -41,7 +42,7 @@ export function opposite(body) {
     case "move":
       return body.to === "off_map" ? holdingOf(body.entity) : null;
     case "batch": {
-      const back = body.edits.map(opposite).reverse();
+      const back = body.edits.map((b) => opposite(b, map)).reverse();
       return back.every((b) => b && typeof b !== "function") ? { kind: "batch", edits: back } : null;
     }
     case "barrier": {
@@ -119,10 +120,10 @@ export function opposite(body) {
       return back.length === 0 ? null : back.length === 1 ? back[0] : { kind: "batch", edits: back };
     }
     case "region": {
-      const was = state.map.regions.find((r) => r.name === body.name);
+      const was = map.regions.find((r) => r.name === body.name);
       return was
-        ? { kind: "region", map: state.map.id, name: was.name, label: was.label, visible: was.visible, cells: was.cells ?? [] }
-        : { kind: "region", map: state.map.id, name: body.name, remove: true };
+        ? { kind: "region", map: map.id, name: was.name, label: was.label, visible: was.visible, cells: was.cells ?? [] }
+        : { kind: "region", map: map.id, name: body.name, remove: true };
     }
     case "fog":
       return body.cells ? { ...body, revealed: !body.revealed } : null;

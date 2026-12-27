@@ -5,7 +5,7 @@ import { cellShade } from "./mapaim.js";
 import { stretches } from "./mapdraw.js";
 import { svg } from "./mapgeometry.js";
 import { pointIn } from "./mapinput.js";
-import { edit } from "./mapmoving.js";
+import { edit, editFrom } from "./mapmoving.js";
 import { same } from "./mapruler.js";
 import { drawing, state } from "./mapstate.js";
 import { looksOf } from "./maptiles.js";
@@ -278,20 +278,18 @@ function paintCellsNow(cells) {
   if (state.tool === "land") {
     return edit({ kind: "paint", map: state.map.id, terrain: name, label: name, color: held.color, cells, on: !held.off });
   }
-  // An area is typed by its label: the one it is, or a new one, keyed from it
-  const key = areaKey(name);
-  const had = state.map.regions.find((r) => r.name === key)?.cells ?? [];
-  const kept = had.filter((c) => !held.off || !cells.some((d) => same(c, d)));
-  const added = held.off ? [] : cells.filter((c) => !had.some((d) => same(c, d)));
-  // What players read is what was typed, or the label the area has
-  const label = state.map.regions.find((r) => r.name === key)?.label || name;
-  return edit({
-    kind: "region",
-    map: state.map.id,
-    name: key,
-    label,
-    visible: !held.hidden,
-    cells: [...kept, ...added],
+  // An area is typed by its label: the one it is, or a new one, keyed from it.
+  // The cells it has are those the server has for it as this is sent, so a
+  // stroke adds to one just before it which the page has not read back
+  const { off, hidden } = held;
+  return editFrom(({ id, regions }) => {
+    const key = areaKey(name, regions);
+    const was = regions.find((r) => r.name === key);
+    const had = was?.cells ?? [];
+    const kept = had.filter((c) => !off || !cells.some((d) => same(c, d)));
+    const added = off ? [] : cells.filter((c) => !had.some((d) => same(c, d)));
+    // What players read is what was typed, or the label the area has
+    return { kind: "region", map: id, name: key, label: was?.label || name, visible: !hidden, cells: [...kept, ...added] };
   });
 }
 
@@ -313,10 +311,12 @@ export function areaKey(typed, regions = state.map?.regions ?? []) {
 
 export function removeArea() {
   const typed = drawing.area.label.trim();
-  const name = typed ? areaKey(typed) : "";
-  if (state.map.regions.some((r) => r.name === name)) {
-    edit({ kind: "region", map: state.map.id, name, remove: true });
-  } else {
+  return editFrom(({ id, regions }) => {
+    const name = typed ? areaKey(typed, regions) : "";
+    if (regions.some((r) => r.name === name)) {
+      return { kind: "region", map: id, name, remove: true };
+    }
     state.parts.status.textContent = "Give the name of an area on this map.";
-  }
+    return null;
+  });
 }

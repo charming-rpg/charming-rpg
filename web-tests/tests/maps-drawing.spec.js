@@ -252,6 +252,44 @@ test.describe("drawing a map", () => {
     await toolButton(gm, "Select").click();
   });
 
+  test("an area is painted, taken away and undone as fast as the GM is, before the page has read the map again", async () => {
+    const w = await atTheTable("square");
+    await toolButton(gm, "Areas").click();
+    await gm.page.getByLabel("Area", { exact: true }).fill("The far wall");
+    // The page hears late of what it changed, as over a slow connection
+    const maps = new RegExp(`/worlds/${w.id}/maps/${w.map}(\\?|$)`);
+    await gm.page.route(maps, async (route) => {
+      await new Promise((done) => setTimeout(done, 600));
+      await route.continue();
+    });
+    // Which strokes the area holds: the upper, the lower
+    const strokes = async () => {
+      const rows = ((await read(w)).regions.find((r) => r.name === "the_far_wall")?.cells ?? []).map((c) => Number(c.y));
+      return [rows.some((y) => y < 4), rows.some((y) => y > 4)];
+    };
+    const lower = async () => drag(gm, await spot(gm, 0.97, 0.7), await spot(gm, 0.97, 0.8));
+    // The second stroke adds to the first, which the page has not heard of
+    await drag(gm, await spot(gm, 0.97, 0.3), await spot(gm, 0.97, 0.4));
+    await lower();
+    await expect.poll(strokes).toEqual([true, true]);
+    // Undo takes back the second alone
+    await toolButton(gm, "Undo").click();
+    await expect.poll(strokes).toEqual([true, false]);
+    await lower();
+    await expect.poll(strokes).toEqual([true, true]);
+    await gm.page.getByRole("button", { name: "Remove area" }).click();
+    await expect.poll(strokes).toEqual([false, false]);
+    // A new area is there to take away as soon as it is painted
+    await gm.page.getByLabel("Area", { exact: true }).fill("The near wall");
+    await lower();
+    await gm.page.getByRole("button", { name: "Remove area" }).click();
+    await expect(gm.page.locator(".map-status")).not.toContainText("Give the name of an area");
+    await expect.poll(async () => (await read(w)).regions.length).toBe(0);
+    // What is still late is waited for, or it would answer in the next test
+    await gm.page.unrouteAll({ behavior: "wait" });
+    await toolButton(gm, "Select").click();
+  });
+
   test("the GM puts a site on the map, and a player goes in by it and comes out on the same cell", async () => {
     const w = await atTheTable("traps");
     await toolButton(gm, "Sites").click();
