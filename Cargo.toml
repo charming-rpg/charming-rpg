@@ -24,6 +24,13 @@ cast_precision_loss = "deny"
 redundant_clone = "warn"
 nonminimal_bool = "warn"
 
+# A panic's trace says the file and the line, and that is all a debug build
+# keeps of what debuggers read: with the rest, for the values of variables,
+# the test programs took nearly three times the disk (see Building in
+# docs/DEVELOPERS.md). CARGO_PROFILE_DEV_DEBUG=full builds with it all
+[profile.dev]
+debug = "line-tables-only"
+
 # The server's build script compresses the page's files with brotli at its
 # best, which unoptimised takes twenty seconds (see `compress` in
 # crates/charming-rpg-server/build.rs)
