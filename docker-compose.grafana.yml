@@ -54,6 +54,9 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+      # Over the 28 days of the service levels (docs/server/service-levels.md);
+      # Prometheus keeps 15 unless told
+      - --storage.tsdb.retention.time=35d
       # Written to by Alloy, with Charming's metrics, and by Tempo, with
       # each route's rate, errors and time, linked to traces by exemplars
       - --web.enable-remote-write-receiver

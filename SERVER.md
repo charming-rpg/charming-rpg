@@ -18,7 +18,8 @@ Elsewhere:
 5. [Users and their libraries](docs/server/users.md): The users' store, clearing, and the characters in a library.
 6. [Who is who in a world](docs/server/roles.md): Where a role comes from, members, who is online, seats, the automatic GM and invitations.
 7. [Running the stack](docs/server/stack.md): The local stack in Docker: backups, certificates, PostgreSQL, Google and Discord sign-in, Envoy, Grafana and scripts.
-8. [Versions](docs/server/versions.md): What `charming-rpg --version` says, and how the commit is recorded.
+8. [Service levels](docs/server/service-levels.md): How well a table is served, measured at Envoy and in the page, and what it should be.
+9. [Versions](docs/server/versions.md): What `charming-rpg --version` says, and how the commit is recorded.
 
 ## Every section
 
@@ -97,4 +98,7 @@ Elsewhere:
   * [The Grafana stack](docs/server/stack.md#the-grafana-stack)
   * [Envoy's own metrics, log and traces](docs/server/stack.md#envoys-own-metrics-log-and-traces)
   * [Scripts](docs/server/stack.md#scripts)
+* [Service levels](docs/server/service-levels.md)
+  * [Where they stood](docs/server/service-levels.md#where-they-stood)
+  * [Reading them](docs/server/service-levels.md#reading-them)
 * [Versions](docs/server/versions.md)
