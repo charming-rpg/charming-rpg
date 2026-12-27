@@ -506,7 +506,7 @@ async fn id_tokens_which_are_not_good_give_no_session() {
             jsonwebtoken::encode(
                 &header_with(Algorithm::HS256, Some(KEY_ID)),
                 &good,
-                &EncodingKey::from_secret(CLIENT_SECRET.as_bytes()),
+                &EncodingKey::from_secret(CLIENT_SECRET.as_bytes()).unwrap(),
             )
             .unwrap(),
         ),
@@ -940,7 +940,7 @@ async fn only_this_servers_sessions_are_sessions() {
     let forged = jsonwebtoken::encode(
         &Header::new(Algorithm::HS256),
         &claims,
-        &EncodingKey::from_secret(b"not the secret, though it is long enough"),
+        &EncodingKey::from_secret(b"not the secret, though it is long enough").unwrap(),
     )
     .unwrap();
     // Signed well, for something else.
@@ -949,7 +949,7 @@ async fn only_this_servers_sessions_are_sessions() {
     let other = jsonwebtoken::encode(
         &Header::new(Algorithm::HS256),
         &other,
-        &EncodingKey::from_secret(SESSION_SECRET.as_bytes()),
+        &EncodingKey::from_secret(SESSION_SECRET.as_bytes()).unwrap(),
     )
     .unwrap();
     // The provider's own token is not one of this server's sessions.

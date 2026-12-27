@@ -390,6 +390,8 @@ impl SignIn {
             .map(way)
             .collect::<Result<Vec<_>, _>>()?;
         let secret = config.session_secret.as_bytes();
+        let unusable =
+            |e: &dyn std::fmt::Display| format!("the session secret cannot be used: {e}");
         let known = Arc::new(RwLock::new(Known::default()));
         read_standing(config.users.as_ref(), &known);
         keep_standing(Arc::downgrade(&known), Arc::clone(&config.users));
@@ -404,8 +406,8 @@ impl SignIn {
             world_tokens: config.world_tokens,
             users: Arc::clone(&config.users),
             agent: agent(config.ca.as_deref())?,
-            signing: EncodingKey::from_secret(secret),
-            checking: DecodingKey::from_secret(secret),
+            signing: EncodingKey::from_secret(secret).map_err(|e| unusable(&e))?,
+            checking: DecodingKey::from_secret(secret).map_err(|e| unusable(&e))?,
             known,
             kept: Mutex::new(Kept::default()),
             failing: Mutex::default(),

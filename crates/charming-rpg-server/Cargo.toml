@@ -21,7 +21,7 @@ axum = "0.8"
 axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
 # A table's agreements, signed in the browser with WebCrypto's ECDSA on
 # P-256, and checked here (see Agreements recorded and signed in MVP62.md).
-# Both are in the lock already, by jsonwebtoken.
+# `p256` is the version jsonwebtoken has, so there is one of it.
 base64 = "0.22"
 charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
 charming-rpg-engine = { version = "0.2.0", path = "../charming-rpg-engine", features = ["trace"] }
@@ -33,14 +33,14 @@ getrandom = "0.3"
 hmac = "0.12"
 hyper-util = { version = "0.1", features = ["server-auto", "tokio"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
-jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
 # Traces and metrics sent by OTLP over HTTP, by `ureq`, to a collector such
 # as Grafana Alloy (see Traces, logs and metrics in docs/server/api-server.md).
 opentelemetry = { version = "0.33", default-features = false, features = ["metrics", "trace"] }
 opentelemetry-http = { version = "0.33", default-features = false }
 opentelemetry-otlp = { version = "0.33", default-features = false, features = ["http-proto", "metrics", "trace"] }
 opentelemetry_sdk = { version = "0.33", default-features = false, features = ["metrics", "trace"] }
-p256 = { version = "0.13", default-features = false, features = ["ecdsa"] }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa"] }
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
@@ -69,7 +69,7 @@ charming-rpg-wasm = { path = "../charming-rpg-wasm" }
 charming-rpg-storage = { path = "../charming-rpg-storage", features = ["memory"] }
 flate2 = "1"
 http-body-util = "0.1"
-jsonwebtoken = { version = "11", default-features = false, features = ["rust_crypto", "use_pem"] }
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto", "use_pem"] }
 opentelemetry_sdk = { version = "0.33", default-features = false, features = ["metrics", "trace", "testing"] }
 tempfile = "3"
 tower = { version = "0.5", features = ["util"] }

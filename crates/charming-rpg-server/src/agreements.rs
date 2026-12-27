@@ -12,7 +12,7 @@
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use p256::EncodedPoint;
+use p256::Sec1Point;
 use p256::ecdsa::signature::Verifier;
 use p256::ecdsa::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -97,8 +97,8 @@ pub fn check_key(key: &PublicKey) -> Result<VerifyingKey, String> {
             .ok_or_else(|| format!("a key's `{what}` must be 32 bytes in base64url"))
     };
     let (x, y) = (coordinate(&key.x, "x")?, coordinate(&key.y, "y")?);
-    let point = EncodedPoint::from_affine_coordinates(&x.into(), &y.into(), false);
-    VerifyingKey::from_encoded_point(&point).map_err(|_| "that key is not a point on P-256".into())
+    let point = Sec1Point::from_affine_coordinates(&x.into(), &y.into(), false);
+    VerifyingKey::from_sec1_point(&point).map_err(|_| "that key is not a point on P-256".into())
 }
 
 /// Whether `signature`, in base64url, is `key`'s of `statement`.
@@ -122,7 +122,7 @@ mod tests {
     use p256::ecdsa::signature::Signer;
 
     fn key_of(signing: &SigningKey) -> PublicKey {
-        let point = signing.verifying_key().to_encoded_point(false);
+        let point = signing.verifying_key().to_sec1_point(false);
         PublicKey {
             kty: "EC".into(),
             crv: "P-256".into(),
@@ -178,6 +178,24 @@ mod tests {
         assert!(verify(&other, &text, &sent).is_err());
         assert!(verify(&key, &text, "not base64!").is_err());
         assert!(verify(&key, &text, &URL_SAFE_NO_PAD.encode([1; 10])).is_err());
+    }
+
+    /// A browser gives either of a signature's two forms, `s` or its
+    /// opposite, about as often, so both are good. A library which took the
+    /// low one alone would refuse half of what is signed.
+    #[test]
+    fn a_signature_is_good_with_either_s() {
+        let signing = SigningKey::from_slice(&[7; 32]).unwrap();
+        let key = key_of(&signing);
+        let text = statement().text();
+        let signature: Signature = signing.sign(text.as_bytes());
+        let (r, s) = signature.split_scalars();
+        let other = Signature::from_scalars(r, -s).unwrap();
+        assert_ne!(signature, other);
+        for signature in [signature, other] {
+            let sent = URL_SAFE_NO_PAD.encode(signature.to_bytes());
+            assert_eq!(verify(&key, &text, &sent), Ok(()));
+        }
     }
 
     #[test]

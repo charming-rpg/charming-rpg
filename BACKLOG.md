@@ -2113,12 +2113,6 @@ Left open as the language was first written:
 
 **Risk**: low. Each adds to what is there.
 
-## Advisories in the signing-in libraries
-
-`cargo audit` reports two advisories through `jsonwebtoken`: RUSTSEC-2023-0071 in `rsa` 0.9, which has no fix, and RUSTSEC-2026-0387 in `crypto-bigint` 0.5. Both are timing attacks on private key operations. The server holds no such key: it signs its own tokens with HS256 and a shared secret, and only verifies RSA and elliptic curve signatures, with public keys. So neither reaches it, but they stay until `jsonwebtoken` moves on.
-
-**Risk**: low. It needs a new version of a dependency, and no change here.
-
 ## The map's parts, loaded alone
 
 `map.js` is split into 27 parts (`mapstate.js` holding the state they share, and `mapdraw.js`, `mapinput.js` and the rest), but they import each other in cycles, e.g. `mapinput.js` and `map.js`, so no part can be loaded or tested without the whole map. Passing in what each calls of another, rather than importing it, would let each be tested alone.

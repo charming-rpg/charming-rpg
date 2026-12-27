@@ -270,7 +270,7 @@ fn browser_key(seed: u8) -> (p256::ecdsa::SigningKey, Value) {
     use base64::Engine;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     let signing = p256::ecdsa::SigningKey::from_slice(&[seed; 32]).unwrap();
-    let point = signing.verifying_key().to_encoded_point(false);
+    let point = signing.verifying_key().to_sec1_point(false);
     let public = json!({
         "kty": "EC",
         "crv": "P-256",
