@@ -136,9 +136,21 @@ async function readWelcome(page) {
  * closed ("socket hang up"), as the browser itself does. Playwright sends it
  * from Node, on a connection kept from an earlier request, which the server
  * closes after 10 seconds with nothing on it (see Limits in
- * docs/server/api-server.md): a request sent just then is lost. */
-// eslint-disable-next-line no-restricted-syntax -- the one call, which sends again
-const passOn = (route, options = {}) => route.fetch({ maxRetries: 2, ...options });
+ * docs/server/api-server.md): a request sent just then is lost. Each one sent
+ * again is said, which scripts/test-web.sh counts, so one lost for another
+ * reason is not hidden. */
+async function passOn(route, options = {}) {
+  for (let left = 2; ; left--) {
+    try {
+      // eslint-disable-next-line no-restricted-syntax -- the one call, sent again here
+      return await route.fetch(options);
+    } catch (e) {
+      if (left === 0 || !/socket hang up|ECONNRESET/.test(e.message)) throw e;
+      const { pathname } = new URL(route.request().url());
+      console.log(`Sent again by passOn, at ${new Date().toISOString()}: ${route.request().method()} ${pathname}: ${e.message.split("\n")[0]}`);
+    }
+  }
+}
 
 /** Asks the API, as whoever is signed in on this page: by the browser's
  * cookie, as the page's own requests are (see Sessions in cookies in

@@ -241,6 +241,10 @@ else
         fi
     done
     echo "All shards: $([ "$status" -eq 0 ] && echo passed || echo FAILED), in $((SECONDS - started)) seconds of testing."
+    # Not a failure, but not hidden: more than one or two says something else
+    # closes connections (see passOn in web-tests/tests/helpers.js)
+    again=$(cat "$RESULTS"/shard-*.log | grep -F 'Sent again by passOn' || true)
+    [ -z "$again" ] || printf 'Requests lost on a closed connection, and sent again: %s\n%s\n' "$(wc -l <<<"$again")" "$again"
     python3 -I "$ROOT/scripts/web-shards.py" times "$TIMES" "$RESULTS"/shard-*.log || true
 fi
 if [ "${CHARMING_WEB_TEST_FILES:-}" = s3 ]; then
