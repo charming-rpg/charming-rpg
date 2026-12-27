@@ -1,0 +1,46 @@
+# What Reporting a bug in CONTRIBUTING.md asks for, as a form.
+name: Something went wrong
+description: Charming did something it should not, or did not do something it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. Please don't report a security problem here: use **Report a vulnerability** on the repository's Security tab.
+
+        If a rule was played wrongly, open its Explain. If Charming did what the game's files say, the fault is the game system's: report it in that game system's own repository.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: A picture of the screen helps. Leave out anything private, such as a player's name or an invitation link.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, step by step?
+      placeholder: |
+        1. As the GM, I opened the map
+        2. I dragged a character through a door
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Which game system and scenario?
+      placeholder: Whiskers, or a scenario of our own
+  - type: input
+    id: screen
+    attributes:
+      label: Which browser and screen size?
+      description: If it is about the page.
+      placeholder: Firefox on a phone, 390 by 844
+  - type: input
+    id: version
+    attributes:
+      label: Which version of Charming?
+      description: The first line of `charming-rpg --version`, or what the server answers at `/api/v1/version`. If you play on someone else's server and can't tell, say so.
+    validations:
+      required: true

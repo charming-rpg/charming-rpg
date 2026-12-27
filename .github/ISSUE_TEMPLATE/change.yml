@@ -1,0 +1,33 @@
+# See Suggesting a change in CONTRIBUTING.md.
+name: Suggest a change
+description: Something which would make Charming better for a table, a GM preparing, or an author
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Charming is an alpha: fixes, tests, documents and building blocks for the language come first, and new features may wait.
+  - type: textarea
+    id: need
+    attributes:
+      label: What were you trying to do, and what got in the way?
+      description: What happened at your table, or as you wrote your game, says more than the change itself.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you like instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who is it for?
+      multiple: true
+      options:
+        - Players
+        - A GM running a game
+        - A GM preparing a scenario
+        - An author of a game system
+        - Whoever runs the server
