@@ -97,6 +97,24 @@ A request which never finishes must not hold what it waits on for ever, so the s
 * **Thirty batches of what a page measured a minute** from one sender, each at most 32 KB and 100 measures, or `429` "that is more than 30 batches of measures a minute" (see What the page sends)
 * **A request's head is sent within 10 seconds** of the connection beginning one, or the connection is closed, so a client which sends a byte a minute cannot hold a place for ever. This is HTTP/1's, with or without TLS. **A connection with nothing on it is closed after the same 10 seconds**, as the wait for its next request's head is the same wait. A request sent just as it closes is lost ("socket hang up", `ECONNRESET`), so a client which keeps connections sends such a request again, as a browser does, or closes them sooner itself, as a proxy should (see Behind Envoy in docs/server/stack.md)
 
+### Limits which depend on each other
+
+A connection has two ends, each with limits of its own, and a limit right by itself can be wrong beside the other end's. Envoy kept its connections to the server for an hour, its default, where the server closed them after 10 seconds, so a request which met the close was answered `503` (issue #25). Each pair, with what must hold:
+
+| This | is under this | or else |
+|---|---|---|
+| Envoy closes an idle connection to the server: 5 seconds (`deploy/envoy/envoy.yaml`) | The server closes it: 10 seconds (`HEADER_TIME`) | A request sent as it closes is `503`. Held by a test in `serve.rs`, and by `scripts/test-envoy.sh` |
+| Envoy's most connections: 900 | The server's: 1024 (`--max-connections`) | The server closes one unread, with no answer |
+| A stream's keep-alive: 15 seconds | The page takes a stream as lost: 45 (`IDLE_MS` in `model.js`); `charming-rpg remote`: 90 (`READ_TIMEOUT`); Envoy ends a stream with nothing on it: 120 | A quiet table's stream is cut, and begun again |
+| A world answers: 30 seconds | A request is answered: 60 (`REQUEST_TIME`) | The world's own reason is not given |
+| A request is answered: 60 seconds | `charming-rpg remote` waits: 90; Envoy waits for a stream's next byte: 120 | The client gives up on an answer still coming |
+| The server finishes what is under way as it stops: 20 seconds (`DRAIN`) | Docker kills it: 30 (`stop_grace_period`) | A request is cut off, and worlds are not closed |
+| PostgreSQL gives a statement: 5 seconds | A request is answered: 60 | |
+
+* **The page gives up sooner than the server, on purpose**: it waits 20 seconds for an answer (`REQUEST_MS`), then sends the request again with the same `Idempotency-Key`, so what the first did is not done twice
+* **A connection to the users' database** is tested as it is taken, so one PostgreSQL closed is replaced. **Dex** keeps an idle connection longer than a minute and a half (measured), and Envoy sends it little
+* Not built: a request with a body, from `charming-rpg remote` or to an S3-compatible store, is not sent again if it meets the close of a kept connection, as `ureq` sends again only one with no body. It looks whether the connection is closed before it uses it, so the time in which one can be lost is far shorter than Envoy's was; none has been seen
+
 ## Pushed updates on the server
 
 What a client receives is in Updates in docs/API.md.

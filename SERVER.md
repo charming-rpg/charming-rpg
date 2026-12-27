@@ -47,6 +47,7 @@ Elsewhere:
   * [Stable maths and determinism over the wire](docs/server/api-server.md#stable-maths-and-determinism-over-the-wire)
   * [What the engine gives the server](docs/server/api-server.md#what-the-engine-gives-the-server)
   * [Limits](docs/server/api-server.md#limits)
+    * [Limits which depend on each other](docs/server/api-server.md#limits-which-depend-on-each-other)
   * [Pushed updates on the server](docs/server/api-server.md#pushed-updates-on-the-server)
   * [Discord](docs/server/api-server.md#discord)
   * [When the group next meets](docs/server/api-server.md#when-the-group-next-meets)

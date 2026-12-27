@@ -93,11 +93,17 @@ No publisher's or product's name or mark is in this repository: not in content, 
 * Errors are explained to authors and players in game terms where possible: what went wrong, where (file and line), and what to do about it, e.g. "Uugh's hand is empty, so ... use `default(...)`"
 * `charming-rpg check` reports every error, not only the first
 
+### Limits on time, and defaults
+
+* A new or changed limit on time, or on how many, of a connection, a request or a queue is checked against the limits at its other end, and written with them in Limits which depend on each other in docs/server/api-server.md. Where one must stay under another, a test holds it
+* A library's or a proxy's default which decides how long, how many or how soon is looked up, and chosen or left on purpose, not found later
+
 ### Tests
 
 * Every fix comes with a test which fails without it
 * Every change is checked for what it may break beyond what it fixes: what else reads the code or content it changes, other paths than the one it was made for (in a game system, other classes, species and backgrounds than the character it was found on), numbers which say the same thing in two places still agreeing, and what earlier reviews list as fixed staying fixed
 * No change quietly undoes an earlier one. Many changes have reworked the same code and screens, and a fix can set back what an earlier change did on purpose: at once (A, B, back to A), over two or three changes (A, B, C, back to A), or by letting a fixed bug back in another way. Before changing a line, a value, a default or a test's assertion, read its whole history (`git log -L`, and `git log -S` or `-G` for the value or assertion itself), and what BACKLOG.md and `docs/REVIEW_*.md` say was fixed there. A change which sets back an earlier decision says so in its commit message ("Reverses:", with each commit it undoes) and is agreed first, not made in passing. A test which pins earlier behaviour is never weakened or removed to let a change pass, unless the commit says why
+* A test which fails now and then is a fault until its cause is known, in the test or in what it tests. A cause is ruled out only by enough tries to have seen it, aimed at when it would happen: say how many, and how often it would be expected. A test or script which hides a failure by trying again says each time it does
 * Content changes keep the transcript tests passing. When output is meant to change, regenerate the expected transcript and review the difference before accepting it
 * The "Uugh!" content stays formatted with `charming-rpg fmt`
 * Tests assume the GM approves every request to move time forward, unless the test is about time not moving (e.g. the GM holding it). The GM controls when time advances (see Time and Turns in docs/features/time.md), so a test stands in for the GM's answer
