@@ -23,8 +23,10 @@ async function settled(page) {
   });
 }
 
-/** A world id no other test has used. */
-const worldId = (name) => `${name}${++worlds}${Date.now().toString(36)}`;
+/** A world id, or a character's name, no other test has used. It ends in a
+ * digit: one which ends in "s" is "Cards' sheet" on the page, not "Cards's",
+ * and the time in base 36 ends so once in 36. */
+const worldId = (name) => `${name}${Date.now().toString(36)}${++worlds}`;
 
 /** In the page, answers the page's own question (see `ask` in app.js) as a
  * person says yes, and keeps what was asked in `window.__asked`, each with
