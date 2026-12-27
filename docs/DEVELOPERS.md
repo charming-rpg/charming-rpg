@@ -247,6 +247,8 @@ Only a clean tree is stamped or skipped: a tracked file changed and not staged, 
 
 **Measured** on 2026-12-06, the whole suite (569 tests), with the machine loaded by other work (load average 9 to 18 on 32 cores). One stack took 14.4 minutes. Three shards took 8.6 minutes in all, 6.1 of them testing (the shards' 190, 190 and 189 tests took 6.1, 4.7 and 4.2 minutes) and the rest building the image and starting the stacks. One test failed on a shard, a sign-in which did not finish in its 8 seconds (`creation.spec.js`, "the next step opens in the list"). It passed alone (32 of 32 in 2.0 minutes on one stack), so it was the load, not the sharding. Playwright gives a shard whole files in order, so the shards are not equal, and the slowest one is the time.
 
+**Envoy is tested apart** by `scripts/test-envoy.sh`, as the page's tests ask the server itself and players come through Envoy. With the image `scripts/test-web.sh` leaves, it starts a server and an Envoy for each of the configurations in `deploy/envoy/`, asks through each, and has Envoy say which end closed the connections kept between them: Envoy must, or a request sent just as the server closes one is lost (see Behind Envoy in docs/server/stack.md). It takes some 15 seconds, and CI runs it after the page's tests.
+
 ## Videos of a play-test
 
 Play-tests leave logs, pictures and videos, which are kept outside the repository, in a maintainer's own folder: the documents call it `<records>/`, e.g. `<records>/playtest/temple-1220/`. They are not published.

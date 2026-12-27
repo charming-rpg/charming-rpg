@@ -215,6 +215,13 @@ jobs:
         timeout-minutes: 100
         run: scripts/test-web.sh
 
+      # Envoy in front of the server, as players reach it, which the page's
+      # tests do not go through, with the image they built
+      - name: scripts/test-envoy.sh
+        if: success() || failure()
+        timeout-minutes: 5
+        run: scripts/test-envoy.sh
+
       # Whether the job passed or not: a test tried again and passed (flaky)
       # leaves a trace and the stacks' logs (stack-logs/), which say why
       - name: Keep the page tests' results
