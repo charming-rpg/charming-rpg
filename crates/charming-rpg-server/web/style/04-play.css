@@ -111,9 +111,21 @@ button.x-card {
 
 /* A player's is two lines, whatever they say, whoever is up and however long
    their name, so the header is as tall and the map where it was (see Drawing
-   the map in docs/page/maps.md), and "turn: Ovin Sallow" is not cut to "tur…" */
+   the map in docs/page/maps.md), and "turn: Ovin Sallow" is not cut to "tur…".
+   They keep room for it: the world's name, which can be any length, is cut
+   short first, and takes what room is left up to its own length */
+.bar-player h1 {
+  flex: 1000 1 6rem;
+  min-width: 6rem;
+  max-width: max-content;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .bar-player .where {
   display: -webkit-box;
+  flex: 1 0 16rem;
   min-height: 2.6em;
   overflow: hidden;
   line-height: 1.3;

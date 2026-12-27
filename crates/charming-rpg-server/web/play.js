@@ -235,7 +235,8 @@ export function titleBar() {
   return h(
     "header",
     { className: gm ? "bar" : "bar bar-player" },
-    h("h1", {}, `Charming · ${world}`),
+    // A player's is cut short where there is no room for it (see .bar-player)
+    h("h1", gm ? {} : { title: `Charming · ${world}` }, `Charming · ${world}`),
     ...discordLinks(),
     streamMark(),
     where,
