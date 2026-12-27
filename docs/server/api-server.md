@@ -95,7 +95,7 @@ A request which never finishes must not hold what it waits on for ever, so the s
 * **Two pictures are decoded or cut at once**, and one picture is cut once (see Pictures on layers)
 * **Eight sign-ins wait for the identity provider at once**, in the whole server: logging in, exchanging a code and refreshing. One more is `503` "the server is busy signing others in", so those who send sign-ins cannot take the threads the rest need
 * **Thirty batches of what a page measured a minute** from one sender, each at most 32 KB and 100 measures, or `429` "that is more than 30 batches of measures a minute" (see What the page sends)
-* **A request's head is sent within 10 seconds** of the connection beginning one, or the connection is closed, so a client which sends a byte a minute cannot hold a place for ever. This is HTTP/1's, with or without TLS
+* **A request's head is sent within 10 seconds** of the connection beginning one, or the connection is closed, so a client which sends a byte a minute cannot hold a place for ever. This is HTTP/1's, with or without TLS. **A connection with nothing on it is closed after the same 10 seconds**, as the wait for its next request's head is the same wait. A request sent just as it closes is lost ("socket hang up", `ECONNRESET`), so a client which keeps connections sends such a request again, as a browser does, or closes them sooner itself, as a proxy should (see Behind Envoy in docs/server/stack.md)
 
 ## Pushed updates on the server
 

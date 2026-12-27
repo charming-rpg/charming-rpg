@@ -268,6 +268,28 @@ mod tests {
         assert!(exposed(open, false, true).is_empty());
     }
 
+    /// Envoy closes a connection with nothing on it before the server does,
+    /// or a request it sends just as the server closes one is answered 503.
+    #[test]
+    fn envoy_closes_an_idle_connection_before_the_server() {
+        for name in ["envoy.yaml", "envoy-observed.yaml"] {
+            let path = format!("{}/../../deploy/envoy/{name}", env!("CARGO_MANIFEST_DIR"));
+            let said = std::fs::read_to_string(&path).unwrap();
+            let cluster = said.split("    - name: charming\n      type:").nth(1);
+            let cluster = cluster.unwrap().split("\n    - name:").next().unwrap();
+            let idle = cluster
+                .split("common_http_protocol_options: { idle_timeout: ")
+                .nth(1)
+                .and_then(|rest| rest.split('s').next()?.parse().ok())
+                .map(Duration::from_secs);
+            // Half, so neither a busy proxy nor a busy server closes the gap
+            assert!(
+                idle.is_some_and(|idle| idle <= HEADER_TIME / 2),
+                "{name}: {idle:?}"
+            );
+        }
+    }
+
     /// A client which begins a request and does not finish its head is cut
     /// off, and one which sends it whole is answered.
     #[tokio::test(flavor = "multi_thread")]
