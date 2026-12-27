@@ -65,12 +65,12 @@ Google is added but off until `.env` has `GOOGLE_CLIENT_ID`. `deploy/dex/google.
 
 To turn it off, take `GOOGLE_CLIENT_ID` out of `.env` and do step 3 again.
 
-Still to do before it can be used by anyone beyond named test users, for an operator who has a real Google application:
+Still to do for an operator who has a real Google application, before it is used by people they do not know:
 
-* **The consent screen**: in the Google Cloud console, fill in the app's name, logo, support email and authorised domains, and ask for only `openid`, `email` and `profile`, which need no review by Google. Publish the app (out of testing mode), or only the test users named there can sign in
+* **The consent screen**: in the Google Cloud console, fill in the app's name, logo, support email and authorised domains, and ask for only `openid`, `email` and `profile`, which are all Charming asks for. In testing mode, Google says that an app asking for these alone is open to people who are not among its test users, and that their sign-ins do not end after seven days, as they do for an app asking for more (see [Manage App Audience](https://support.google.com/cloud/answer/15549945)). Not yet tried here with someone who is not a test user: if Google refuses them, name them as a test user, or publish the app
 
 * **Dex's address is `dex.localhost`**, in `deploy/dex/config.yaml`, `deploy/dex/google.yaml`, `deploy/dex/discord.yaml` and `docker-compose.yml`, and the callback addresses are `localhost`, unless Envoy is in front (see Behind Envoy), which gives them the host's name and certificate
-* **A home page and privacy policy**, which Google's consent screen asks for before an app is published. Charming's own are the first sign-in page (see The first sign-in page in MVP62.md), which the operator replaces with their own words; the app's home page is the address Charming is at, and its privacy policy a page the operator writes and links, as no text here is legal advice. Until then the app can stay in Google's testing mode, with named test users
+* **A home page and privacy policy**, which Google's consent screen asks for before an app is published. Charming's own are the first sign-in page (see The first sign-in page in MVP62.md), which the operator replaces with their own words; the app's home page is the address Charming is at, and its privacy policy a page the operator writes and links, as no text here is legal advice. Until then the app can stay in Google's testing mode
 * **Google's consent screen comes at every sign-in.** Dex v2.41.1 sends `prompt=consent` whenever it is asked for `offline_access`, which is how it gets a refresh token. Seen in a Dex with this connector, not yet with a real Google client
 * **A Google account is a new user.** Dex makes `sub` from the connector and the user's id there, so someone who has signed in with a password keeps their worlds and library under that account only
 
