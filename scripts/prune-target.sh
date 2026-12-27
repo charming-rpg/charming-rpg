@@ -9,9 +9,11 @@
 #
 # A build of a crate (a folder under build/ or incremental/, of a profile) is
 # removed when nothing in it was written in DAYS days (3 by default) and a
-# newer build of the same crate was, so it was passed over. A crate built once
-# and still used, e.g. a dependency, keeps its build however old it is. At
-# worst a build which is still wanted is built again. TARGET is the target
+# newer build of the same crate was, so it was passed over, or this tree has no
+# crate of that name any more, as one renamed or no longer depended on is never
+# built again. A crate built once and still used, e.g. a dependency, keeps its
+# build however old it is. At worst a build which is still wanted is built
+# again. TARGET is the target
 # directory, $CARGO_TARGET_DIR or target/ by default. It says how much it freed.
 set -euo pipefail
 
@@ -28,10 +30,32 @@ recent() {
     [ -n "$(find "$1" -newermt "$SINCE" -print -quit 2>/dev/null)" ]
 }
 
+# The crates this tree has: every package in Cargo.lock, and what the
+# workspace's own packages build (their programs and test files), which is what
+# incremental/ is named by. A `-` is a `_`, as rustc has it. Without them all,
+# none is said to be gone
+KNOWN=$(
+    set -e
+    sed -n 's/^name = "\(.*\)"$/\1/p' "$ROOT/Cargo.lock" | tr - _
+    cargo metadata --no-deps --offline --format-version 1 --manifest-path "$ROOT/Cargo.toml" |
+        python3 -c 'import json, sys
+for p in json.load(sys.stdin)["packages"]:
+    for t in p["targets"]:
+        print(t["name"].replace("-", "_"))'
+) || { echo "cargo does not say which crates this tree has, so none is taken as gone" >&2; KNOWN=; }
+declare -A HAS=()
+while read -r name; do [ -z "$name" ] || HAS[$name]=1; done <<<"$KNOWN"
+
+# Succeeds if this tree has no crate of the name, a path's last part
+gone() {
+    local name=${1##*/}
+    [ ${#HAS[@]} -gt 0 ] && [ -z "${HAS[${name//-/_}]:-}" ]
+}
+
 # Prints, from folders a line each on stdin, those passed over: grouped by
 # the crate's name (the folder's name without a trailing -HASH, or its parent
 # folder's name in build/CRATE/HASH), those not recent of a group with one
-# which is
+# which is, or of a crate which is gone
 passed_over() {
     local dir crate
     declare -A fresh=() old=()
@@ -47,7 +71,7 @@ passed_over() {
         fi
     done
     for crate in "${!old[@]}"; do
-        if [ -n "${fresh[$crate]:-}" ]; then printf "%s" "${old[$crate]}"; fi
+        if [ -n "${fresh[$crate]:-}" ] || gone "$crate"; then printf "%s" "${old[$crate]}"; fi
     done
 }
 

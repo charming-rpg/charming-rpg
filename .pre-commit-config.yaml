@@ -191,6 +191,14 @@ repos:
         files: ^scripts/test(-stamps)?\.sh$|^scripts/test-programs\.py$
         pass_filenames: false
 
+      # Which builds scripts/prune-target.sh takes, in a throwaway tree
+      - id: test-prune
+        name: tests, scripts/prune-target.sh
+        language: system
+        entry: scripts/test-prune.sh
+        files: ^scripts/(test-prune|prune-target)\.sh$
+        pass_filenames: false
+
       # A push: every group, whatever changed, unless it is documents alone
       - id: test-all
         name: tests, all
