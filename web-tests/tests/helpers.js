@@ -77,7 +77,25 @@ const answerWith = (page, answer) => page.evaluate((a) => { window.__askAnswer =
  * With `model: "window"`, each window keeps its own model, for a test which
  * watches or changes the page's requests: those a shared worker makes are
  * not seen (see The local model in docs/page/module.md). */
-async function signedIn(browser, who, { model, at, wholeShelves = true, welcome = "read", beforeSignIn, ...options } = {}) {
+async function signedIn(browser, who, options = {}) {
+  for (let left = 2; ; left--) {
+    const { signing, changed, context } = await signingIn(browser, who, options);
+    const lost = await Promise.race([signing.then(() => null), changed]);
+    if (!lost) return signing;
+    if (left === 0) throw new Error(`signing in was lost three times: ${lost}`);
+    console.log(`Signed in again, at ${new Date().toISOString()}: ${lost}`);
+    signing.catch(() => {});
+    await context.close();
+  }
+}
+
+/** Begins signing in as `signedIn` says: `signing` is the person signed in,
+ * and `changed` is kept once Chromium drops one of the page's requests
+ * because the computer's networks changed (`ERR_NETWORK_CHANGED`), as they do
+ * whenever another stack's containers start or stop beside the tests. The
+ * sign-in form is not sent again by itself, so the test would wait for its
+ * whole time. */
+async function signingIn(browser, who, { model, at, wholeShelves = true, welcome = "read", beforeSignIn, ...options } = {}) {
   const context = await browser.newContext(options);
   if (model === "window") {
     await context.addInitScript(() => localStorage.setItem("charming.model", "window"));
@@ -91,28 +109,37 @@ async function signedIn(browser, who, { model, at, wholeShelves = true, welcome 
   await cover(context);
   await context.addInitScript(answerAsks);
   const page = await context.newPage();
-  const problems = [];
-  page.on("pageerror", (e) => problems.push(e.message));
-  page.on("dialog", (d) => d.accept());
-  await beforeSignIn?.(page);
-  await page.goto(at ?? "/");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/dex/);
-  await page.fill("input[name=login]", `${who}@example.org`);
-  await page.fill("input[name=password]", credentials().get(`${who}@example.org`));
-  await page.click("button[type=submit]");
-  // Back from the identity provider, at the page's callback
-  await page.waitForURL((url) => !/dex/.test(url.href));
-  // `welcome: "leave"` leaves Safety and privacy for the test to read
-  if (welcome === "leave") {
-    await page.waitForFunction(() => window.charming?.ready === true);
+  const changed = new Promise((resolve) => {
+    page.on("requestfailed", (request) => {
+      const why = request.failure()?.errorText ?? "";
+      if (why.includes("ERR_NETWORK_CHANGED")) resolve(`${request.method()} ${new URL(request.url()).pathname}: ${why}`);
+    });
+  });
+  const signing = (async () => {
+    const problems = [];
+    page.on("pageerror", (e) => problems.push(e.message));
+    page.on("dialog", (d) => d.accept());
+    await beforeSignIn?.(page);
+    await page.goto(at ?? "/");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(/dex/);
+    await page.fill("input[name=login]", `${who}@example.org`);
+    await page.fill("input[name=password]", credentials().get(`${who}@example.org`));
+    await page.click("button[type=submit]");
+    // Back from the identity provider, at the page's callback
+    await page.waitForURL((url) => !/dex/.test(url.href));
+    // `welcome: "leave"` leaves Safety and privacy for the test to read
+    if (welcome === "leave") {
+      await page.waitForFunction(() => window.charming?.ready === true);
+      return { page, context, problems };
+    }
+    await readWelcome(page);
+    if (!at) {
+      await expect(page.getByText("Your characters")).toBeVisible();
+    }
     return { page, context, problems };
-  }
-  await readWelcome(page);
-  if (!at) {
-    await expect(page.getByText("Your characters")).toBeVisible();
-  }
-  return { page, context, problems };
+  })();
+  return { signing, changed, context };
 }
 
 /** Reads Safety and privacy, if the page shows it first, as it does the
