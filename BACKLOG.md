@@ -454,7 +454,7 @@ What is left:
 
 ## Running the page's tests automatically
 
-CI runs `scripts/test-web.sh` on every pull request which changes more than documents nothing reads, and once a night, on a maintainer's machine (see `.github/workflows/ci.yml` and `deploy/runner/README.md`). `--repeat-each` with the machine loaded (e.g. by `yes` processes) reproduces races quickly. Left, tests which failed once in a whole run and passed alone, so far not reproduced:
+CI runs `scripts/test-web.sh` on every pull request whose change could break the page (see Which page tests a change runs, in docs/DEVELOPERS.md), and all of it once a night, on a maintainer's machine (see `.github/workflows/ci.yml` and `deploy/runner/README.md`). `--repeat-each` with the machine loaded (e.g. by `yes` processes) reproduces races quickly. Left, tests which failed once in a whole run and passed alone, so far not reproduced:
 
 * **`blocks.spec.js`**, "a list is a row of sockets: each taken out, added and moved", failed once on 2026-11-28: after Alt+ArrowRight moved `ren` past `sam`, the second socket was not focused. The blocks may be drawn again from the text before the focus is put back on the socket moved. Not reproduced in 38 runs under load on 2026-12-01
 * **`dice.spec.js`**, "counts its symbols, and the Timeline shows each die", failed once on 2026-11-28, in 0ms, on a `toBeVisible`: its setup, which signs in, more likely than the test

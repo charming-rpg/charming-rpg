@@ -36,7 +36,7 @@ You need:
 * Rust 1.96 or later, through [rustup](https://rustup.rs)
 * Python 3, for some of the checks
 * Node 24 and Docker, for the page's tests and the full stack (under Node 26, Playwright cannot install its Chromium: it hangs once the download ends)
-* [prek](https://github.com/j178/prek), which runs the checks for you on every commit, and every test before a push
+* [prek](https://github.com/j178/prek), which runs the checks for you on every commit, and the tests your branch needs before a push
 
 ```
 git clone https://github.com/charming-rpg/charming-rpg.git
@@ -62,7 +62,7 @@ A game system, a scenario or a table's house rules doesn't need to come here: yo
 
 Keep each pull request to one change. Small pull requests are reviewed sooner.
 
-GitHub runs the same checks and every group of tests on each pull request and each push to `trunk`, and the page's tests on each pull request and once a night, on a maintainer's machine (see `.github/workflows/ci.yml` and `deploy/runner/README.md`). A change to Markdown alone which nothing reads, such as `BACKLOG.md`, runs none of them; prek's checks of documents still run on your commits. A pull request is merged only when they pass. An outside contributor's pull request runs them once a maintainer has approved it.
+GitHub runs the same checks and every group of tests on each pull request and each push to `trunk`, and the page's tests which the change could break on each pull request, and all of them once a night, on a maintainer's machine (see `.github/workflows/ci.yml` and `deploy/runner/README.md`). A change to Markdown alone which nothing reads, such as `BACKLOG.md`, runs none of them; prek's checks of documents still run on your commits. A pull request is merged only when they pass. An outside contributor's pull request runs them once a maintainer has approved it.
 
 ### Style
 

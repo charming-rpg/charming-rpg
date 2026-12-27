@@ -1,8 +1,8 @@
 # Charming's checks and tests: what prek runs on a commit and on a push (see
 # .pre-commit-config.yaml), on every push to trunk and every pull request; and
 # the page's tests against the whole stack (scripts/test-web.sh), which prek
-# runs only when asked, on every pull request and once a night, as they take
-# longest. The tests and the page's tests run on a maintainer's machine, each
+# runs only when asked, on every pull request whose change could break them,
+# and all of them once a night, as they take longest. The tests and the page's tests run on a maintainer's machine, each
 # in an LXD container of its own (deploy/runner/README.md). Each job is one of
 # the three, so a failure says which.
 #
@@ -189,13 +189,32 @@ jobs:
     runs-on: [self-hosted, charming-page]
     timeout-minutes: 120
     steps:
+      # A pull request's checkout is its merge into trunk, whose first parent
+      # is trunk: with both, what it changes is known
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+
+      # A pull request runs the page tests its change could break; each night,
+      # and by hand, all of them run (see Which page tests a change runs, in
+      # docs/DEVELOPERS.md). Where it cannot tell, all. Only names
+      # scripts/page-tests.sh made of files which are there reach the shell
+      - name: Which page tests the change needs
+        id: which
+        run: |
+          tests=all
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then
+            mapfile -d '' -t files < <(git diff --name-only --no-renames -z HEAD^1 HEAD)
+            tests=$(scripts/page-tests.sh "${files[@]}")
+          fi
+          echo "The page tests this needs: $tests" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
 
       # Node 24, not 26: under Node 26, Playwright 1.57 hangs unpacking
       # Chromium once it is downloaded (see docs/DEVELOPERS.md)
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.which.outputs.tests != 'none'
         with:
           node-version: "24"
 
@@ -203,6 +222,7 @@ jobs:
       # stacks are started: test-web.sh installs it too, quietly, and a stall
       # there would last until the job's limit
       - name: Install Playwright's Chromium
+        if: steps.which.outputs.tests != 'none'
         timeout-minutes: 15
         working-directory: web-tests
         run: |
@@ -210,15 +230,24 @@ jobs:
           npx playwright install --with-deps chromium
 
       # Builds the image, starts the stack with Dex and PostgreSQL, and runs
-      # the suite in four shards against it
+      # the suite in four shards against it, or the tests named in one
       - name: scripts/test-web.sh
+        if: steps.which.outputs.tests != 'none'
         timeout-minutes: 100
-        run: scripts/test-web.sh
+        env:
+          TESTS: ${{ steps.which.outputs.tests }}
+        run: |
+          if [ "$TESTS" = all ]; then
+            scripts/test-web.sh
+          else
+            read -ra tests <<< "$TESTS"
+            scripts/test-web.sh "${tests[@]}"
+          fi
 
       # Envoy in front of the server, as players reach it, which the page's
       # tests do not go through, with the image they built
       - name: scripts/test-envoy.sh
-        if: success() || failure()
+        if: (success() || failure()) && steps.which.outputs.tests != 'none'
         timeout-minutes: 5
         run: scripts/test-envoy.sh
 

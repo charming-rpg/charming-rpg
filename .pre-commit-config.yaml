@@ -9,8 +9,9 @@
 # only when asked for: `prek run --hook-stage manual test-web`.
 #
 # The Rust tests run by group (scripts/test.sh): a commit runs the smoke set
-# and each group the files it changes could break, and a push runs them all,
-# so `prek install` installs both hooks. `prek run --hook-stage manual test-all` runs
+# and each group the files it changes could break, a push to a branch those of
+# all the branch changes, and a push to trunk every group, so `prek install`
+# installs both hooks. `prek run --hook-stage manual test-all` runs
 # them all by hand.
 
 default_install_hook_types: [pre-commit, pre-push]
@@ -199,14 +200,32 @@ repos:
         files: ^scripts/(test-prune|prune-target)\.sh$
         pass_filenames: false
 
-      # A push: every group, whatever changed, unless it is documents alone
+      # What a change is given to run: which page tests, and which groups on
+      # a push. The page tests are among its files, as it names some
+      - id: test-picks
+        name: tests, which tests a change runs
+        language: system
+        entry: scripts/test-picks.sh
+        files: ^scripts/(test-picks|page-tests|test-push)\.sh$|^web-tests/tests/
+        pass_filenames: false
+
+      # A push to a branch: the groups its change since trunk could break, as
+      # CI runs every group on its pull request. A push to trunk: every group
+      - id: test-push
+        name: tests, the groups the push needs
+        language: system
+        entry: scripts/test-push.sh
+        exclude: \.md$
+        pass_filenames: false
+        stages: [pre-push]
+
       - id: test-all
         name: tests, all
         language: system
         entry: scripts/test.sh all
         exclude: \.md$
         pass_filenames: false
-        stages: [pre-push, manual]
+        stages: [manual]
 
       - id: test-web
         name: page tests (scripts/test-web.sh)
