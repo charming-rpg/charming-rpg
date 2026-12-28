@@ -271,417 +271,434 @@ impl<S: Storage> Game<S> {
             {
                 continue;
             }
-            match &e.kind {
-                EntryKind::Message { message } => {
-                    let said = self.render_for(message, viewer);
-                    // Nothing is left of words for the GM alone, or for the
-                    // GM and another player
-                    let kept = |s: &Segment| matches!(s, Segment::Gm(_) | Segment::Told(..));
-                    if !said.is_empty() || !message.iter().any(kept) {
-                        out.push(said);
-                    }
+            // A status which a rule, an action or a trigger ended, as
+            // Dispel Magic ends Mage Armor or a broken concentration
+            // ends Spirit Guardians, or which ran out, was replaced,
+            // had its charges used or left its zone, is said, as no
+            // game message does it for every way it can end (a status
+            // taken off by hand is the GM's line, in `entry_line`). Those it
+            // says nothing of: one gone with its entity, library,
+            // chapter or house rules, whose own lines say so, or one
+            // an item stopped giving. One cause's endings of a status
+            // are one line, naming each holder, so a rest which ends
+            // the same status on a whole party does not flood the Log
+            // (a rule's own ending is a line to each holder).
+            if let EntryKind::StatusEnded { status, how, .. } = &e.kind
+                && !self.made_by_edit(e)
+                && said_ending(*how).is_some()
+            {
+                let Some((label, on)) = self.status_label_and_target(status, e.target, viewer)
+                else {
+                    continue;
+                };
+                // A rule's own ending is a line to each holder, as it
+                // has been said
+                if said_ending(*how) == Some("") {
+                    out.push(format!("{label} ends on {on}."));
+                    continue;
                 }
-                // A roll of a kind the game logs, with its dice (see Rolls in
-                // the Event Log in docs/engine/timeline.md)
-                EntryKind::Roll { name, record, .. }
-                    if record
-                        .tags
-                        .iter()
-                        .any(|t| self.game.system.log_rolls.contains(t)) =>
-                {
-                    let who = e
-                        .target
-                        .map(|id| self.render_for(&vec![Segment::Entity(id)], viewer));
-                    // The turns' own roll says what it is for, "for
-                    // initiative", as nothing else in the line does
-                    let for_what = self
-                        .game
-                        .system
-                        .turns
-                        .as_ref()
-                        .filter(|t| t.roll.name == *name)
-                        .and_then(|t| t.roll.label.as_deref());
-                    out.push(roll_line(who.as_deref(), for_what, record, &self.game));
-                }
-                EntryKind::Turn {
-                    what: TurnEntry::Started { who },
-                } if who.len() == 1 => {
-                    // Said as one message, so what is unseen reads as "An
-                    // unseen creature's turn", not "Something's turn"
-                    let turn = vec![Segment::Entity(who[0]), Segment::Text("'s turn.".into())];
-                    out.push(self.render_for(&turn, viewer));
-                }
-                // Going into a site and coming out, as those seen moving
-                // (see Sites in docs/dsl/maps.md)
-                EntryKind::SiteEntered {
-                    to: place, with, ..
-                }
-                | EntryKind::SiteLeft {
-                    map: place, with, ..
-                } => {
-                    let Some(first) = e.target else {
-                        continue;
-                    };
-                    let seen: Vec<EntityId> = std::iter::once(first)
-                        .chain(with.iter().copied())
-                        .filter(|id| self.can_see(*id, viewer))
-                        .collect();
-                    let Some((who, rest)) = seen.split_first() else {
-                        continue;
-                    };
-                    let name = |id: EntityId| self.render_for(&vec![Segment::Entity(id)], viewer);
-                    let rest: Vec<String> = rest.iter().map(|id| name(*id)).collect();
-                    let with = if rest.is_empty() {
-                        String::new()
-                    } else {
-                        format!(", with {}", crate::entry_text::and_list(&rest))
-                    };
-                    let how = if matches!(e.kind, EntryKind::SiteEntered { .. }) {
-                        "went into"
-                    } else {
-                        "came out onto"
-                    };
-                    out.push(format!("{} {how} {}{with}.", name(*who), self.name(*place)));
-                }
-                // The GM refused an action asked out of turn, which its player
-                // is told (see Accommodating players in docs/engine/gm.md)
-                EntryKind::Turn {
-                    what: TurnEntry::Refused { who, action },
-                } => {
-                    let label = self
-                        .game
-                        .action(action)
-                        .map_or_else(|| action.clone(), |a| self.action_label(a, Some(*who)));
-                    let name = vec![Segment::Entity(*who)];
-                    out.push(format!(
-                        "The GM did not allow {} {label}.",
-                        possessive(&self.render_for(&name, viewer))
-                    ));
-                }
-                // A fight ending, as the start of it is said (see
-                // Encounters in docs/engine/turns.md)
-                EntryKind::Turn {
-                    what: TurnEntry::Finished,
-                } if self
-                    .game
-                    .system
-                    .turns
-                    .as_ref()
-                    .is_some_and(|t| t.mode == charming_rpg_dsl::model::TurnMode::Encounter) =>
-                {
-                    out.push("The encounter ends.".into());
-                }
-                EntryKind::AttributeChanged {
-                    attribute,
-                    before,
-                    after,
-                    logged: true,
-                    held_from,
-                } => {
-                    // A value an instance holds is its target's to show.
-                    let subject = e
-                        .target
-                        .map(|id| self.instance_of(id).map_or(id, |(t, _)| t));
-                    let shown = subject.is_none_or(|id| {
-                        let def = self
-                            .world
-                            .entity(id)
-                            .and_then(|x| self.game.attribute(&x.entity_type, attribute));
-                        self.can_see(id, viewer)
-                            && self.sees_attribute(def.and_then(|a| a.visible.as_ref()), id, viewer)
-                            && self.sees(def.and_then(|a| a.logged_to.as_ref()), id, viewer)
-                    });
-                    // A value which did not change is not said, though the
-                    // Timeline has it
-                    if !shown || before == after {
-                        continue;
-                    }
-                    let eval = self.eval();
-                    let who = e.target.map(|id| self.logged_name(id));
-                    let who = who.unwrap_or_default();
-                    // The attribute's label, as on the sheet, e.g. "Life" for LIF.
-                    let label = subject
-                        .and_then(|id| self.world.entity(id))
-                        .and_then(|x| self.game.attribute(&x.entity_type, attribute))
-                        .and_then(|a| a.label.clone())
-                        .unwrap_or_else(|| attribute.clone());
-                    // Said as a sentence, "Brannoc's hit points went from 31
-                    // to 20.", the label in lower case unless it is an
-                    // acronym, e.g. "HP"
-                    let mut chars = label.chars();
-                    let label = match (chars.next(), chars.next()) {
-                        (Some(first), second) if !second.is_some_and(char::is_uppercase) => {
-                            first.to_lowercase().chain(label.chars().skip(1)).collect()
-                        }
-                        _ => label,
-                    };
-                    let subject_words = if who.is_empty() {
-                        let mut c = label.chars();
-                        c.next().map_or(String::new(), |f| {
-                            f.to_uppercase().chain(c).collect::<String>()
-                        })
-                    } else {
-                        format!("{} {label}", possessive(&who))
-                    };
-                    // Said as the GM's, where the GM's edit changed it, to those who
-                    // may see the value (see GM edits in docs/engine/gm.md)
-                    let (set, went) = if self.made_by_edit(e) {
-                        ("The GM set ", "from")
-                    } else {
-                        ("", "went from")
-                    };
-                    out.push(format!(
-                        "{set}{subject_words} {went} {} to {}{}.",
-                        eval.value_text(before),
-                        eval.value_text(after),
-                        held_text(*held_from, after)
-                    ));
-                }
-                // A clock, to those who see it (see Clocks in MVP36.md)
-                EntryKind::ClockChanged {
-                    clock,
-                    before,
-                    after,
-                } => {
-                    let Some(def) = self.game.clock(clock) else {
-                        continue;
-                    };
-                    let eval = self.eval();
-                    let looking = viewer.character.map_or(Value::Null, Value::Entity);
-                    let scope = Scope::new().with("viewer", looking);
-                    let seen = viewer.gm
-                        || def
-                            .visible
-                            .as_ref()
-                            .is_some_and(|v| eval.condition(v, &scope).unwrap_or(false));
-                    if !seen {
-                        continue;
-                    }
-                    let label = eval
-                        .text(&def.label, &scope)
-                        .unwrap_or_else(|_| clock.clone());
-                    let segments = eval
-                        .eval(&def.segments, &scope)
-                        .map(|v| eval.value_text(&v))
-                        .unwrap_or_default();
-                    out.push(format!("{label} {before} -> {after} of {segments}"));
-                }
-                EntryKind::Lifecycle {
-                    what: Lifecycle::Restarted,
-                } => out.push("(The scenario starts again.)".into()),
-                EntryKind::Undone { first, last, .. } => {
-                    out.extend(self.undo_line(*first, *last, viewer));
-                }
-                EntryKind::ChapterStarted { chapter, name, .. } => {
-                    out.push(format!("(Chapter {chapter}: {name})"))
-                }
-                // Said to all, as the Event Log is what a table's Discord
-                // channel is posted (see Sessions in docs/engine/seats.md)
-                EntryKind::SessionStarted { session, .. } => out.push(format!(
-                    "(Session {session} of {} has started.)",
-                    self.game.scenario.name
-                )),
-                EntryKind::SessionEnded { session, .. } => out.push(format!(
-                    "(Session {session} of {} has ended.)",
-                    self.game.scenario.name
-                )),
-                // The reason may name what a player cannot see, or quote
-                // the GM's rules, so only the GM is told it (see Errors
-                // while running in docs/engine/ticks.md)
-                EntryKind::Halted { reason } if viewer.gm => out.push(format!("Error: {reason}")),
-                EntryKind::Halted { .. } => out.push(format!("Error: {HALTED_FOR_PLAYERS}")),
-                // Said where the target can be seen (see Immunity in docs/dsl/statuses.md).
-                EntryKind::StatusRefused { reason, .. }
-                    if e.target.is_none_or(|t| self.can_see(t, viewer)) =>
-                {
-                    out.push(reason.clone());
-                }
-                // What the GM asks, to whoever can see who is asked (see
-                // Asks in docs/dsl/asks.md)
-                EntryKind::AskOpened { question, .. } => {
-                    out.extend(self.ask_line(e.target, viewer, |who| {
-                        format!("The GM asks {who}: {}", self.render_for(question, viewer))
-                    }));
-                }
-                EntryKind::AskSkipped { reason, .. } => {
-                    out.extend(self.ask_line(e.target, viewer, |who| {
-                        format!("({who} is not asked: {})", self.render_for(reason, viewer))
-                    }));
-                }
-                EntryKind::AskWithdrawn { .. } => {
-                    out.extend(self.ask_line(e.target, viewer, |who| {
-                        format!("(The GM no longer asks {who}.)")
-                    }));
-                }
-                // A player asks the GM for a roll, and the GM may not (see
-                // Asks a player may ask for in docs/dsl/asks.md)
-                EntryKind::AskRequested { ask, values, note } => {
-                    let what = self.request_words_of(ask, values);
-                    let note = if note.is_empty() {
-                        String::new()
-                    } else {
-                        format!(": {note}")
-                    };
-                    out.extend(self.ask_line(e.target, viewer, |who| {
-                        format!("{who} asks the GM for {what}{note}.")
-                    }));
-                }
-                EntryKind::AskRequestAnswered {
-                    ask,
-                    approved: false,
-                    reason,
-                    ..
-                } => {
-                    let what = super::ask_label(&self.game, ask);
-                    let reason = if reason.is_empty() {
-                        ".".to_string()
-                    } else {
-                        format!(": {reason}")
-                    };
-                    out.extend(self.ask_line(e.target, viewer, |who| {
-                        format!("(The GM does not ask {who} for {what}{reason})")
-                    }));
-                }
-                // The GM rolled or entered a player's dice for them (see
-                // Real dice in docs/engine/randomness.md).
-                EntryKind::Answered {
-                    by: Answerer::Gm,
-                    faces,
-                    generator,
-                    ..
-                } if !faces.is_empty() || *generator => {
-                    let who: Vec<Segment> = e.target.map(Segment::Entity).into_iter().collect();
-                    let who = self.render_for(&who, viewer);
-                    out.push(if *generator {
-                        format!("(The GM rolled for {who}.)")
-                    } else {
-                        format!("(The GM entered {} dice.)", possessive(&who))
-                    });
-                }
-                // The player sees what the GM decided for them (see Acting
-                // for a player in docs/features/visibility.md).
-                EntryKind::Answered {
-                    reaction,
-                    yes,
-                    by: Answerer::Gm,
-                    ..
-                } => {
-                    let seen = e.target.is_none_or(|id| self.can_see(id, viewer));
-                    // As words, `tactical_mind` as "tactical mind", never as the
-                    // game keys it
-                    let reaction = if seen {
-                        self.reaction_answered(reaction, e.cause, viewer)
-                    } else {
-                        "a reaction".to_string()
-                    };
-                    let who: Vec<Segment> = e.target.map(Segment::Entity).into_iter().collect();
-                    out.push(format!(
-                        "(GM answered {} for {}: {reaction})",
-                        if *yes { "yes" } else { "no" },
-                        self.render_for(&who, viewer)
-                    ))
-                }
-                // What the GM's edit gave to a character or took from one,
-                // or put on or off it: an edit sets nothing off, so no game
-                // message says it. Said to those who see both (see GM edits
-                // in docs/engine/gm.md).
-                EntryKind::Moved {
-                    from,
-                    from_holder,
-                    to,
-                    to_holder,
-                    to_at,
-                    ..
-                } if self.made_by_edit(e) => {
-                    let Some(item) = e.target else {
-                        continue;
-                    };
-                    // A seat's character the GM set down on a map, which its
-                    // player is told, as the map moved it with no word
-                    if let (Some(map), None, None, Some(at)) = (to, to_holder, from_holder, to_at) {
-                        out.extend(self.placed_line(item, *map, *at, viewer));
-                        continue;
-                    }
-                    let line = match (to, to_holder, from, from_holder) {
-                        (Some(to), Some(_), from, _) if Some(*to) != *from => {
-                            Some(("gave", *to, item))
-                        }
-                        (to, _, Some(from), Some(_)) if to.as_ref() != Some(from) => {
-                            Some(("took", *from, item))
-                        }
-                        _ => None,
-                    };
-                    if let Some((how, owner, item)) = line
-                        && self.can_see(owner, viewer)
-                        && self.can_see(item, viewer)
-                    {
-                        let (owner, item) = (
-                            self.render_for(&vec![Segment::Entity(owner)], viewer),
-                            self.render_for(&vec![Segment::Entity(item)], viewer),
-                        );
-                        out.push(if how == "gave" {
-                            format!("The GM gave {owner} {item}.")
-                        } else {
-                            format!("The GM took {item} from {owner}.")
-                        });
-                    }
-                }
-                EntryKind::StatusStarted { status, .. } if self.made_by_edit(e) => {
-                    out.extend(self.status_line("put", "on", status, e.target, viewer));
-                }
-                EntryKind::StatusEnded {
-                    status,
-                    how: StatusEnd::Gm,
-                    ..
-                } if self.made_by_edit(e) => {
-                    out.extend(self.status_line("took", "off", status, e.target, viewer));
-                }
-                // A status which a rule, an action or a trigger ended, as
-                // Dispel Magic ends Mage Armor or a broken concentration
-                // ends Spirit Guardians, or which ran out, was replaced,
-                // had its charges used or left its zone, is said, as no
-                // game message does it for every way it can end (a status
-                // taken off by hand is the GM's line above). Those it
-                // says nothing of: one gone with its entity, library,
-                // chapter or house rules, whose own lines say so, or one
-                // an item stopped giving. One cause's endings of a status
-                // are one line, naming each holder, so a rest which ends
-                // the same status on a whole party does not flood the Log
-                // (a rule's own ending is a line to each holder).
-                EntryKind::StatusEnded { status, how, .. }
-                    if !self.made_by_edit(e) && said_ending(*how).is_some() =>
-                {
-                    let Some((label, on)) = self.status_label_and_target(status, e.target, viewer)
-                    else {
-                        continue;
-                    };
-                    // A rule's own ending is a line to each holder, as it
-                    // has been said
-                    if said_ending(*how) == Some("") {
-                        out.push(format!("{label} ends on {on}."));
-                        continue;
-                    }
-                    let key = (e.cause, *how, label);
-                    match endings.iter_mut().find(|(k, _, _)| *k == key) {
-                        Some((_, _, holders)) => {
-                            if !holders.contains(&on) {
-                                holders.push(on);
-                            }
-                        }
-                        None => {
-                            endings.push((key, out.len(), vec![on]));
-                            out.push(String::new());
+                let key = (e.cause, *how, label);
+                match endings.iter_mut().find(|(k, _, _)| *k == key) {
+                    Some((_, _, holders)) => {
+                        if !holders.contains(&on) {
+                            holders.push(on);
                         }
                     }
+                    None => {
+                        endings.push((key, out.len(), vec![on]));
+                        out.push(String::new());
+                    }
                 }
-                _ => {}
+                continue;
             }
+            out.extend(self.entry_line(e, viewer));
         }
         for ((_, how, label), at, holders) in endings {
             let why = said_ending(how).unwrap_or_default();
             out[at] = format!("{label} ends on {}: {why}.", list_of(&holders));
         }
         out
+    }
+    /// What the Log says of an entry `viewer` may know of, in a line, if it
+    /// says anything. A status which ended is said by `log_lines`, with the
+    /// others of its cause.
+    fn entry_line(&self, e: &Entry, viewer: Viewer) -> Option<String> {
+        match &e.kind {
+            EntryKind::Message { message } => {
+                let said = self.render_for(message, viewer);
+                // Nothing is left of words for the GM alone, or for the
+                // GM and another player
+                let kept = |s: &Segment| matches!(s, Segment::Gm(_) | Segment::Told(..));
+                (!said.is_empty() || !message.iter().any(kept)).then_some(said)
+            }
+            // A roll of a kind the game logs, with its dice (see Rolls in
+            // the Event Log in docs/engine/timeline.md)
+            EntryKind::Roll { name, record, .. }
+                if record
+                    .tags
+                    .iter()
+                    .any(|t| self.game.system.log_rolls.contains(t)) =>
+            {
+                let who = e
+                    .target
+                    .map(|id| self.render_for(&vec![Segment::Entity(id)], viewer));
+                // The turns' own roll says what it is for, "for
+                // initiative", as nothing else in the line does
+                let for_what = self
+                    .game
+                    .system
+                    .turns
+                    .as_ref()
+                    .filter(|t| t.roll.name == *name)
+                    .and_then(|t| t.roll.label.as_deref());
+                Some(roll_line(who.as_deref(), for_what, record, &self.game))
+            }
+            EntryKind::Turn {
+                what: TurnEntry::Started { who },
+            } if who.len() == 1 => {
+                // Said as one message, so what is unseen reads as "An
+                // unseen creature's turn", not "Something's turn"
+                let turn = vec![Segment::Entity(who[0]), Segment::Text("'s turn.".into())];
+                Some(self.render_for(&turn, viewer))
+            }
+            // Going into a site and coming out, as those seen moving
+            // (see Sites in docs/dsl/maps.md)
+            EntryKind::SiteEntered {
+                to: place, with, ..
+            }
+            | EntryKind::SiteLeft {
+                map: place, with, ..
+            } => self.crossed_line(e, *place, with, viewer),
+            // The GM refused an action asked out of turn, which its player
+            // is told (see Accommodating players in docs/engine/gm.md)
+            EntryKind::Turn {
+                what: TurnEntry::Refused { who, action },
+            } => {
+                let label = self
+                    .game
+                    .action(action)
+                    .map_or_else(|| action.clone(), |a| self.action_label(a, Some(*who)));
+                let name = vec![Segment::Entity(*who)];
+                Some(format!(
+                    "The GM did not allow {} {label}.",
+                    possessive(&self.render_for(&name, viewer))
+                ))
+            }
+            // A fight ending, as the start of it is said (see
+            // Encounters in docs/engine/turns.md)
+            EntryKind::Turn {
+                what: TurnEntry::Finished,
+            } if self
+                .game
+                .system
+                .turns
+                .as_ref()
+                .is_some_and(|t| t.mode == charming_rpg_dsl::model::TurnMode::Encounter) =>
+            {
+                Some("The encounter ends.".into())
+            }
+            EntryKind::AttributeChanged {
+                attribute,
+                before,
+                after,
+                logged: true,
+                held_from,
+            } => self.changed_line(e, attribute, before, after, *held_from, viewer),
+            // A clock, to those who see it (see Clocks in MVP36.md)
+            EntryKind::ClockChanged {
+                clock,
+                before,
+                after,
+            } => self.clock_line(clock, *before, *after, viewer),
+            EntryKind::Lifecycle {
+                what: Lifecycle::Restarted,
+            } => Some("(The scenario starts again.)".into()),
+            EntryKind::Undone { first, last, .. } => self.undo_line(*first, *last, viewer),
+            EntryKind::ChapterStarted { chapter, name, .. } => {
+                Some(format!("(Chapter {chapter}: {name})"))
+            }
+            // Said to all, as the Event Log is what a table's Discord
+            // channel is posted (see Sessions in docs/engine/seats.md)
+            EntryKind::SessionStarted { session, .. } => Some(format!(
+                "(Session {session} of {} has started.)",
+                self.game.scenario.name
+            )),
+            EntryKind::SessionEnded { session, .. } => Some(format!(
+                "(Session {session} of {} has ended.)",
+                self.game.scenario.name
+            )),
+            // The reason may name what a player cannot see, or quote
+            // the GM's rules, so only the GM is told it (see Errors
+            // while running in docs/engine/ticks.md)
+            EntryKind::Halted { reason } if viewer.gm => Some(format!("Error: {reason}")),
+            EntryKind::Halted { .. } => Some(format!("Error: {HALTED_FOR_PLAYERS}")),
+            // Said where the target can be seen (see Immunity in docs/dsl/statuses.md).
+            EntryKind::StatusRefused { reason, .. }
+                if e.target.is_none_or(|t| self.can_see(t, viewer)) =>
+            {
+                Some(reason.clone())
+            }
+            // What the GM asks, to whoever can see who is asked (see
+            // Asks in docs/dsl/asks.md)
+            EntryKind::AskOpened { question, .. } => self.ask_line(e.target, viewer, |who| {
+                format!("The GM asks {who}: {}", self.render_for(question, viewer))
+            }),
+            EntryKind::AskSkipped { reason, .. } => self.ask_line(e.target, viewer, |who| {
+                format!("({who} is not asked: {})", self.render_for(reason, viewer))
+            }),
+            EntryKind::AskWithdrawn { .. } => self.ask_line(e.target, viewer, |who| {
+                format!("(The GM no longer asks {who}.)")
+            }),
+            // A player asks the GM for a roll, and the GM may not (see
+            // Asks a player may ask for in docs/dsl/asks.md)
+            EntryKind::AskRequested { ask, values, note } => {
+                let what = self.request_words_of(ask, values);
+                let note = if note.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {note}")
+                };
+                self.ask_line(e.target, viewer, |who| {
+                    format!("{who} asks the GM for {what}{note}.")
+                })
+            }
+            EntryKind::AskRequestAnswered {
+                ask,
+                approved: false,
+                reason,
+                ..
+            } => {
+                let what = super::ask_label(&self.game, ask);
+                let reason = if reason.is_empty() {
+                    ".".to_string()
+                } else {
+                    format!(": {reason}")
+                };
+                self.ask_line(e.target, viewer, |who| {
+                    format!("(The GM does not ask {who} for {what}{reason})")
+                })
+            }
+            // The GM rolled or entered a player's dice for them (see
+            // Real dice in docs/engine/randomness.md).
+            EntryKind::Answered {
+                by: Answerer::Gm,
+                faces,
+                generator,
+                ..
+            } if !faces.is_empty() || *generator => {
+                let who: Vec<Segment> = e.target.map(Segment::Entity).into_iter().collect();
+                let who = self.render_for(&who, viewer);
+                Some(if *generator {
+                    format!("(The GM rolled for {who}.)")
+                } else {
+                    format!("(The GM entered {} dice.)", possessive(&who))
+                })
+            }
+            // The player sees what the GM decided for them (see Acting
+            // for a player in docs/features/visibility.md).
+            EntryKind::Answered {
+                reaction,
+                yes,
+                by: Answerer::Gm,
+                ..
+            } => {
+                let seen = e.target.is_none_or(|id| self.can_see(id, viewer));
+                // As words, `tactical_mind` as "tactical mind", never as the
+                // game keys it
+                let reaction = if seen {
+                    self.reaction_answered(reaction, e.cause, viewer)
+                } else {
+                    "a reaction".to_string()
+                };
+                let who: Vec<Segment> = e.target.map(Segment::Entity).into_iter().collect();
+                Some(format!(
+                    "(GM answered {} for {}: {reaction})",
+                    if *yes { "yes" } else { "no" },
+                    self.render_for(&who, viewer)
+                ))
+            }
+            // What the GM's edit gave to a character or took from one,
+            // or put on or off it: an edit sets nothing off, so no game
+            // message says it. Said to those who see both (see GM edits
+            // in docs/engine/gm.md).
+            EntryKind::Moved { .. } if self.made_by_edit(e) => self.given_line(e, viewer),
+            EntryKind::StatusStarted { status, .. } if self.made_by_edit(e) => {
+                self.status_line("put", "on", status, e.target, viewer)
+            }
+            EntryKind::StatusEnded {
+                status,
+                how: StatusEnd::Gm,
+                ..
+            } if self.made_by_edit(e) => self.status_line("took", "off", status, e.target, viewer),
+            _ => None,
+        }
+    }
+    /// Going into a site and coming out, as those seen moving (see Sites in
+    /// docs/dsl/maps.md).
+    fn crossed_line(
+        &self,
+        e: &Entry,
+        place: EntityId,
+        with: &[EntityId],
+        viewer: Viewer,
+    ) -> Option<String> {
+        let first = e.target?;
+        let seen: Vec<EntityId> = std::iter::once(first)
+            .chain(with.iter().copied())
+            .filter(|id| self.can_see(*id, viewer))
+            .collect();
+        let (who, rest) = seen.split_first()?;
+        let name = |id: EntityId| self.render_for(&vec![Segment::Entity(id)], viewer);
+        let rest: Vec<String> = rest.iter().map(|id| name(*id)).collect();
+        let with = if rest.is_empty() {
+            String::new()
+        } else {
+            format!(", with {}", crate::entry_text::and_list(&rest))
+        };
+        let how = if matches!(e.kind, EntryKind::SiteEntered { .. }) {
+            "went into"
+        } else {
+            "came out onto"
+        };
+        Some(format!("{} {how} {}{with}.", name(*who), self.name(place)))
+    }
+
+    /// A change to a `logged` attribute, to those who may see it: as a sentence,
+    /// "Brannoc's hit points went from 31 to 20."
+    fn changed_line(
+        &self,
+        e: &Entry,
+        attribute: &str,
+        before: &Value,
+        after: &Value,
+        held_from: Option<Decimal>,
+        viewer: Viewer,
+    ) -> Option<String> {
+        // A value an instance holds is its target's to show.
+        let subject = e
+            .target
+            .map(|id| self.instance_of(id).map_or(id, |(t, _)| t));
+        let shown = subject.is_none_or(|id| {
+            let def = self
+                .world
+                .entity(id)
+                .and_then(|x| self.game.attribute(&x.entity_type, attribute));
+            self.can_see(id, viewer)
+                && self.sees_attribute(def.and_then(|a| a.visible.as_ref()), id, viewer)
+                && self.sees(def.and_then(|a| a.logged_to.as_ref()), id, viewer)
+        });
+        // A value which did not change is not said, though the
+        // Timeline has it
+        if !shown || before == after {
+            return None;
+        }
+        let eval = self.eval();
+        let who = e.target.map(|id| self.logged_name(id));
+        let who = who.unwrap_or_default();
+        // The attribute's label, as on the sheet, e.g. "Life" for LIF.
+        let label = subject
+            .and_then(|id| self.world.entity(id))
+            .and_then(|x| self.game.attribute(&x.entity_type, attribute))
+            .and_then(|a| a.label.clone())
+            .unwrap_or_else(|| attribute.to_string());
+        // Said as a sentence, "Brannoc's hit points went from 31
+        // to 20.", the label in lower case unless it is an
+        // acronym, e.g. "HP"
+        let mut chars = label.chars();
+        let label = match (chars.next(), chars.next()) {
+            (Some(first), second) if !second.is_some_and(char::is_uppercase) => {
+                first.to_lowercase().chain(label.chars().skip(1)).collect()
+            }
+            _ => label,
+        };
+        let subject_words = if who.is_empty() {
+            let mut c = label.chars();
+            c.next().map_or(String::new(), |f| {
+                f.to_uppercase().chain(c).collect::<String>()
+            })
+        } else {
+            format!("{} {label}", possessive(&who))
+        };
+        // Said as the GM's, where the GM's edit changed it, to those who
+        // may see the value (see GM edits in docs/engine/gm.md)
+        let (set, went) = if self.made_by_edit(e) {
+            ("The GM set ", "from")
+        } else {
+            ("", "went from")
+        };
+        Some(format!(
+            "{set}{subject_words} {went} {} to {}{}.",
+            eval.value_text(before),
+            eval.value_text(after),
+            held_text(held_from, after)
+        ))
+    }
+
+    /// A clock, to those who see it (see Clocks in MVP36.md).
+    fn clock_line(
+        &self,
+        clock: &str,
+        before: Decimal,
+        after: Decimal,
+        viewer: Viewer,
+    ) -> Option<String> {
+        let def = self.game.clock(clock)?;
+        let eval = self.eval();
+        let looking = viewer.character.map_or(Value::Null, Value::Entity);
+        let scope = Scope::new().with("viewer", looking);
+        let seen = viewer.gm
+            || def
+                .visible
+                .as_ref()
+                .is_some_and(|v| eval.condition(v, &scope).unwrap_or(false));
+        if !seen {
+            return None;
+        }
+        let label = eval
+            .text(&def.label, &scope)
+            .unwrap_or_else(|_| clock.to_string());
+        let segments = eval
+            .eval(&def.segments, &scope)
+            .map(|v| eval.value_text(&v))
+            .unwrap_or_default();
+        Some(format!("{label} {before} -> {after} of {segments}"))
+    }
+    /// What the GM's edit gave to a character or took from one, or put on or
+    /// off it: an edit sets nothing off, so no game message says it. Said to
+    /// those who see both (see GM edits in docs/engine/gm.md).
+    fn given_line(&self, e: &Entry, viewer: Viewer) -> Option<String> {
+        let EntryKind::Moved {
+            from,
+            from_holder,
+            to,
+            to_holder,
+            to_at,
+            ..
+        } = &e.kind
+        else {
+            return None;
+        };
+        let item = e.target?;
+        // A seat's character the GM set down on a map, which its player is
+        // told, as the map moved it with no word
+        if let (Some(map), None, None, Some(at)) = (to, to_holder, from_holder, to_at) {
+            return self.placed_line(item, *map, *at, viewer);
+        }
+        let (gave, owner) = match (to, to_holder, from, from_holder) {
+            (Some(to), Some(_), from, _) if Some(*to) != *from => (true, *to),
+            (to, _, Some(from), Some(_)) if to.as_ref() != Some(from) => (false, *from),
+            _ => return None,
+        };
+        if !self.can_see(owner, viewer) || !self.can_see(item, viewer) {
+            return None;
+        }
+        let owner = self.render_for(&vec![Segment::Entity(owner)], viewer);
+        let item = self.render_for(&vec![Segment::Entity(item)], viewer);
+        Some(if gave {
+            format!("The GM gave {owner} {item}.")
+        } else {
+            format!("The GM took {item} from {owner}.")
+        })
     }
     /// "The GM placed Tuck in the sack store." to those who see a character
     /// in a seat which the GM's edit put on a cell of a map, in the region
@@ -798,8 +815,6 @@ impl<'a> Reading<'a> {
     }
 }
 
-/// A line of the Event Log saying the entries before it could not be read
-/// from where the world is stored: why, to the GM, as it may name a file.
 /// A line of statuses which ended: (cause, how, label), where its line is in
 /// the Log, and its holders.
 type EndingLine = ((Option<u64>, StatusEnd, String), usize, Vec<String>);
@@ -833,6 +848,8 @@ fn list_of(names: &[String]) -> String {
     }
 }
 
+/// A line of the Event Log saying the entries before it could not be read
+/// from where the world is stored: why, to the GM, as it may name a file.
 fn unread(e: &crate::storage::StorageError, viewer: Viewer) -> String {
     if viewer.gm {
         format!("(The Timeline could not be read: {e}.)")
