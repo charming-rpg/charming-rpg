@@ -166,6 +166,48 @@ test.describe("safety", () => {
     await watching.context.close();
   });
 
+  test("a signal is shown at once, though the read after it is not answered", async ({ browser }) => {
+    const id = await table(gm, "duel_night", [player]);
+    const watching = await signedIn(browser, "gm", { model: "window" });
+    await enter(watching, id);
+    await play(player, id, "Red");
+    // The first read is answered once the second is asked for, and the second
+    // only when the first has been shown
+    let asked;
+    const second = new Promise((done) => {
+      asked = done;
+    });
+    let release;
+    const held = new Promise((done) => {
+      release = done;
+    });
+    let first;
+    let reads = 0;
+    await watching.page.route((url) => url.pathname.endsWith(`/worlds/${id}/safety`), async (route) => {
+      reads += 1;
+      if (reads === 1) {
+        const response = await passOn(route);
+        first = await response.json();
+        await second;
+        await route.fulfill({ response, json: first });
+        return;
+      }
+      asked();
+      await held;
+      await route.continue();
+    });
+    await player.page.getByRole("button", { name: /^X-card/ }).click();
+    await expect.poll(() => first?.signals.length).toBe(1);
+    await player.page.getByRole("button", { name: /^Pause/ }).click();
+    const alert = watching.page.locator(".safety-signal");
+    await expect(alert).toContainText("X-card");
+    await expect(alert).not.toContainText("Pause");
+    release();
+    await expect(alert).toContainText("Pause");
+    expect(watching.problems).toEqual([]);
+    await watching.context.close();
+  });
+
   test("with an automatic GM the whole table hears the X-card, with no name, and any of them clears it", async () => {
     const id = await table(gm, "duel_night", [player]);
     // The GM hands the world to the rules: nobody is there to hear it

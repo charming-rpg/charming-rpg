@@ -338,17 +338,20 @@ export function named(node, label) {
 }
 
 /** Keeps what `read` gives on the world, as its `what`, or null if it fails,
- * unless it was asked for again since: of two reads close together the older
- * may answer last, and would put back what has changed. Says whether it was
- * kept. */
+ * unless a read asked for since has already been kept: of two close together
+ * the older may answer last, and would put back what has changed. One which
+ * answers in its turn is kept at once, however long the next takes. Says
+ * whether it was kept. */
 export async function keepNewest(world, what, read) {
-  world.asked ??= {};
-  const turn = (world.asked[what] ?? 0) + 1;
-  world.asked[what] = turn;
+  world.reads ??= {};
+  const reads = (world.reads[what] ??= { asked: 0, kept: 0 });
+  reads.asked += 1;
+  const turn = reads.asked;
   const said = await read().catch(() => null);
-  if (world.asked[what] !== turn) {
+  if (turn < reads.kept) {
     return false;
   }
+  reads.kept = turn;
   world[what] = said;
   return true;
 }
