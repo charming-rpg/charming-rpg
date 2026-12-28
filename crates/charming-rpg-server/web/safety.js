@@ -2,7 +2,7 @@
 // and veils, set by the GM and added by anyone, the scenario's content
 // notes beside them, and the X-card and the pause, which the GM hears with
 // no name.
-import { api, button, dialog, el, named, session } from "./app.js";
+import { api, button, dialog, el, keepNewest, named, session } from "./app.js";
 import { show } from "./dialogs.js";
 import { render } from "./play.js";
 import { account } from "./signin.js";
@@ -41,11 +41,7 @@ let safetySaid = "";
 /** Reads the world's lines, veils and notes, and for the GM, its signals.
  * A world which cannot say has none. */
 export async function readSafety(world) {
-  try {
-    world.safety = await api(`${world.path}/safety`, world.token);
-  } catch {
-    world.safety = null;
-  }
+  await keepNewest(world, "safety", () => api(`${world.path}/safety`, world.token));
   // Its agreements, read with it, as a change to them is told as one to
   // Safety (see Agreements recorded and signed in MVP62.md)
   await readAgreements(world);

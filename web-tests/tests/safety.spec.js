@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, enter, firstScreen, headerButton, opened, play, signedIn, table } = require("./helpers");
+const { api, enter, firstScreen, headerButton, opened, passOn, play, settled, signedIn, table } = require("./helpers");
 
 // The table's safety tools (see Safety tools in docs/page/playing.md): lines and veils
 // for each world, added by anyone and shown to the GM at a glance; the
@@ -122,6 +122,48 @@ test.describe("safety", () => {
     await expect(gm.page.locator(".safety-signal")).toHaveCount(0);
     const told = await api(gm, "GET", `/worlds/${id}/safety`);
     expect(told.body.signals).toEqual([]);
+  });
+
+  test("a signal is not lost when the answer from before it comes last", async ({ browser }) => {
+    const id = await table(gm, "duel_night", [player]);
+    // The GM's own window's requests, which this test holds: a shared
+    // worker's are not seen (see signedIn)
+    const watching = await signedIn(browser, "gm", { model: "window" });
+    await enter(watching, id);
+    await play(player, id, "Red");
+    // The GM's next read is answered as it stands, with the X-card alone, and
+    // its answer held until the one after it, with Pause too, is shown
+    const read = (url) => url.pathname.endsWith(`/worlds/${id}/safety`);
+    let release;
+    const held = new Promise((done) => {
+      release = done;
+    });
+    let first;
+    let reads = 0;
+    await watching.page.route(read, async (route) => {
+      reads += 1;
+      if (reads > 1) {
+        await route.continue();
+        return;
+      }
+      const response = await passOn(route);
+      first = await response.json();
+      await held;
+      await route.fulfill({ response, json: first });
+    });
+    await player.page.getByRole("button", { name: /^X-card/ }).click();
+    await expect.poll(() => first?.signals.length).toBe(1);
+    await player.page.getByRole("button", { name: /^Pause/ }).click();
+    const alert = watching.page.locator(".safety-signal");
+    await expect(alert).toContainText("Pause");
+    const late = watching.page.waitForEvent("requestfinished", (request) => read(new URL(request.url())));
+    release();
+    await late;
+    // The older answer has come, and the page has drawn since
+    await settled(watching.page);
+    await expect(alert).toContainText("Pause");
+    expect(watching.problems).toEqual([]);
+    await watching.context.close();
   });
 
   test("with an automatic GM the whole table hears the X-card, with no name, and any of them clears it", async () => {

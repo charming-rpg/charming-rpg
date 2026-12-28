@@ -1,7 +1,7 @@
 // Discord: the world's players', GMs' and voice channels, linked by the GM in
 // the world's settings, and the links to them beside the world's name (see
 // Discord in PAGE.md).
-import { api, button, dialog, el, named, session } from "./app.js";
+import { api, button, dialog, el, keepNewest, named, session } from "./app.js";
 import { show } from "./dialogs.js";
 import { render } from "./play.js";
 import { request } from "./world.js";
@@ -14,11 +14,7 @@ let discordSaid = {};
 /** Reads what the world is linked to, kept on the world for the title bar.
  * A world which cannot say is linked to nothing. */
 export async function readDiscord(world) {
-  try {
-    world.discord = await api(`${world.path}/discord`, world.token);
-  } catch {
-    world.discord = null;
-  }
+  await keepNewest(world, "discord", () => api(`${world.path}/discord`, world.token));
 }
 
 /** Reads the links again when they change, or posting to one goes wrong or

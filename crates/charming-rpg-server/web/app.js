@@ -337,6 +337,22 @@ export function named(node, label) {
   return node;
 }
 
+/** Keeps what `read` gives on the world, as its `what`, or null if it fails,
+ * unless it was asked for again since: of two reads close together the older
+ * may answer last, and would put back what has changed. Says whether it was
+ * kept. */
+export async function keepNewest(world, what, read) {
+  world.asked ??= {};
+  const turn = (world.asked[what] ?? 0) + 1;
+  world.asked[what] = turn;
+  const said = await read().catch(() => null);
+  if (world.asked[what] !== turn) {
+    return false;
+  }
+  world[what] = said;
+  return true;
+}
+
 /** Who this window is among those holding one world token, made up once
  * and kept in the window, so the server tells two apart (see A player's
  * world token in SERVER.md). */

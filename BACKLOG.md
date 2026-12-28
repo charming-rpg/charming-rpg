@@ -822,7 +822,6 @@ Small, and safe to do at any time:
 Long functions with no clear seam, judged not worth the risk in this pass: the checker's effects (`check/effects.rs`, 273 lines), `guide.rs` (267), `render.rs` (223), the server's GM edits (`gm_edits.rs`, 205 and 173) and router (`routes.rs`, 179); in the page, `refresh` in `actions.js`, `opposite` in `mapundo.js`, `renderPlay` and `placeNotices` in `play.js`, and `render` in `editorform.js`.
 
 The page:
-* **Answers which may come back out of order**: `readSafety`, `readDiscord` and `readAgreements` write to the world after an `await`, so of two quick reads the older may land last
 * **`worldOf`** in `creationsend.js` throws if session storage holds `null`, which only the page writes
 
 The page's tests:

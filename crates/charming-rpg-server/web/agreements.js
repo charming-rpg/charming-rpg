@@ -3,7 +3,7 @@
 // a key of theirs, and each player's signature countersigned by the GM. The
 // GM adds one, from Charming's example or their own words, and retires it
 // once it no longer holds; its words never change.
-import { api, button, el, named, session } from "./app.js";
+import { api, button, el, keepNewest, named, session } from "./app.js";
 import { show } from "./dialogs.js";
 import { myKey, showKeys, signWith } from "./keys.js";
 import { Markdown } from "./markdown.js";
@@ -18,10 +18,8 @@ const when = (ms) => new Date(ms).toLocaleDateString();
 /** Reads the world's agreements, or none where the server keeps none, as
  * one without sign-in does not. */
 export async function readAgreements(world) {
-  try {
-    world.agreements = await api(`${world.path}/agreements`, world.token);
-  } catch {
-    world.agreements = null;
+  if (!(await keepNewest(world, "agreements", () => api(`${world.path}/agreements`, world.token)))) {
+    return;
   }
   // Asked once, as they come in, to read and sign what they have not
   const unsigned = (world.agreements?.agreements ?? []).filter((a) => a.you === "unsigned");
