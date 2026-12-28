@@ -18,6 +18,7 @@ mod creation;
 mod cycles;
 mod effects;
 mod exprs;
+mod functions;
 mod maps;
 mod names;
 mod rolls;
