@@ -819,3 +819,23 @@
   color: #ffffff;
   cursor: pointer;
 }
+
+/* Under a status's form: what gives it, and how to give it, after what is
+   filled in, and apart from it. */
+.status-given {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+}
+
+.status-given h3 {
+  font-size: 1rem;
+}
+
+.status-given li {
+  margin-block: 0.35rem;
+}
+
+.status-given li button {
+  margin-block: 0.15rem;
+}

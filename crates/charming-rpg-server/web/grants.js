@@ -6,7 +6,9 @@
 // a block of the design's, whose parts the form changes and whose rest it
 // keeps. It knows no game: every condition, status and number is the game
 // system's.
+import { openGuide } from "./app.js";
 import { elementsOf } from "./designtext.js";
+import { chooseKind, openNode } from "./editorkinds.js";
 import { Picker } from "./picker.js";
 import { Component, Fragment, h, hbutton, hnamed, keysOf } from "./vdom.js";
 
@@ -395,6 +397,9 @@ export const Grants = (() => {
   const chooseStatuses = async (v, ed, open = null) => {
     const { el, button, named, listPane } = v;
     v.kind = null;
+    // No entry of a kind is chosen here, so none is drawn over a status's
+    // form as the tab is shown again
+    v.chosen = null;
     v.rulesKind = null;
     v.statuses = true;
     ed.drawKinds(v);
@@ -540,6 +545,229 @@ export const Grants = (() => {
       h("div", { className: "status-rows" }, ...rows.map((row) => h(Fragment, { key: row.id }, drawRow(row, hbutton(`Remove this ${one}`, () => remove(row.id)))))),
       h("div", { className: "buttons" }, hbutton(`Add a ${one}`, add)),
     );
+
+  // What gives a status of the design's own, and how to give it. A game
+  // system can name no status of a design's, so the design's files, as they
+  // are now, say all that gives it by name
+
+  /** Keys whose statuses are asked about or kept off, never given. */
+  const NOT_GIVING = ["immune_to", "includes", "counts_as"];
+
+  /** A written value without what is asked of a status, e.g.
+   * `has_status(self, status.x)` or `t.status == status.x`: what is left
+   * of a status is passed on, and may be how it is given. */
+  const passedOn = (value) => {
+    let rest = value;
+    for (let was = null; was !== rest; ) {
+      was = rest;
+      rest = rest.replace(/\b\w+\([^()]*\)/g, "0");
+    }
+    return rest.replace(/[\w.]+\s*[!=]=\s*status\.\w+|status\.\w+\s*[!=]=\s*[\w.]+/g, "0");
+  };
+
+  /** A top-level block which only holds others, so what gives is said by
+   * the one within it, e.g. a map's trigger. */
+  const HOLDERS = ["map", "scenario", "entity_type"];
+
+  /** What in the design's files gives the status `name`: `givers`, by a
+   * grant, a `status` effect or a zone; `maybe`, the other places which
+   * pass it on by name; and the files which could not be read. */
+  const givenBy = (v, ed, name) => {
+    const named = new RegExp(`(^|[^.\\w])status\\.${name}(?![\\w])`);
+    const givers = new Map();
+    const maybe = new Map();
+    const unread = [];
+    // What each definition of the design's is called, by its key
+    const names = {};
+    let scenario = null;
+    for (const [path, text] of Object.entries(v.ctx.files())) {
+      if (path.endsWith(".csv")) {
+        // A row of a table, whose formulas may give what it names
+        const [head, ...rows] = text.split("\n").map((line) => line.split(",").map((c) => c.trim()));
+        const [keyAt, nameAt] = [head.indexOf("id"), head.indexOf("name")];
+        rows.forEach((cells, i) => {
+          if (cells[keyAt] && cells[nameAt] && !cells[nameAt].startsWith('"')) {
+            names[cells[keyAt]] = cells[nameAt];
+          }
+          if (cells.some((c, j) => c === `status.${name}` || (c === name && /status/i.test(head[j] ?? "")))) {
+            maybe.set(`${path}:${i + 2}`, { path, line: i + 2, row: cells[0] });
+          }
+        });
+        continue;
+      }
+      if (!path.endsWith(".charmrpg")) {
+        continue;
+      }
+      const read = ed.structure(v, path);
+      if (!read) {
+        unread.push(path);
+        continue;
+      }
+      const walk = (block, top, within) => {
+        const giving = block.ident === "grant" || block.ident === "zone" || (block.ident === "effect" && block.labels?.[0] === "status");
+        for (const part of block.body) {
+          if (part.kind === "block") {
+            const holds = HOLDERS.includes(within.ident) && !["grant", "effect", "zone"].includes(part.ident);
+            walk(part, top, holds ? part : within);
+            continue;
+          }
+          const gives = giving && part.key === "status";
+          if (gives && (part.value === name || named.test(part.value))) {
+            const of = block.ident === "grant" ? bare(valuesOf(block).of) : "";
+            const definition = of || (top.ident === "definition" ? top.labels[0] : "");
+            givers.set(definition ? `definition:${definition}` : `${path}:${within.line}`, { path, line: within.line, block: within, definition });
+          } else if (!gives && !NOT_GIVING.includes(part.key) && !(block.labels?.[0] === "end_status") && named.test(passedOn(part.value))) {
+            maybe.set(`${path}:${within.line}`, { path, line: within.line, block: within });
+          }
+        }
+      };
+      for (const block of read.elements.filter((e) => e.kind === "block")) {
+        const called = block.ident === "definition" ? ed.unquoted(valuesOf(block).name ?? "") : null;
+        if (called) {
+          names[block.labels[0]] = called;
+        }
+        if (block.ident === "scenario") {
+          scenario = { path, line: block.line };
+        }
+        // Starting itself again is not how one first has it
+        if (!(block.ident === "status" && block.labels[0] === name)) {
+          walk(block, block, block);
+        }
+      }
+    }
+    return { givers: [...givers.values()], maybe: [...maybe.values()].filter((m) => !givers.has(`${m.path}:${m.line}`)), names, unread, scenario };
+  };
+
+  /** Under a status's form: what gives it so far, each with a way to open
+   * it, and the ways to give it. Read again as it is drawn, and as a file
+   * is kept (see `forget`). */
+  class Givers extends Component {
+    state = { names: {} };
+
+    componentDidMount() {
+      this.props.v.givers = this;
+      this.learn();
+    }
+
+    componentDidUpdate() {
+      this.learn();
+    }
+
+    componentWillUnmount() {
+      this.gone = true;
+    }
+
+    /** The game's kinds, if the Editor has not read them yet, and the
+     * names of those of `wanted`, which the design's files do not say,
+     * from the entries of the kinds whose things give, asked once each. */
+    async learn() {
+      const { v } = this.props;
+      const ask = (of) => v.api(`/designs/${v.ctx.id()}/kinds${of}`).catch(() => null);
+      if (!v.kinds?.length && !this.state.kinds) {
+        this.kindsAsked ??= ask("").then((a) => !this.gone && this.setState({ kinds: a?.kinds ?? [] }));
+        return;
+      }
+      this.asked ??= new Set();
+      const wanted = (this.wanted ?? []).filter((key) => !this.asked.has(key));
+      if (wanted.length === 0) {
+        return;
+      }
+      wanted.forEach((key) => this.asked.add(key));
+      const names = {};
+      for (const { kind } of this.kinds().filter((k) => k.kind.gives)) {
+        const answer = await ask(`/${encodeURIComponent(kind.id)}`);
+        for (const e of answer?.entries ?? []) {
+          if (wanted.includes(e.key) && e.name) {
+            names[e.key] = e.name;
+          }
+        }
+        if (this.gone || wanted.every((key) => names[key])) {
+          break;
+        }
+      }
+      if (!this.gone && Object.keys(names).length > 0) {
+        this.setState({ names: { ...this.state.names, ...names } });
+      }
+    }
+
+    kinds() {
+      const { v } = this.props;
+      return v.kinds?.length ? v.kinds : this.state.kinds ?? [];
+    }
+
+    /** One which gives it, or may: its name, which opens its form where
+     * it has one, else its blocks, and what it is. */
+    line({ path, line, block, definition, row }, names) {
+      const { v, ed } = this.props;
+      const blocks = () => v.ctx.openBlocks(path, line);
+      if (row !== undefined) {
+        return h("li", { key: `${path}:${line}` }, hnamed(hbutton(row, () => v.ctx.goTo(path, line), "small"), `Open ${row} in the text`), h("span", { className: "hint" }, ` a row in ${path}`));
+      }
+      const said = (key) => ed.unquoted(valuesOf(block)[key] ?? "");
+      if (definition) {
+        const called = names[definition] ?? this.state.names[definition] ?? definition;
+        if (called === definition) {
+          this.wanted.push(definition);
+        }
+        const open = async () => {
+          if (!(await openNode(v, `definition:${definition}`))) {
+            blocks();
+          }
+        };
+        return h("li", { key: `definition:${definition}` }, hnamed(hbutton(called, open, "small"), `Open ${called}`), h("span", { className: "hint" }, " by what it gives"));
+      }
+      const labels = (block.labels ?? []).join(" ");
+      const called = said("label") ?? (labels || block.ident);
+      const open = block.ident === "status" ? () => openNode(v, `status:${block.labels[0]}`) : blocks;
+      return h(
+        "li",
+        { key: `${path}:${line}` },
+        hnamed(hbutton(called, open, "small"), `Open ${called}`),
+        h("span", { className: "hint" }, ` ${block.ident.replace(/_/g, " ")}, in ${path}`),
+      );
+    }
+
+    render({ v, ed, name, where, offers }) {
+      const { givers, maybe, names, unread, scenario } = givenBy(v, ed, name);
+      this.wanted = [];
+      // What it is on, as the file says it now
+      const written = ownStatuses(v, ed).find((s) => s.name === name);
+      const on = written ? valuesOf(written.block).applies_to : null;
+      const chain = offers.types.find((t) => t.name === on)?.chain ?? [on];
+      // The kinds whose What it gives could give it, as a grant's picker
+      // offers it: those one of its type, or one it extends, can hold
+      const fit = this.kinds().map((k) => k.kind).filter((k) => k.gives && (k.bearers ?? []).some((b) => chain.includes(b)));
+      const kinds = fit.filter((k) => !fit.some((p) => p.id === k.parent));
+      const rules = scenario ?? { path: where.path, line: written?.block.line ?? 1 };
+      return h(
+        "section",
+        { className: "status-given", "aria-label": "What gives it" },
+        h("h3", null, "What gives it"),
+        givers.length
+          ? h("ul", { className: "status-givers" }, ...givers.map((g) => this.line(g, names)))
+          : h("p", { className: "hint" }, maybe.length || unread.length ? "Nothing seen to give it." : "Nothing in the design gives it yet."),
+        maybe.length ? h("p", { className: "hint" }, "Also named here, which may be how it is given:") : null,
+        maybe.length ? h("ul", { className: "status-givers" }, ...maybe.map((m) => this.line(m, names))) : null,
+        ...unread.map((path) => h("p", { key: path, className: "hint" }, `${path} could not be read, so there may be more.`)),
+        h("h3", null, "How to give it"),
+        h(
+          "ul",
+          null,
+          kinds.length
+            ? h(
+                "li",
+                null,
+                "An item or the like, by its What it gives: ",
+                ...kinds.map((k) => h("span", { key: k.id }, hbutton(k.label, () => chooseKind(v, k.id), "small"), " ")),
+              )
+            : null,
+          h("li", null, "A rule or a trigger, with a status effect: ", hbutton("Write it in the blocks", () => v.ctx.openBlocks(rules.path, rules.line), "small")),
+          h("li", null, `In play, you can start it yourself: on the GM's screen, choose ${on ? `a ${on}` : "one it may be on"} and find it under Statuses.`),
+        ),
+        h("p", null, h("a", { href: "help/language#statuses", target: "_blank", rel: "noopener", className: "help-words", onclick: openGuide }, "Help on statuses")),
+      );
+    }
+  }
 
   /** A status of the design's own: its Label, Description, On, Bonuses,
    * Final values and Roll changes. What else it says is kept as written.
@@ -733,8 +961,9 @@ export const Grants = (() => {
       // Its rules, how it ends and the rest, which the form keeps as
       // written, are in its block, a click away
       const again = () => showStatus(v, ed, name);
+      const givers = h(Givers, { key: "givers", v, ed, name, where, offers });
       if (v.shownAs === "blocks") {
-        return h(Fragment, null, h("h2", null, title), ed.waysTo(v, where, title, again, `status:${name}`), ed.blocksPart(v, where, again));
+        return h(Fragment, null, h("h2", null, title), ed.waysTo(v, where, title, again, `status:${name}`), ed.blocksPart(v, where, again), givers);
       }
       return h(
         Fragment,
@@ -894,6 +1123,7 @@ export const Grants = (() => {
         h("p", { className: "hint" }, "What else it says, its rules, how it ends and the rest, is kept as written: change it in its Blocks."),
         h("div", { className: "buttons" }, hbutton("Save", this.save, "main")),
         h("p", { className: "hint", role: "status" }, said),
+        givers,
       );
     }
   }
@@ -920,5 +1150,12 @@ export const Grants = (() => {
     return offers?.types?.find((t) => t.name === type)?.chain ?? [type];
   };
 
-  return { section, given, chooseStatuses, chainOf, forget: (v) => { v.offers = null; } };
+  /** The design has changed: the offers are asked again, and what gives a
+   * status shown is read again. */
+  const forget = (v) => {
+    v.offers = null;
+    v.givers?.forceUpdate();
+  };
+
+  return { section, given, chooseStatuses, chainOf, forget };
 })();
