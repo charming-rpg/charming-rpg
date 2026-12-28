@@ -1041,6 +1041,10 @@ fn a_server_told_to_terminate_finishes_what_it_has_and_takes_nothing_new() {
     );
     assert!(said.contains("every world is closed"), "{said}");
     assert!(
+        !said.contains("Discord"),
+        "nothing was waiting for it: {said}"
+    );
+    assert!(
         said.trim_end().ends_with("Charming stopped cleanly."),
         "{said}"
     );

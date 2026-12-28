@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use charming_rpg_engine::storage::FixedClock;
-use charming_rpg_server::{Config, DiscordPosting, Worlds, router};
+use charming_rpg_server::{Config, DiscordPosting, Finished, Worlds, router};
 
 mod support;
 
@@ -1039,6 +1039,7 @@ async fn a_server_started_again_posts_from_where_it_was() {
     first.until_posted(GMS_HOOK, "one").await;
     let gm = first.gm.clone();
     // Stopped as a server stops, closing its worlds.
+    assert_ne!(worlds.finish_posting(STOPPING).await, Finished::CutOff);
     worlds.shut_down();
     drop(first);
 
@@ -1179,13 +1180,18 @@ async fn a_player_hears_of_a_link_and_nothing_of_the_gms_channel() {
     );
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_stopping_server_posts_nothing_more() {
+/// How long a test gives the posting to end as its server stops: more than
+/// it takes, so a busy machine is not a failure.
+const STOPPING: Duration = Duration::from_secs(20);
+
+/// A server with world `w`, its GMs' channel linked, which a test stops, and
+/// where its stand-in for Discord listens.
+async fn to_stop() -> (Server, Arc<Worlds>, String) {
     let (discord, at) = stand_in().await;
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path().to_path_buf();
     write_content(&dir);
-    let worlds = Arc::new(worlds_in(&dir, DiscordPosting::StandIn(at)));
+    let worlds = Arc::new(worlds_in(&dir, DiscordPosting::StandIn(at.clone())));
     let server = Server {
         router: router(Arc::clone(&worlds)),
         discord,
@@ -1196,14 +1202,80 @@ async fn a_stopping_server_posts_nothing_more() {
     };
     let body = json!({ "id": "w", "system": "chat", "scenario": "talk", "seed": 1 });
     let (_, made) = server.send("", "POST", "/worlds", Some(body), None).await;
-    let gm = made["tokens"]["gm"].as_str().unwrap().to_string();
-    let server = Server { gm, ..server };
+    let server = Server {
+        gm: made["tokens"]["gm"].as_str().unwrap().to_string(),
+        player: made["tokens"]["player"].as_str().unwrap().to_string(),
+        ..server
+    };
     server.linked("gms", GMS_HOOK).await;
+    (server, worlds, at)
+}
+
+/// The next server on the same worlds, once `was` has closed them.
+fn started_again(was: Server, worlds: Arc<Worlds>, at: String) -> Server {
+    worlds.shut_down();
+    drop(worlds);
+    let next = worlds_in(&was.dir, DiscordPosting::StandIn(at));
+    Server {
+        router: router(Arc::new(next)),
+        ..was
+    }
+}
+
+/// Waits until the stand-in has been sent a post, which it may be holding.
+async fn until_sent(server: &Server) {
+    let start = Instant::now();
+    let sent = |s: &Server| {
+        let d = s.discord.lock().unwrap();
+        d.asked.iter().any(|a| a == &format!("POST {GMS_HOOK}"))
+    };
+    while !sent(server) {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "nothing was sent"
+        );
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+fn times(server: &Server, said: &str) -> usize {
+    let lines = server.lines(GMS_HOOK);
+    lines.iter().filter(|l| l.contains(said)).count()
+}
+
+/// Stopped with a post under way, the server waits for Discord's answer and
+/// notes it, so the next server does not post the same line again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_post_under_way_as_the_server_stops_is_not_posted_again() {
+    let (server, worlds, at) = to_stop().await;
+    server.discord.lock().unwrap().held = true;
+    server.poke("one").await;
+    until_sent(&server).await;
+
+    worlds.stop_serving();
+    let finishing = {
+        let worlds = Arc::clone(&worlds);
+        tokio::spawn(async move { worlds.finish_posting(STOPPING).await })
+    };
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(!finishing.is_finished(), "it did not wait for Discord");
+    server.discord.lock().unwrap().held = false;
+    assert_eq!(finishing.await.unwrap(), Finished::All);
+
+    let again = started_again(server, worlds, at);
+    again.poke("two").await;
+    again.until_posted(GMS_HOOK, "two").await;
+    assert_eq!(times(&again, "one"), 1, "{:?}", again.lines(GMS_HOOK));
+}
+
+/// What a request still under way changes, as the server stops, is posted
+/// before its worlds are closed, and no poster opens one after.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopping_server_posts_what_is_left() {
+    let (server, worlds, _) = to_stop().await;
     server.poke("before").await;
     server.until_posted(GMS_HOOK, "before").await;
 
-    // Stopping, the server closes its worlds, which a poster must not open
-    // again; what a request still under way changes is not posted.
     worlds.stop_serving();
     let w = Arc::clone(&worlds);
     tokio::task::spawn_blocking(move || {
@@ -1217,9 +1289,63 @@ async fn a_stopping_server_posts_nothing_more() {
     })
     .await
     .unwrap();
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    let lines = server.lines(GMS_HOOK);
-    assert!(!lines.iter().any(|l| l.contains("during")), "{lines:?}");
+    assert_eq!(worlds.finish_posting(STOPPING).await, Finished::All);
+    assert_eq!(times(&server, "during"), 1, "{:?}", server.lines(GMS_HOOK));
+    // Every poster has ended, so there is nothing more to wait for
+    assert_eq!(worlds.finish_posting(STOPPING).await, Finished::Nothing);
+    worlds.shut_down();
+}
+
+/// A safety signal on its way to the GMs is waited for: it is on no
+/// Timeline, so nothing would post it again.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_signal_on_its_way_as_the_server_stops_reaches_the_gms() {
+    let (server, worlds, _) = to_stop().await;
+    server.discord.lock().unwrap().held = true;
+    assert_eq!(tap(&server, "x-card").await, StatusCode::OK);
+    until_sent(&server).await;
+    worlds.stop_serving();
+    let finishing = {
+        let worlds = Arc::clone(&worlds);
+        tokio::spawn(async move { worlds.finish_posting(STOPPING).await })
+    };
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(!finishing.is_finished(), "it did not wait for the signal");
+    server.discord.lock().unwrap().held = false;
+    assert_eq!(finishing.await.unwrap(), Finished::All);
+    assert_eq!(times(&server, "X-card"), 1, "{:?}", server.lines(GMS_HOOK));
+}
+
+/// Discord down does not hold up a server which stops, and its lines are
+/// posted, once, when the server starts again.
+#[tokio::test(flavor = "multi_thread")]
+async fn lines_discord_does_not_take_as_the_server_stops_wait_for_the_next() {
+    let (server, worlds, at) = to_stop().await;
+    server.discord.lock().unwrap().fail = u32::MAX;
+    server.poke("one").await;
+    until_sent(&server).await;
+    worlds.stop_serving();
+    assert_eq!(worlds.finish_posting(STOPPING).await, Finished::Waiting);
+    assert_eq!(times(&server, "one"), 0);
+
+    server.discord.lock().unwrap().fail = 0;
+    let again = started_again(server, worlds, at);
+    again.poke("two").await;
+    again.until_posted(GMS_HOOK, "two").await;
+    assert_eq!(times(&again, "one"), 1, "{:?}", again.lines(GMS_HOOK));
+}
+
+/// A Discord which never answers is waited for no longer than it is given.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_silent_discord_holds_a_stopping_server_only_so_long() {
+    let (server, worlds, _) = to_stop().await;
+    server.discord.lock().unwrap().held = true;
+    server.poke("one").await;
+    until_sent(&server).await;
+    worlds.stop_serving();
+    let given = Duration::from_millis(100);
+    assert_eq!(worlds.finish_posting(given).await, Finished::CutOff);
+    server.discord.lock().unwrap().held = false;
 }
 
 /// A tap of the X-card or Pause, as a player's token does it.

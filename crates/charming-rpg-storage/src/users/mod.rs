@@ -25,6 +25,7 @@ pub use types::{
 };
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use charming_rpg_engine::draft::Draft;
 use charming_rpg_engine::world::Value;
@@ -36,6 +37,13 @@ pub trait UserStore: Send + Sync {
     /// How the store's connections are used, if it has a pool of them.
     fn pool_state(&self) -> Option<PoolState> {
         None
+    }
+
+    /// Closes the store's connections, as the server stops, waiting up to
+    /// `within` for those in use, and refuses every call after. Whether all
+    /// are closed: one still in use closes as its call ends.
+    fn close(&self, _within: Duration) -> bool {
+        true
     }
 
     /// Records a user, or what has changed about them.

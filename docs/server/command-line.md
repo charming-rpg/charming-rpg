@@ -58,10 +58,13 @@ What each flag means, with its default, is in Start the server in docs/API.md. B
   1. It stops listening, and refuses any request which still reaches it, on a connection kept open, with `503`, `Retry-After` and `Connection: close`, so a client tries again later or elsewhere
   2. Event streams end, as they would never end by themselves
   3. The requests under way are finished and answered, for up to 20 seconds. Any still going then are cut off, and the server says so
-  4. Every open world is closed, after the requests already sent to it are done, so nothing sent to a world is lost part way, and for good: anything which asks a world after, such as a Discord poster, is refused (`WorkerError::ShutDown`, `503`), rather than opening it again, so the world's file is free for whatever opens it next. Then the users' database's connections are closed
-  5. It says "Charming stopped cleanly." (or "Charming stopped." if it cut any request off), and exits with status 0
+  4. What is waiting for Discord is posted, for up to 5 seconds: each channel's lines to the last one recorded, and a safety signal on its way to the GMs. What Discord does not take then waits until the server starts again
+  5. Every open world is closed, after the requests already sent to it are done, so nothing sent to a world is lost part way, and for good: anything which asks a world after, such as a Discord poster, is refused (`WorkerError::ShutDown`, `503`), rather than opening it again, so the world's file is free for whatever opens it next.
+  6. The users' database's connections are closed, once each is given back, for up to 2 seconds, and nothing asks it anything after
+  7. The last traces and metrics are sent, if they are sent anywhere (see Traces, logs and metrics in docs/server/api-server.md)
+  8. It says "Charming stopped cleanly." last, and exits with status 0. It says "Charming stopped." instead if it cut off a request or a post to Discord, or the database was still in use
 
-  `docker stop` waits 10 seconds before it kills a container, unless told otherwise, so `docker-compose.yml` gives the server 30.
+  Each step waits for the one before, as each may ask something of what is closed after it. `docker stop` waits 10 seconds before it kills a container, unless told otherwise, so `docker-compose.yml` gives the server 75, more than every step's most (see Limits which depend on each other in docs/server/api-server.md).
 
 Each tick is saved as it is committed, so a world served can be played on with `charming-rpg play` too, and one made by `charming-rpg new` can be served (once it has tokens: see Tokens on the server in docs/server/api-server.md).
 

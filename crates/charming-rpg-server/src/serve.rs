@@ -17,6 +17,7 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
 use crate::api::router;
 use crate::base::under;
+use crate::discord::Finished;
 use crate::quotas::Connections;
 use crate::telemetry::Telemetry;
 use crate::worlds::{Config, Worlds};
@@ -71,6 +72,16 @@ async fn stopped() {
 /// otherwise; `docker-compose.yml` gives the server 30.
 const DRAIN: Duration = Duration::from_secs(20);
 
+/// How long a stopping server then gives what is waiting for Discord to be
+/// posted, before it leaves the rest for when it starts again.
+const POSTING: Duration = Duration::from_secs(5);
+
+/// How long the runtime's own tasks have to end, once the worlds are closed.
+const TASKS: Duration = Duration::from_secs(1);
+
+/// How long the users' database's connections have to be given back.
+const USERS: Duration = Duration::from_secs(2);
+
 /// How long a client has to send the head of a request, once it has begun
 /// one, so a connection which sends it a byte a minute (and one which sends
 /// nothing, for HTTP/1) is closed, and does not hold a place for ever.
@@ -92,9 +103,11 @@ fn limit_headers(builder: &mut Builder<TokioExecutor>, time: Duration) {
 ///
 /// Stopping is graceful (see `charming-rpg serve` in docs/server/command-line.md): the server stops
 /// listening and refuses new requests, event streams end, and the requests
-/// under way are finished, for up to [`DRAIN`]. Then every open world is
-/// closed, and the users' database with it, before this returns. Each step
-/// is said on standard error. Traces still to send are sent last.
+/// under way are finished, for up to [`DRAIN`]. Then, in turn, as each may
+/// ask something of the next: what is waiting for Discord is posted, for up
+/// to [`POSTING`], every open world is closed, the users' database's
+/// connections are closed, and the last traces are sent. Each step is said
+/// on standard error, and that it stopped cleanly last, only if it did.
 pub fn serve(
     config: Config,
     listen: &str,
@@ -197,35 +210,60 @@ pub fn serve(
             }
         }
     });
+    let posted = runtime.block_on(worlds.finish_posting(POSTING));
     let stopping = worlds.is_stopping();
+    if stopping && let Some(said) = said_of_posting(posted) {
+        tracing::info!("{said}");
+    }
     // A request cut off may still be waiting for its world, which answers
     // it before closing, so nothing sent to a world is lost part way.
     worlds.shut_down();
-    runtime.shutdown_timeout(Duration::from_secs(1));
+    runtime.shutdown_timeout(TASKS);
     if stopping {
         tracing::info!("Stopping: every world is closed.");
     }
-    let users = worlds.sign_in().is_some();
-    // The last hold on the worlds closes the users' database's connections.
-    match Arc::try_unwrap(worlds) {
-        Ok(worlds) => {
-            drop(worlds);
-            if stopping && users {
-                tracing::info!("Stopping: the users' database is closed.");
-            }
+    let users = worlds.close_users(USERS);
+    match users {
+        Some(true) if stopping => tracing::info!("Stopping: the users' database is closed."),
+        Some(false) if stopping => tracing::warn!(
+            "Stopping: the users' database was still in use after {} seconds, and closes as the process ends.",
+            USERS.as_secs()
+        ),
+        _ => {}
+    }
+    drop(worlds);
+    match telemetry.finish() {
+        Some(true) if stopping => tracing::info!("Stopping: the last traces and metrics are sent."),
+        Some(false) if stopping => {
+            tracing::warn!("Stopping: the collector did not take the last traces and metrics.");
         }
-        Err(_) if stopping && users => {
-            tracing::info!("Stopping: the users' database closes as the process ends.");
-        }
-        Err(_) => {}
+        _ => {}
     }
     match served {
-        Ok(true) if stopping => tracing::info!("Charming stopped cleanly."),
+        Ok(true) if stopping && posted != Finished::CutOff && users != Some(false) => {
+            tracing::info!("Charming stopped cleanly.");
+        }
         Ok(_) if stopping => tracing::info!("Charming stopped."),
         _ => {}
     }
-    drop(telemetry);
     served.map(|_| ())
+}
+
+/// What is said of what was waiting for Discord as the server stopped, if
+/// anything was.
+fn said_of_posting(posted: Finished) -> Option<String> {
+    match posted {
+        Finished::Nothing => None,
+        Finished::All => Some("Stopping: everything waiting for Discord is posted.".into()),
+        Finished::Waiting => Some(
+            "Stopping: Discord did not take every line, and the rest wait until the server starts again."
+                .into(),
+        ),
+        Finished::CutOff => Some(format!(
+            "Stopping: Discord had not answered after {} seconds, and lines it did not take wait until the server starts again.",
+            POSTING.as_secs()
+        )),
+    }
 }
 
 /// What a server listening at `address` warns of: being reached from other
@@ -288,6 +326,26 @@ mod tests {
                 "{name}: {idle:?}"
             );
         }
+    }
+
+    /// Docker gives the server longer to stop than its steps may take, or it
+    /// is killed with its worlds open.
+    #[test]
+    fn docker_waits_longer_than_every_step_of_a_stop() {
+        let path = format!("{}/../../docker-compose.yml", env!("CARGO_MANIFEST_DIR"));
+        let said = std::fs::read_to_string(&path).unwrap();
+        let given = said
+            .split("stop_grace_period: ")
+            .nth(1)
+            .and_then(|rest| rest.split('s').next()?.parse().ok())
+            .map(Duration::from_secs)
+            .unwrap();
+        // Traces, the page's and metrics are each sent, or given up on
+        let sending = crate::telemetry::SEND_TIME * 3;
+        // And some for closing the worlds, which is not timed
+        let closing = Duration::from_secs(10);
+        let steps = DRAIN + POSTING + TASKS + USERS + sending + closing;
+        assert!(given >= steps, "{given:?} for {steps:?}");
     }
 
     /// A client which begins a request and does not finish its head is cut

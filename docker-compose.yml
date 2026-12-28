@@ -98,9 +98,10 @@ services:
       - worlds:/data/worlds
     ports:
       - "127.0.0.1:${CHARMING_PORT:-7878}:7878"
-    # Time to finish the requests under way when stopped, which the server
-    # gives 20 seconds (see `charming-rpg serve` in docs/server/command-line.md).
-    stop_grace_period: 30s
+    # Time for every step of a stop: the requests under way have 20 seconds,
+    # and the rest follow in turn (see Stopping in docs/server/command-line.md).
+    # A stop with nothing to wait for takes about a second.
+    stop_grace_period: 75s
     depends_on:
       dex:
         condition: service_started

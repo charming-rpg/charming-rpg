@@ -80,7 +80,7 @@ const LEVEL: LevelFilter = LevelFilter::INFO;
 const MOST_ANSWERED: u64 = 64 * 1024;
 
 /// How long a collector has to take a batch of spans or metrics.
-const SEND_TIME: Duration = Duration::from_secs(10);
+pub(crate) const SEND_TIME: Duration = Duration::from_secs(10);
 
 /// The server's log, and the traces and metrics being sent, until the
 /// server stops. Dropping it sends what is left, and waits for that.
@@ -828,18 +828,30 @@ fn resource() -> Resource {
     resource.build()
 }
 
-impl Drop for Telemetry {
-    fn drop(&mut self) {
+impl Telemetry {
+    /// Sends the last traces and metrics, as the server stops: whether the
+    /// collector took them, or `None` if none are sent. Nothing is recorded
+    /// after.
+    pub fn finish(&mut self) -> Option<bool> {
+        let mut took = None;
+        let mut sent = |ok: bool| took = Some(took.unwrap_or(true) && ok);
         // The process is ending: a collector gone is no reason to wait
         if let Some((traces, _)) = self.traces.take() {
-            let _ = traces.shutdown();
+            sent(traces.shutdown().is_ok());
             if let Some(page) = PAGE_SPANS.get() {
-                let _ = page.processor.shutdown();
+                sent(page.processor.shutdown().is_ok());
             }
         }
         if let Some((metrics, _)) = self.metrics.take() {
-            let _ = metrics.shutdown();
+            sent(metrics.shutdown().is_ok());
         }
+        took
+    }
+}
+
+impl Drop for Telemetry {
+    fn drop(&mut self) {
+        self.finish();
     }
 }
 

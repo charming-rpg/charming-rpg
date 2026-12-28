@@ -33,7 +33,7 @@ mod zip;
 pub use api::{ApiError, TEXT_NUMBERS, TIMELINE_PAGE_LIMIT, entry_json, router};
 
 pub use base::{base_path, under};
-pub use discord::DiscordPosting;
+pub use discord::{DiscordPosting, Finished};
 pub use links::Links;
 pub use notices::{MapMove, Notice, Ping, notice_since};
 pub use quotas::{
