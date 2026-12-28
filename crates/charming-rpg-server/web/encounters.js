@@ -203,7 +203,7 @@ export function howManyField(ui) {
 }
 
 /** Reads the entries of each kind which takes part, and offers the kinds. */
-async function loadKinds(ui) {
+export async function loadKinds(ui) {
   const { api, ctx } = ui;
   const kinds = ui.known?.kinds ?? [];
   const missing = kinds.filter((k) => !ui.entriesOf.has(k.id));

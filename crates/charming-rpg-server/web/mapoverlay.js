@@ -101,7 +101,7 @@ export function drawOverlay() {
     }
   }
   if (on.triggers) {
-    shapes.push(...(session.triggers ?? []).flatMap(triggerMark));
+    shapes.push(...(session.triggers ?? []).flatMap((t) => triggerMark(t)));
   }
   if (on.light) {
     const levels = Object.keys(data.light).map(Number);
@@ -150,14 +150,15 @@ export function drawOverlay() {
 
 // Triggers (see Triggers in docs/engine/maps.md). Only the GM is sent any of this.
 
-/** A trigger's area, and a pin. A spent one, or one switched off, is pale. */
-function triggerMark(trigger) {
+/** A trigger's area, and a pin, on the map of `shape`. A spent one, or one
+ * switched off, is pale. */
+export function triggerMark(trigger, shape = state.shape) {
   const pale = trigger.spent || !trigger.enabled ? " is-spent" : "";
-  const shades = trigger.cells.map((c) => cellShade(c, `map-overlay-trigger${pale}`));
+  const shades = trigger.cells.map((c) => cellShade(c, `map-overlay-trigger${pale}`, shape));
   if (!trigger.pin) {
     return shades;
   }
-  const { x, y } = state.shape.centre(trigger.pin);
+  const { x, y } = shape.centre(trigger.pin);
   const pin = svg(
     "g",
     // Beside the middle of the cell, off whatever stands there, and at

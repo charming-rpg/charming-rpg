@@ -230,4 +230,185 @@ test.describe("drawing a design's maps in the workshop", () => {
     await expect(view.getByRole("button", { name: "Draw the maps" })).toBeVisible();
     await removed(name);
   });
+
+  /** A new design copied from a scenario, `edit`ed in its one file, on its
+   * Places and maps tab at a laptop's size, with the map of `place` open. */
+  const marked = async (from, edit, place) => {
+    const name = await design(from);
+    const page = gm.page;
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const { id } = await found(name);
+    const read = (await api(gm, "GET", `/designs/${id}`)).body;
+    const [path, was] = Object.entries(read.files).find(([, t]) => t.includes('map "pit"'));
+    expect((await api(gm, "PUT", `/designs/${id}/files/${path}`, { text: edit(was), revision: read.revision })).status).toBe(200);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: `Workshop · ${name}` })).toBeVisible();
+    await page.locator(".ws-tabs").getByRole("button", { name: "Places and maps" }).click();
+    const view = page.locator(".pl-view");
+    await view.getByRole("listitem").filter({ hasText: place }).getByRole("button", { name: "Open in the map tools" }).click();
+    const panel = view.getByRole("region", { name: `Draw on ${place}` });
+    await expect(panel.locator(".dd-surface")).toBeVisible();
+    return { name, page, panel };
+  };
+
+  /** What is said when each creature drawn is pointed at. */
+  const titles = (panel) => panel.locator(".dd-creature title").allTextContents();
+
+  test("the map in the tab shows the creatures of the encounters there and the triggers' cells, to read, as the design says them", async () => {
+    const { name, page, panel } = await marked(
+      "A copy of Duel Traps",
+      (was) => `${was.replace("definition = definition.goblin", "definition = definition.goblin\n    at         = point(6, 4)")}
+encounter "reserves" {
+  label = "The reserves"
+  place = entity.pit
+
+  creature "more" {
+    definition = definition.goblin
+    at         = [point(6, 4), point(8, 2)]
+  }
+
+  creature "nowhere_yet" {
+    definition = definition.goblin
+  }
+}
+
+encounter "below" {
+  label = "Below"
+  place = entity.cellar
+
+  creature "lurker" {
+    definition = definition.goblin
+    at         = point(3, 3)
+  }
+}
+`,
+      "Trap Pit",
+    );
+    // Those of the two encounters at this place with a point: not the one
+    // with none yet, nor the cellar's
+    await expect(panel.locator(".dd-creature")).toHaveCount(3);
+    await expect.poll(async () => (await titles(panel)).join("; ")).toContain("Goblin 1 at 6, 4, in The ambush\nGoblin 1.1 at 6, 4, in The reserves");
+    expect((await titles(panel)).join()).not.toContain("Below");
+    await expect(panel.locator(".dd-creature").last()).toHaveAttribute("aria-label", "Goblin 1.2 at 8, 2, in The reserves");
+    // The trap's cell, and its pin, each named
+    await expect(panel.locator(".map-overlay-trigger")).toHaveCount(1);
+    await expect(panel.locator(".map-overlay-trigger title")).toHaveText("Trigger: The tripwire");
+    await expect(panel.locator(".map-trigger-pin title")).toHaveText("Trigger: The tripwire");
+    await expect(panel.locator(".dd-marked")).toContainText("Point at one for its name");
+    await page.locator(".dd-surface").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.CHARMING_WEB_RESULTS}/workshop-draw-marks-square.png` });
+
+    // What they are called is not read again after a stroke
+    // (counted as the page asks, as its requests may be a worker's)
+    await page.evaluate(() => {
+      const { link } = window.charming;
+      const ask = link.ask;
+      window.asked = [];
+      link.ask = function (path, ...rest) {
+        window.asked.push(path);
+        return ask.call(this, path, ...rest);
+      };
+    });
+    const asked = (end) => page.evaluate((e) => window.asked.filter((p) => p.endsWith(e)).length, end);
+
+    // A click on a creature draws, paints and takes up as on the bare map
+    const goblin = panel.locator(".dd-creature").last();
+    await panel.getByRole("button", { name: "Land", exact: true }).click();
+    await panel.getByLabel("Land", { exact: true }).fill("Mud");
+    await goblin.click();
+    await expect.poll(async () => await text(name)).toMatch(/terrain "mud"[^}]*point\(8, 2\)/i);
+    await settled(panel);
+    await panel.getByLabel("Rub out").check();
+    await goblin.click();
+    await expect.poll(async () => await text(name)).not.toMatch(/terrain "mud"[^}]*point\(8, 2\)/i);
+    await settled(panel);
+    const walls = async () => ((await text(name)).match(/\n\s+wall \{/g) ?? []).length;
+    const had = await walls();
+    await panel.getByRole("button", { name: "Walls", exact: true }).click();
+    await goblin.click();
+    await panel.locator(".dd-creature").nth(1).click();
+    await expect.poll(walls).toBe(had + 1);
+    await settled(panel);
+    await page.keyboard.press("Escape");
+    await panel.getByRole("button", { name: "Doors", exact: true }).click();
+    await expect(panel.getByLabel("Door")).not.toHaveValue("");
+    const doors = async () => ((await text(name)).match(/at\s+= \[point\(/g) ?? []).length;
+    const before = await doors();
+    const box = await goblin.boundingBox();
+    await page.mouse.click(box.x + box.width * 0.9, box.y + box.height / 2);
+    await expect.poll(doors).toBe(before + 1);
+    await settled(panel);
+
+    // A trigger added with the tab's tool shows at once, and Undo takes it off
+    await panel.getByRole("button", { name: "Triggers", exact: true }).click();
+    await goblin.click();
+    const dialog = page.locator("dialog[open]");
+    await dialog.getByLabel("Note").fill("Mind the gap");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(panel.locator(".map-trigger-pin")).toHaveCount(2);
+    // What one mark covers is said too
+    await expect.poll(async () => (await titles(panel)).join("; ")).toMatch(/Trigger: [^\n]*Mind the gap\nGoblin 1\.2 at 8, 2/);
+    await panel.getByRole("button", { name: "Undo" }).click();
+    await expect(panel.locator(".map-trigger-pin")).toHaveCount(1);
+    await settled(panel);
+    expect(await asked("/triggers"), "the triggers are, after each").toBeGreaterThan(4);
+    expect(await asked("/encounters")).toBe(0);
+
+    // An encounter changed in its tab shows as it is now
+    await page.locator(".ws-tabs").getByRole("button", { name: "Encounters", exact: true }).click();
+    const view = page.locator(".en-view");
+    await view.getByRole("button", { name: "Build The ambush", exact: true }).click();
+    const builder = view.getByRole("button", { name: "Builder", exact: true });
+    if (await builder.isVisible()) {
+      await builder.click();
+    }
+    await view.locator(".en-map .en-point").first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => await text(name)).toContain("at         = point(7, 4)");
+    const away = await asked("/encounters");
+    await page.locator(".ws-tabs").getByRole("button", { name: "Places and maps" }).click();
+    await expect.poll(async () => (await titles(panel)).join("; ")).toContain("Goblin 1 at 7, 4, in The ambush");
+    await expect.poll(() => asked("/encounters"), "the names are read again as the tab is come back to").toBeGreaterThan(away);
+    await removed(name);
+  });
+
+  test("a hex map in the tab shows the creatures and trigger cells there too", async () => {
+    const { name, page, panel } = await marked(
+      "A copy of Duel Hex",
+      (was) => `${was.replace(
+        "  wall {",
+        `  region "sand" {
+    label = "The soft sand"
+    cells = [point(5, 3), point(6, 3)]
+  }
+
+  trigger "sinking" {
+    label = "Sinking sand"
+    where = region.sand
+    on    = "enter"
+    stop  = true
+  }
+
+  wall {`,
+      )}
+encounter "ambush" {
+  label = "The ambush"
+  place = entity.pit
+
+  creature "goblin" {
+    definition = definition.goblin
+    at         = [point(5, 3), point(2, 4)]
+  }
+}
+`,
+      "Hex Pit",
+    );
+    await expect(panel.locator(".dd-creature")).toHaveCount(2);
+    await expect(panel.locator(".map-overlay-trigger")).toHaveCount(2);
+    await expect.poll(async () => (await titles(panel))[0]).toBe("Trigger: Sinking sand\nGoblin 1.1 at 5, 3, in The ambush");
+    await page.locator(".dd-surface").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.CHARMING_WEB_RESULTS}/workshop-draw-marks-hex.png` });
+    await removed(name);
+  });
 });

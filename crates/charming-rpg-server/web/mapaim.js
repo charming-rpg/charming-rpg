@@ -68,8 +68,8 @@ async function lightChoices(held) {
   });
 }
 
-export function cellShade(at, kind) {
-  return svg("polygon", { class: kind, points: state.shape.outline(at).map((p) => p.join(",")).join(" ") });
+export function cellShade(at, kind, shape = state.shape) {
+  return svg("polygon", { class: kind, points: shape.outline(at).map((p) => p.join(",")).join(" ") });
 }
 
 export function showAsks() {
