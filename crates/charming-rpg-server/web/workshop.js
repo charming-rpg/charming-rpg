@@ -930,6 +930,9 @@ function tabMakers(w) {
     editor: () =>
       Editor.view({
         ...base,
+        // A recipe writes into a scenario, which house rules do not have
+        recipes: () => (isLayer(w.design) ? [] : w.recipes.known()),
+        recipe: (name, onMade) => w.recipes.open(name, { show: false, onMade }),
         setFile: w.setFile,
         call: w.call,
         keep: w.keep,

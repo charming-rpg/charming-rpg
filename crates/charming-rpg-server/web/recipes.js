@@ -600,7 +600,7 @@ export const Recipes = (() => {
 
     async done() {
       const { made } = this;
-      const { ctx, goTo, places } = this.props;
+      const { ctx, goTo, places, onMade } = this.props;
       if (!made) {
         return;
       }
@@ -618,8 +618,11 @@ export const Recipes = (() => {
       const where = last.in ? places.find((p) => p.key === last.in)?.name ?? last.in : null;
       const text = made.files[last.file] ?? "";
       const at = text.indexOf(`${last.kind} "${last.key}"`);
-      goTo?.(last.file, at < 0 ? 1 : text.slice(0, at).split("\n").length);
-      ctx.told(`${this.props.recipe.label} made: ${called}${where ? `, in ${where}` : ""}, written in ${last.file}.`);
+      const line = at < 0 ? 1 : text.slice(0, at).split("\n").length;
+      goTo?.(last.file, line);
+      const words = `${this.props.recipe.label} made: ${called}${where ? `, in ${where}` : ""}, written in ${last.file}.`;
+      // Said by whoever asked for it, where it says it itself
+      (onMade ?? ctx.told)(words, { file: last.file, line });
     }
 
     /** What it makes, in words first, each answer as the GM gave it, and
@@ -735,21 +738,31 @@ export const Recipes = (() => {
 
     /** The game's recipes, as last read, for the blocks' new block line. */
     let offered = [];
-    const load = async () => {
-      try {
-        offered = (await api(`/designs/${ctx.id()}/recipes`)).recipes ?? [];
-      } catch {
-        offered = [];
-      }
-      return offered;
+    let reading = null;
+    const load = () => {
+      reading = (async () => {
+        try {
+          offered = (await api(`/designs/${ctx.id()}/recipes`)).recipes ?? [];
+        } catch {
+          offered = [];
+        }
+        return offered;
+      })();
+      return reading;
     };
+
+    /** The recipes, read once: they are the game's, so a change to the
+     * design does not change which there are. */
+    const known = () => reading ?? load();
 
     const placesWithMaps = () => withMaps(api, ctx.id());
 
     /** `show` goes to what it made once done, in its file; the guide,
      * which lists it in the step, does not. `file` is the file the blocks
-     * at the top go in, the one the recipe was asked for from. */
-    async function open(name, { typed = "", show = true, file = null } = {}) {
+     * at the top go in, the one the recipe was asked for from. `onMade`, if
+     * given, says what was made, `onMade(words, { file, line })`, in place
+     * of `told`: the Editor says it with a way to open it. */
+    async function open(name, { typed = "", show = true, file = null, onMade = null } = {}) {
       await ctx.keep();
       let read;
       try {
@@ -786,10 +799,10 @@ export const Recipes = (() => {
       // Opened on the map written in the file it was asked for from
       const text = file ? ctx.text?.(file) ?? "" : "";
       const first = places.find((p) => new RegExp(`^(map|entity)\\s+"${p.key}"`, "m").test(text))?.key;
-      showDialog(recipe.label, h(Ask, { recipe, places, typed, ctx, file, first, goTo: show ? ctx.show : null }));
+      showDialog(recipe.label, h(Ask, { recipe, places, typed, ctx, file, first, goTo: show ? ctx.show : null, onMade }));
     }
 
-    return { load, open, offered: () => offered };
+    return { load, known, open, offered: () => offered };
   }
 
   return { maker, OnMap, withMaps };

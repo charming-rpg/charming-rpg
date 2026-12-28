@@ -1,5 +1,5 @@
 // The editor's tree: the kinds of thing a design has, and those its game gives.
-import { asked, backToFront, chooseEntry, drawFront, fail, helpers, put, said, showFront, tell, withOwn } from "./editor.js";
+import { asked, backToFront, chooseEntry, drawFront, fail, helpers, put, runRecipe, said, showFront, tell, withOwn } from "./editor.js";
 import { isLayer, sayForm } from "./editorform.js";
 import { chooseRules } from "./editorrules.js";
 import { Grants } from "./grants.js";
@@ -198,6 +198,31 @@ const yoursBranch = (v) => {
   );
 };
 
+/** The game's recipes, each by its label, its help when pointed at, which
+ * asks its questions: a branch open at first, or, while a kind or a name
+ * is being found, those whose label or name has it. None for a game with
+ * none. */
+const recipesBranch = (v, find) => {
+  const { el, button } = v;
+  const found = v.recipes.filter((r) => !find || r.label.toLowerCase().includes(find) || r.name.toLowerCase().includes(find));
+  if (!found.length) {
+    return null;
+  }
+  const open = Boolean(find) || (v.branches.get("recipes") ?? true);
+  const lines = found.map((r) => {
+    const b = button(`${r.label}…`, () => runRecipe(v, r.name));
+    b.title = r.help ?? "";
+    return el("li", { className: "ed-recipe-entry" }, b);
+  });
+  return el(
+    "li",
+    // Not one of the game's groups of kinds, spaced as they are
+    { className: "ed-branch ed-recipes" },
+    find ? el("p", { className: "ed-found-head" }, `Recipes: ${found.length}`) : branchToggle(v, "recipes", open, `Recipes (${found.length})`),
+    open ? el("ul", { className: "ed-branch-kinds" }, ...lines) : null,
+  );
+};
+
 // The most found by name a search shows, the rest said in a count
 const FOUND_MOST = 50;
 
@@ -314,15 +339,16 @@ export const drawKinds = (v) => {
       .map((k) => [pathOf(v, k), k])
       .filter(([path, k]) => path.toLowerCase().includes(find) || k.kind.id.toLowerCase().includes(find))
       .sort(([a], [b]) => a.localeCompare(b, "en"));
-    put(kindsList, rules, statuses, ...shown.map(([path, k]) => kindLine(v, k, path)), ...foundEntries(v, find));
+    put(kindsList, rules, statuses, recipesBranch(v, find), ...shown.map(([path, k]) => kindLine(v, k, path)), ...foundEntries(v, find));
     return;
   }
   const byId = new Map(v.kinds.map((k) => [k.kind.id, k]));
   const grouped = v.groups.map((g) => ({ ...g, kinds: g.kinds.map((id) => byId.get(id)).filter(Boolean) })).filter((g) => g.kinds.length);
   const inGroups = new Set(grouped.flatMap((g) => g.kinds.map((k) => k.kind.id)));
   const rest = v.kinds.filter((k) => !k.kind.parent && !inGroups.has(k.kind.id)).sort(byLabel);
+  const recipes = recipesBranch(v, find);
   if (!grouped.length) {
-    put(kindsList, start, yours, rules, statuses, ...rest.map((k) => kindLine(v, k)));
+    put(kindsList, start, yours, rules, statuses, recipes, ...rest.map((k) => kindLine(v, k)));
     return;
   }
   // A group's branch, open at first, and Everything else's, closed but
@@ -341,6 +367,7 @@ export const drawKinds = (v) => {
     yours,
     rules,
     statuses,
+    recipes,
     ...grouped.map((g) => branch(`group:${g.name}`, g.label, g.kinds, true)),
     rest.length ? branch("rest", "Everything else", rest, false) : null,
   );
@@ -353,7 +380,8 @@ export const loadKinds = async (v) => {
     put(kindsList, el("li", { className: "hint", role: "status" }, "Reading the game's kinds…"));
   }
   try {
-    const answer = await api(`/designs/${ctx.id()}/kinds`);
+    const [answer, recipes] = await Promise.all([api(`/designs/${ctx.id()}/kinds`), ctx.recipes()]);
+    v.recipes = recipes;
     v.kinds = answer.kinds;
     v.groups = answer.groups ?? [];
     v.yours = answer.yours ?? [];
