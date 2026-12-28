@@ -559,9 +559,51 @@ export const backToFront = (v) => {
   return el("p", { className: "ed-back" }, named(button("← What to make", () => showFront(v), "small"), "Back to What to make"));
 };
 
+/** A recipe of the game's asked for from the Editor, in the dialog the
+ * guide and the blocks use. Once made, the Editor stays where it was and
+ * says what was made, with a way to it: a recipe makes places' things and
+ * triggers, which the tree does not hold. */
+export const runRecipe = (v, name) =>
+  v.ctx.recipe(name, (words, { file, line }) => {
+    tell(v, `${words} `);
+    v.said.append(v.button("Open it", () => v.ctx.openBlocks(file, line), "small"));
+    v.said.scrollIntoView({ block: "nearest" });
+  });
+
+// The recipes the first page shows before it is asked for the rest
+const FRONT_RECIPES = 8;
+
+/** The game's recipes on the first page, a card beside the kinds', each
+ * with its help, the first few of many and the rest when asked for. None
+ * for a game with none. */
+const recipesCard = (v) => {
+  const all = v.recipes;
+  if (!all.length) {
+    return null;
+  }
+  // Not folded for one alone, which the button would take the place of
+  const whole = v.branches.get("all:front-recipes") || all.length <= FRONT_RECIPES + 1;
+  return h(
+    "li",
+    { className: "ed-front-recipes", key: "recipes" },
+    h("h3", {}, "Recipes"),
+    h(
+      "ul",
+      {},
+      ...(whole ? all : all.slice(0, FRONT_RECIPES)).map((r) => h("li", { key: r.name }, hbutton(`${r.label}…`, () => runRecipe(v, r.name), "small"), r.help ? h("span", null, r.help) : null)),
+    ),
+    whole
+      ? null
+      : hbutton(`All ${all.length} recipes`, () => {
+          v.branches.set("all:front-recipes", true);
+          drawFront(v);
+        }, "small"),
+  );
+};
+
 /** The Editor's first page, with no kind chosen: what a GM makes most
- * often, each with its sentence and New, Statuses, and what the design
- * has made so far, the rest a click away on the left. */
+ * often, each with its sentence and New, Statuses, the game's recipes,
+ * and what the design has made so far, the rest a click away on the left. */
 export const showFront = (v) => {
   const { listPane } = v;
   v.kind = null;
@@ -604,7 +646,7 @@ const frontOf = (v) => {
         ? "What a GM makes most often, each from nothing or from a copy of one of the game's own. Everything else the game has is on the left."
         : "Choose a kind on the left, such as a monster or an item, to see the game's own and make your own from them.",
     ),
-    often.length
+    often.length || v.recipes.length
       ? h(
           "ul",
           { className: "ed-front-cards" },
@@ -616,7 +658,8 @@ const frontOf = (v) => {
               hnamed(hbutton(`The game's own (${k.kind.count})`, () => open(k, false)), `The game's own: ${k.kind.label}, ${k.kind.count}`),
             ),
           ),
-          card("Status", "Something lasting on a creature, such as blessed or poisoned, which a spell, an item or a rule gives.", hbutton("Statuses", () => Grants.chooseStatuses(v, helpers()), "main")),
+          often.length ? card("Status", "Something lasting on a creature, such as blessed or poisoned, which a spell, an item or a rule gives.", hbutton("Statuses", () => Grants.chooseStatuses(v, helpers()), "main")) : null,
+          recipesCard(v),
         )
       : null,
     made.length
@@ -957,6 +1000,8 @@ function view(ctx) {
     groups: [],
     // The design's own, each with the kind holding it, for Yours
     yours: [],
+    // The game's recipes, none for house rules
+    recipes: [],
     branches: new Map(),
     // Each kind's entries as fetched for the tree, by its id
     treeEntries: new Map(),
