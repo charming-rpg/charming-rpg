@@ -1660,6 +1660,78 @@ fn postgres_users_keep_their_promises() {
     assert_eq!(store.characters(&id).unwrap(), []);
 }
 
+/// A store closed, as the server stops, waits for a call which has a
+/// connection, closes every one, and answers nothing after.
+#[test]
+fn postgres_users_close_every_connection() {
+    let Ok(url) = std::env::var("CHARMING_TEST_DATABASE_URL") else {
+        eprintln!("CHARMING_TEST_DATABASE_URL is not set, so PostgreSQL is not tested");
+        return;
+    };
+    let name = fresh("close").replace('-', "_");
+    let joiner = if url.contains('?') { '&' } else { '?' };
+    let named = format!("{url}{joiner}application_name={name}");
+    let store = std::sync::Arc::new(PostgresUsers::open(&named).unwrap());
+    let id = user(store.as_ref());
+    let mut other = postgres::Client::connect(&url, postgres::NoTls).unwrap();
+    let mut open = || -> i64 {
+        other
+            .query_one(
+                "SELECT count(*) FROM pg_stat_activity WHERE application_name = $1",
+                &[&name],
+            )
+            .unwrap()
+            .get(0)
+    };
+    assert!(open() > 0);
+
+    // A call which waits for a row another holds, with its connection
+    let holder = locked(&url, &id);
+    let held = {
+        let store = std::sync::Arc::clone(&store);
+        std::thread::spawn(move || {
+            let record = UserRecord {
+                id,
+                email: None,
+                name: None,
+            };
+            store.save_user(&record, 2)
+        })
+    };
+    let busy = Instant::now();
+    while store.pool_state().is_some_and(|s| s.open == s.idle) {
+        assert!(busy.elapsed() < Duration::from_secs(5), "it never asked");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Held by another for longer than it is given, it is not yet closed
+    let closing = {
+        let store = std::sync::Arc::clone(&store);
+        std::thread::spawn(move || store.close(Duration::from_secs(4)))
+    };
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(!closing.is_finished(), "it did not wait for the call");
+    drop(holder);
+    held.join().unwrap().unwrap();
+    assert!(
+        closing.join().unwrap(),
+        "not every connection was given back"
+    );
+
+    // PostgreSQL forgets each as it hears of it, a moment later
+    let start = Instant::now();
+    while open() > 0 {
+        assert!(
+            start.elapsed() < Duration::from_secs(5),
+            "one is still open"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let refused = store.standing().unwrap_err();
+    assert!(refused.0.contains("stopping"), "{}", refused.0);
+    assert!(store.pool_state().is_none());
+    assert!(store.close(Duration::ZERO), "closed already");
+}
+
 #[test]
 fn postgres_users_survive_a_lost_connection() {
     let Ok(url) = std::env::var("CHARMING_TEST_DATABASE_URL") else {

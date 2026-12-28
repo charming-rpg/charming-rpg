@@ -18,7 +18,7 @@ use charming_rpg_storage::{Role, SqliteStorage, UserStore, UsersError};
 
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, broadcast, watch};
 
-use crate::discord::{Discord, DiscordPosting};
+use crate::discord::{Discord, DiscordPosting, Finished};
 use crate::notices::{Notice, UserNotice, notice_since};
 use crate::safety::Safety;
 use crate::secrets::{self, SecretKey};
@@ -1091,7 +1091,7 @@ impl Worlds {
     ) -> impl FnOnce(&mut Game<SqliteStorage>) -> R + Send + 'static + use<R, F> {
         let notices = self.sender(id);
         let named = id.to_string();
-        let posters = self.discord.posters(id, worker, &notices, &self.stopping);
+        let posters = self.discord.posters(id, worker, &notices);
         move |g| {
             let before = g.last_entry();
             let result = f(g);
@@ -1238,6 +1238,20 @@ impl Worlds {
         let _ = stopping.wait_for(|s| *s).await;
     }
 
+    /// Posts what is waiting for Discord, once the requests under way are
+    /// done, and ends its posters, for up to `within` (see `Discord::finish`).
+    /// Before `shut_down`, as a poster reads its world.
+    pub async fn finish_posting(&self, within: Duration) -> Finished {
+        self.discord.finish(within).await
+    }
+
+    /// Closes the users' database's connections, once none is in use, for up
+    /// to `within`: whether they all are, or `None` for a server with no
+    /// sign-in. Last, as anything else may still ask it something.
+    pub fn close_users(&self, within: Duration) -> Option<bool> {
+        self.sign_in.as_ref().map(|s| s.users().close(within))
+    }
+
     /// How many requests wait for each open world, counting the one it
     /// works on, in order of the worlds' ids (see Traces, logs and metrics
     /// in docs/server/api-server.md).
@@ -1265,6 +1279,7 @@ impl Worlds {
     /// rather than opening the world again (`WorkerError::ShutDown`).
     pub fn shut_down(&self) {
         self.stopping.send_replace(true);
+        self.discord.end();
         self.shut.store(true, Ordering::SeqCst);
         let workers: Vec<_> = self
             .workers

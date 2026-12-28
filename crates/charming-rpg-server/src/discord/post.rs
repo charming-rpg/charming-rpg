@@ -168,9 +168,9 @@ pub(super) struct Poster {
     pub(super) worker: Worker<SqliteStorage>,
     pub(super) notices: broadcast::Sender<Notice>,
     pub(super) clock: ClockFactory,
-    /// Whether the server is stopping, when a poster stops, so it opens no
-    /// world the server has closed.
-    pub(super) stopping: watch::Receiver<bool>,
+    /// Whether the server takes nothing more, when a poster posts what is
+    /// left and ends (see `Discord::finish`).
+    pub(super) ending: watch::Receiver<bool>,
 }
 
 /// Messages read and not yet all posted.
@@ -272,21 +272,38 @@ impl Poster {
         }
     }
 
-    /// Waits to be woken, unless the world was removed meanwhile.
+    /// Waits to be woken, as the world's Timeline grows or the world is
+    /// removed, or as the posting ends.
     async fn woken(&self) {
-        self.world.state(self.channel).wake.notified().await;
+        tokio::select! {
+            () = self.world.state(self.channel).wake.notified() => {}
+            () = self.until_ending() => {}
+        }
     }
 
-    /// Whether to stop: the world was removed, or the server is stopping.
+    /// Whether the world was removed, when a poster stops at once.
     fn gone(&self) -> bool {
-        self.world.gone.load(Ordering::SeqCst) || *self.stopping.borrow()
+        self.world.gone.load(Ordering::SeqCst)
+    }
+
+    /// Whether to post what is left and end: the server is stopping, or its
+    /// worlds were let go of.
+    fn ending(&self) -> bool {
+        *self.ending.borrow() || self.ending.has_changed().is_err()
+    }
+
+    async fn until_ending(&self) {
+        let mut ending = self.ending.clone();
+        // An error is the sender gone, which ends it too
+        let _ = ending.wait_for(|e| *e).await;
     }
 }
 
 /// A text channel's poster: wakes as the world's Timeline grows, reads what
 /// is new for the channel, and posts it, in order, once. It never holds the
 /// world up: the world is read in one quick job, and Discord waited for
-/// away from it. It runs until the world is removed.
+/// away from it. It runs until the world is removed, or the server stops,
+/// when it posts what is left first.
 pub(super) async fn poster(p: Poster) {
     let mut pending: Option<Batch> = None;
     let mut retry = p.client.retry();
@@ -294,7 +311,13 @@ pub(super) async fn poster(p: Poster) {
         if p.gone() {
             return;
         }
+        // Known before the world is read, so a poster which ends has read
+        // all that was recorded before it was told to
+        let ending = p.ending();
         let Some((generation, webhook, posted_to)) = p.linked() else {
+            if ending {
+                return;
+            }
             pending = None;
             p.woken().await;
             // Linked, or linked again, as it woke: lines recorded meanwhile
@@ -310,15 +333,24 @@ pub(super) async fn poster(p: Poster) {
         let mut batch = match pending.take() {
             Some(batch) => batch,
             None => {
-                p.woken().await;
+                if !ending {
+                    p.woken().await;
+                }
                 if p.gone() {
                     return;
                 }
                 let Some((lines, last)) = p.read(posted_to).await else {
+                    // Its world is closed for good, so nothing more is read
+                    if ending {
+                        return;
+                    }
                     continue;
                 };
                 if lines.is_empty() {
                     p.posted(generation, last);
+                    if ending {
+                        return;
+                    }
                     continue;
                 }
                 let outage = p.world.status(p.channel).problem.is_some();
@@ -365,8 +397,17 @@ pub(super) async fn poster(p: Poster) {
                 let newer = p.read(batch.last).await.map_or(0, |(l, _)| l.len() as u64);
                 p.set_problem(Some(Problem::Unreachable), batch.lines + newer)
                     .await;
+                // Not waited for as the server stops: they are posted once it
+                // starts again
+                if ending {
+                    return;
+                }
                 pending = Some(batch);
-                tokio::time::sleep(retry).await;
+                // Tried once more, at once, if the server stops meanwhile
+                tokio::select! {
+                    () = tokio::time::sleep(retry) => {}
+                    () = p.until_ending() => {}
+                }
                 retry = (retry * 2).min(RETRY_MOST);
             }
         }

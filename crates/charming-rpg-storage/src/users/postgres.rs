@@ -3,7 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
-use std::time::Duration;
+use std::sync::{PoisonError, RwLock};
+use std::time::{Duration, Instant};
 
 use charming_rpg_engine::draft::Draft;
 use charming_rpg_engine::world::Value;
@@ -38,7 +39,8 @@ const MIGRATION_LOCK: i64 = 0x0063_6861_726d;
 pub struct PostgresUsers {
     /// Each connection is tested as it is taken, so one which died, e.g. as
     /// the database restarted, is replaced and the request is not refused.
-    pool: r2d2::Pool<Manager>,
+    /// `None` once closed (see `close`), when no call has one again.
+    pool: RwLock<Option<r2d2::Pool<Manager>>>,
     /// Requests waiting for a connection now, and which gave up.
     waiting: AtomicU32,
     timeouts: AtomicU64,
@@ -73,7 +75,7 @@ impl PostgresUsers {
             .map_err(|e| UsersError(format!("cannot prepare the users' database: {}", e.0)))?;
         drop(client);
         Ok(PostgresUsers {
-            pool,
+            pool: RwLock::new(Some(pool)),
             waiting: AtomicU32::new(0),
             timeouts: AtomicU64::new(0),
         })
@@ -113,20 +115,63 @@ impl PostgresUsers {
     fn with<R>(&self, f: impl FnOnce(&mut Conn) -> Result<R, UsersError>) -> Result<R, UsersError> {
         // Waiting for a connection is its own span, as a pool used up is
         // time no statement accounts for
-        self.waiting.fetch_add(1, Ordering::Relaxed);
-        let got = tracing::info_span!("postgres connection").in_scope(|| self.pool.get());
-        self.waiting.fetch_sub(1, Ordering::Relaxed);
+        // Counted before the pool is looked at, so `close` waits for it
+        self.waiting.fetch_add(1, Ordering::SeqCst);
+        let Some(pool) = self.pool() else {
+            self.waiting.fetch_sub(1, Ordering::SeqCst);
+            return Err(UsersError(
+                "the users' database is closed, as the server is stopping".into(),
+            ));
+        };
+        let got = tracing::info_span!("postgres connection").in_scope(|| pool.get());
+        self.waiting.fetch_sub(1, Ordering::SeqCst);
         let mut client = got.map_err(|e| {
             self.timeouts.fetch_add(1, Ordering::Relaxed);
             err(e)
         })?;
         f(&mut client)
     }
+
+    fn pool(&self) -> Option<r2d2::Pool<Manager>> {
+        self.pool
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
 }
 
+/// How often a store being closed looks whether its connections are free.
+const CLOSING_LOOK: Duration = Duration::from_millis(10);
+
 impl UserStore for PostgresUsers {
+    fn close(&self, within: Duration) -> bool {
+        let taken = self
+            .pool
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        let Some(pool) = taken else {
+            return true;
+        };
+        let start = Instant::now();
+        // The pool is let go of as this returns, which closes each connection
+        // in it, telling PostgreSQL so, and each in use as it is given back
+        loop {
+            let state = pool.state();
+            if self.waiting.load(Ordering::SeqCst) == 0
+                && state.connections == state.idle_connections
+            {
+                return true;
+            }
+            if start.elapsed() >= within {
+                return false;
+            }
+            std::thread::sleep(CLOSING_LOOK);
+        }
+    }
+
     fn pool_state(&self) -> Option<PoolState> {
-        let state = self.pool.state();
+        let state = self.pool()?.state();
         Some(PoolState {
             most: POOL_SIZE,
             open: state.connections,

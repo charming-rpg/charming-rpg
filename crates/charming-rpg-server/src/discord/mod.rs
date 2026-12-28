@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Notify, broadcast, watch};
@@ -575,6 +576,43 @@ pub struct Discord {
     /// Seals each webhook's token in the links' files.
     key: Arc<SecretKey>,
     links: Mutex<BTreeMap<String, Arc<WorldLinks>>>,
+    /// Whether the server takes nothing more, so its posters post what is
+    /// left and end (see `finish`).
+    ending: watch::Sender<bool>,
+    /// The posters running and the signals being posted, waited for as the
+    /// server stops.
+    busy: Arc<watch::Sender<usize>>,
+}
+
+/// One of what `Discord::busy` counts, until it is dropped: as its task
+/// ends, or is dropped with the runtime.
+struct Busy(Arc<watch::Sender<usize>>);
+
+impl Busy {
+    fn new(busy: &Arc<watch::Sender<usize>>) -> Busy {
+        busy.send_modify(|n| *n += 1);
+        Busy(Arc::clone(busy))
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        self.0.send_modify(|n| *n -= 1);
+    }
+}
+
+/// How the posting ended as the server stopped (see `Discord::finish`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Finished {
+    /// Nothing was being posted.
+    Nothing,
+    /// Every line and signal was.
+    All,
+    /// Discord could not be reached, so lines wait for the server to start
+    /// again.
+    Waiting,
+    /// The time ran out first, with something still being posted.
+    CutOff,
 }
 
 impl Discord {
@@ -597,6 +635,43 @@ impl Discord {
             worlds,
             key,
             links: Mutex::new(BTreeMap::new()),
+            ending: watch::channel(false).0,
+            busy: Arc::new(watch::channel(0).0),
+        }
+    }
+
+    /// Tells the posters to post what is left, and end.
+    pub fn end(&self) {
+        self.ending.send_replace(true);
+    }
+
+    /// Ends the posting as the server stops, once no request will add to a
+    /// world: each poster posts what is recorded and not yet posted, and
+    /// notes that it has, so the next server neither repeats nor misses a
+    /// line, and each signal on its way to the GMs is waited for. For up to
+    /// `within`, as Discord may be slow or down; a line it has not taken is
+    /// posted once the server starts again.
+    pub async fn finish(&self, within: Duration) -> Finished {
+        let mut busy = self.busy.subscribe();
+        let any = *busy.borrow_and_update() > 0;
+        self.end();
+        if !any {
+            return Finished::Nothing;
+        }
+        let done = tokio::time::timeout(within, busy.wait_for(|n| *n == 0)).await;
+        if done.is_err() {
+            return Finished::CutOff;
+        }
+        let links = self.links.lock().unwrap_or_else(PoisonError::into_inner);
+        let waiting = links.values().any(|world| {
+            [Channel::Players, Channel::Gms]
+                .into_iter()
+                .any(|c| world.status(c).waiting > 0)
+        });
+        if waiting {
+            Finished::Waiting
+        } else {
+            Finished::All
         }
     }
 
@@ -701,7 +776,6 @@ impl Discord {
         id: &str,
         worker: &Worker<SqliteStorage>,
         notices: &broadcast::Sender<Notice>,
-        stopping: &watch::Sender<bool>,
     ) -> Option<Arc<WorldLinks>> {
         if self.unavailable.is_some() {
             return None;
@@ -732,15 +806,20 @@ impl Discord {
             }
             // A first look, for anything recorded while it was not running.
             state.wake.notify_one();
-            runtime.spawn(post::poster(post::Poster {
+            let busy = Busy::new(&self.busy);
+            let poster = post::poster(post::Poster {
                 world: Arc::clone(&world),
                 channel,
                 client: Arc::clone(&client),
                 worker: worker.clone(),
                 notices: notices.clone(),
                 clock: Arc::clone(&self.clock),
-                stopping: stopping.subscribe(),
-            }));
+                ending: self.ending.subscribe(),
+            });
+            runtime.spawn(async move {
+                let _busy = busy;
+                poster.await;
+            });
         }
         Some(world)
     }
@@ -775,7 +854,10 @@ impl Discord {
             return;
         };
         let span = post_span(&id, Channel::Gms, webhook.id);
+        // Waited for as the server stops, as nothing would post it again
+        let busy = Busy::new(&self.busy);
         runtime.spawn(async move {
+            let _busy = busy;
             if client.post(&webhook, &text).instrument(span).await != Posted::Done {
                 tracing::warn!(
                     "world {id}: a safety signal was not posted to the GMs' Discord channel"
