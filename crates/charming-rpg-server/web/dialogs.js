@@ -452,17 +452,16 @@ function renameMine(subject, title, back) {
   name.select();
 }
 
-/** A GM's command from a sheet, on its subject alone. Its params, the
- * sheet's defaults filled in, are asked in a dialog, so a notice redrawing
- * the screen cannot lose what the GM types (see Sheets in
- * DSL.md). */
-function sheetCommand(offer, subject, label, title) {
-  const made = offer.params.map((p) => paramField(session.table, p));
-  const secret = el("input", { type: "checkbox" });
+/** A dialog which asks for `params`, and sends them as `main` is pressed:
+ * `send` is given the values by name. It stays open, with what was typed and
+ * why, if one is missing or what was sent is refused. `more` goes with the
+ * fields, and `above` and `below` are what the form says around them. */
+export function askValues(title, { table, params, more = [], above = null, below = null, main, send }) {
+  const made = params.map((p) => paramField(table, p));
   const said = el("p", { className: "said error", role: "alert" });
-  const fields = el("div", {}, ...made.map((m) => m.control));
+  const fields = el("div", {}, ...made.map((m) => m.control), ...more);
   show(
-    `${label}: ${title}`,
+    title,
     el(
       "form",
       {
@@ -472,24 +471,41 @@ function sheetCommand(offer, subject, label, title) {
           if (wanting(made, said, fields)) {
             return;
           }
-          const values = Object.fromEntries(offer.params.map((p, i) => [p.name, made[i].read()]));
+          const values = Object.fromEntries(params.map((p, i) => [p.name, made[i].read()]));
           act(async () => {
-            const ran = await sent(request("/commands", {
-              method: "POST",
-              body: { command: offer.command, on: [subject], values, secret: secret.checked },
-            }));
-            if (!stays(ran, said, fields)) {
+            const answer = await sent(send(values));
+            if (!stays(answer, said, fields)) {
               dialog.close();
             }
-            return ran;
+            return answer;
           });
         },
       },
+      above,
       fields,
-      secretBox(secret),
-      el("button", { type: "submit", className: "main" }, label),
+      below,
+      el("button", { type: "submit", className: "main" }, main),
     ),
   );
+}
+
+/** A GM's command from a sheet, on its subject alone. Its params, the
+ * sheet's defaults filled in, are asked in a dialog, so a notice redrawing
+ * the screen cannot lose what the GM types (see Sheets in
+ * DSL.md). */
+function sheetCommand(offer, subject, label, title) {
+  const secret = el("input", { type: "checkbox" });
+  askValues(`${label}: ${title}`, {
+    table: session.table,
+    params: offer.params,
+    below: secretBox(secret),
+    main: label,
+    send: (values) =>
+      request("/commands", {
+        method: "POST",
+        body: { command: offer.command, on: [subject], values, secret: secret.checked },
+      }),
+  });
 }
 
 export async function lookAround() {

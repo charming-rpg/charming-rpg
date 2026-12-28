@@ -19,6 +19,29 @@ const PICK_HIGH = 480;
 const POINT = /^point\(\s*(\d+)\s*,\s*(\d+)\s*\)$/;
 const RECT = /^rect\(\s*point\(\s*(\d+)\s*,\s*(\d+)\s*\)\s*,\s*point\(\s*(\d+)\s*,\s*(\d+)\s*\)\s*\)$/;
 
+/** Draws a map on `canvas` to pick on, as large as fits, with `backdrop`
+ * under it where it is of the same grid, and gives the pen, in the map's own
+ * units, and its scale, to draw what is picked over it: null where there is
+ * nothing to draw on yet. */
+function drawnToPick(canvas, shape, { backdrop, grid }) {
+  if (!canvas || !shape) {
+    return null;
+  }
+  const scale = Math.min(2, PICK_WIDE / shape.width, PICK_HIGH / shape.height);
+  const density = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(shape.width * scale * density));
+  canvas.height = Math.max(1, Math.round(shape.height * scale * density));
+  canvas.style.width = `${Math.round(shape.width * scale)}px`;
+  const pen = canvas.getContext("2d");
+  if (!pen) {
+    return null;
+  }
+  pen.setTransform(scale * density, 0, 0, scale * density, 0, 0);
+  const same = backdrop && backdrop.grid?.kind === grid.kind && Number(backdrop.grid.columns) === grid.columns && Number(backdrop.grid.rows) === grid.rows;
+  paintMap(pen, shape, same ? backdrop : { grid, tokens: [] }, scale);
+  return { pen, scale };
+}
+
 /** The items of a list as written, split at the commas between them. */
 function itemsOf(inner) {
   const items = [];
@@ -278,24 +301,12 @@ export const MapCells = {
     }
 
     paint() {
-      const canvas = this.canvas;
       const shape = this.shape();
-      if (!canvas || !shape) {
+      const drawn = drawnToPick(this.canvas, shape, this.props);
+      if (!drawn) {
         return;
       }
-      const scale = Math.min(2, PICK_WIDE / shape.width, PICK_HIGH / shape.height);
-      const density = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(shape.width * scale * density));
-      canvas.height = Math.max(1, Math.round(shape.height * scale * density));
-      canvas.style.width = `${Math.round(shape.width * scale)}px`;
-      const pen = canvas.getContext("2d");
-      if (!pen) {
-        return;
-      }
-      pen.setTransform(scale * density, 0, 0, scale * density, 0, 0);
-      const { backdrop, grid } = this.props;
-      const same = backdrop && backdrop.grid?.kind === grid.kind && Number(backdrop.grid.columns) === grid.columns && Number(backdrop.grid.rows) === grid.rows;
-      paintMap(pen, shape, same ? backdrop : { grid, tokens: [] }, scale);
+      const { pen, scale } = drawn;
       // The cells chosen, over all
       pen.fillStyle = themed("--accent", "#8a3b12");
       pen.strokeStyle = themed("--panel", "#fffdf8");
@@ -482,24 +493,12 @@ export const MapCorners = {
     }
 
     paint() {
-      const canvas = this.canvas;
       const shape = this.shape();
-      if (!canvas || !shape) {
+      const drawn = drawnToPick(this.canvas, shape, this.props);
+      if (!drawn) {
         return;
       }
-      const scale = Math.min(2, PICK_WIDE / shape.width, PICK_HIGH / shape.height);
-      const density = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(shape.width * scale * density));
-      canvas.height = Math.max(1, Math.round(shape.height * scale * density));
-      canvas.style.width = `${Math.round(shape.width * scale)}px`;
-      const pen = canvas.getContext("2d");
-      if (!pen) {
-        return;
-      }
-      pen.setTransform(scale * density, 0, 0, scale * density, 0, 0);
-      const { backdrop, grid } = this.props;
-      const same = backdrop && backdrop.grid?.kind === grid.kind && Number(backdrop.grid.columns) === grid.columns && Number(backdrop.grid.rows) === grid.rows;
-      paintMap(pen, shape, same ? backdrop : { grid, tokens: [] }, scale);
+      const { pen, scale } = drawn;
       // The wall picked, over all
       const { picked } = this.state;
       pen.strokeStyle = themed("--accent", "#8a3b12");

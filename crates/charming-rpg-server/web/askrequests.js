@@ -2,9 +2,9 @@
 // and the GM approves it, with values of their own, or refuses it (see Asks
 // a player may ask for in PAGE.md).
 import { act } from "./actions.js";
-import { dialog, el, session } from "./app.js";
-import { focusFirst, show } from "./dialogs.js";
-import { field, nameOf, paramField, sent, stays, wanting } from "./entities.js";
+import { el, session } from "./app.js";
+import { askValues, focusFirst } from "./dialogs.js";
+import { field, nameOf } from "./entities.js";
 import { request } from "./world.js";
 import { h } from "./vdom.js";
 
@@ -26,38 +26,15 @@ export function askForButtons() {
 
 /** The box of what the player chooses of the ask, and what it is about. */
 function askTheGm(offer) {
-  const made = offer.params.map((p) => paramField(session.table, p));
   const note = el("input", { type: "text", maxLength: 300, placeholder: "e.g. Hssik, while he talks" });
-  const said = el("p", { className: "said error", role: "alert" });
-  const fields = el("div", {}, ...made.map((m) => m.control), field("What it is about (optional)", note));
-  show(
-    `Ask the GM for a ${offer.label.toLowerCase()}`,
-    el(
-      "form",
-      {
-        className: "edit",
-        onsubmit: (event) => {
-          event.preventDefault();
-          if (wanting(made, said, fields)) {
-            return;
-          }
-          const values = Object.fromEntries(offer.params.map((p, i) => [p.name, made[i].read()]));
-          act(async () => {
-            const body = { ask: offer.ask, values, note: note.value };
-            const asked = await sent(request("/asks/requests", { method: "POST", body }));
-            if (stays(asked, said, fields)) {
-              return asked;
-            }
-            dialog.close();
-            return asked;
-          });
-        },
-      },
-      el("p", { className: "hint" }, "The GM sets how hard it is, and answers when ready."),
-      fields,
-      el("button", { type: "submit", className: "main" }, "Ask the GM"),
-    ),
-  );
+  askValues(`Ask the GM for a ${offer.label.toLowerCase()}`, {
+    table: session.table,
+    params: offer.params,
+    more: [field("What it is about (optional)", note)],
+    above: el("p", { className: "hint" }, "The GM sets how hard it is, and answers when ready."),
+    main: "Ask the GM",
+    send: (values) => request("/asks/requests", { method: "POST", body: { ask: offer.ask, values, note: note.value } }),
+  });
   focusFirst();
 }
 
@@ -92,35 +69,12 @@ function approving(r) {
   if (!offer) {
     return act(() => request(`/asks/requests/${r.id}/approve`, { method: "POST", body: {} }));
   }
-  const made = offer.params.map((p) => paramField(table, r.values[p.name] ? { ...p, default: r.values[p.name] } : p));
-  const said = el("p", { className: "said error", role: "alert" });
-  const fields = el("div", {}, ...made.map((m) => m.control));
-  show(
-    `${r.text} for ${nameOf(table, r.entity)}`,
-    el(
-      "form",
-      {
-        className: "edit",
-        onsubmit: (event) => {
-          event.preventDefault();
-          if (wanting(made, said, fields)) {
-            return;
-          }
-          const values = Object.fromEntries(offer.params.map((p, i) => [p.name, made[i].read()]));
-          act(async () => {
-            const answer = await sent(request(`/asks/requests/${r.id}/approve`, { method: "POST", body: { values } }));
-            if (stays(answer, said, fields)) {
-              return answer;
-            }
-            dialog.close();
-            return answer;
-          });
-        },
-      },
-      el("p", { className: "hint" }, r.note ? `Asked: ${r.note}.` : "Change anything you like."),
-      fields,
-      el("button", { type: "submit", className: "main" }, "Approve and ask"),
-    ),
-  );
+  askValues(`${r.text} for ${nameOf(table, r.entity)}`, {
+    table,
+    params: offer.params.map((p) => (r.values[p.name] ? { ...p, default: r.values[p.name] } : p)),
+    above: el("p", { className: "hint" }, r.note ? `Asked: ${r.note}.` : "Change anything you like."),
+    main: "Approve and ask",
+    send: (values) => request(`/asks/requests/${r.id}/approve`, { method: "POST", body: { values } }),
+  });
   focusFirst();
 }

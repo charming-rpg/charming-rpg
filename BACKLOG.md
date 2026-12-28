@@ -821,6 +821,8 @@ Small, and safe to do at any time:
 
 Long functions with no clear seam, judged not worth the risk in this pass: the checker's effects (`check/effects.rs`, 273 lines), `guide.rs` (267), `render.rs` (223), the server's GM edits (`gm_edits.rs`, 205 and 173) and router (`routes.rs`, 179); in the page, `refresh` in `actions.js`, `opposite` in `mapundo.js`, `renderPlay` and `placeNotices` in `play.js`, and `render` in `editorform.js`.
 
+A fourth pass, on 2026-12-28, found these besides. In the page, four functions of 560 to 670 lines hold a whole part of the screen, its state and all it draws, in one closure, so nothing in them can be read or tested alone: `create` in `model.js`, and `view` in `party.js`, `endings.js` and `guide.js`. `blocks.js` (2,526 lines) is one closure too, whose sockets, blocks and tabs could each be a file. Each wants its state passed in first, and a change of its own.
+
 The page:
 * **`worldOf`** in `creationsend.js` throws if session storage holds `null`, which only the page writes
 
