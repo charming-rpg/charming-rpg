@@ -127,6 +127,7 @@ pub const FILES: &[(&str, &str, &str)] = &[
     script!("party"),
     script!("starts"),
     script!("designmap"),
+    script!("designmarks"),
     script!("designtext"),
     script!("endings"),
     script!("rewards"),

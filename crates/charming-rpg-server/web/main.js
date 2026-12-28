@@ -25,6 +25,7 @@ import "./editorrules.js";
 import "./editorform.js";
 import "./designtext.js";
 import "./designmap.js";
+import "./designmarks.js";
 import "./grants.js";
 import "./blocks.js";
 import "./rewards.js";

@@ -867,6 +867,17 @@ button[aria-busy="true"] {
   cursor: crosshair;
 }
 
+/* Who and what is there, to read: fainter than the walls drawn, and no more
+ * to be taken hold of than the map under it */
+.dd-surface .en-point {
+  opacity: 0.75;
+  cursor: inherit;
+}
+
+.dd-surface .en-point.dd-over {
+  opacity: 1;
+}
+
 .dd-wall-hit {
   pointer-events: stroke;
   stroke: transparent;

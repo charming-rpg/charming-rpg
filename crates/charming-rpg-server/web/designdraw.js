@@ -8,6 +8,8 @@
 // blocks and the graph follow, and the workshop's own undo has them. It
 // knows no game: it draws what the server sends, and sends a cell or a corner
 // the designer chose.
+import { encounterCreatures, creatureNames, placeMarks } from "./designmarks.js";
+import { MapPanel } from "./map.js";
 import { areaKey } from "./mappaint.js";
 import { sendable, shapeOf, svg } from "./mapgeometry.js";
 import { drawn } from "./mappictures.js";
@@ -90,11 +92,73 @@ export class DrawPanel extends Component {
   surface = null;
   surfaceFor = null;
   stage = null;
+  // Who and what is there (see `designmarks.js`): the map as last read which
+  // the triggers were asked for, and what came; what the creatures are
+  // called, how often that was asked, and whether it is to be asked again;
+  // and the encounters' creatures as last worked out from the design's text
+  triggersFor = null;
+  triggers = [];
+  names = null;
+  namesAsked = 0;
+  namesDue = true;
+  drawing = false;
+  creatures = { from: null, list: [] };
 
   componentDidMount() {
     this.said = this.hint();
     this.forceUpdate();
     this.stage?.scrollIntoView?.({ block: "nearest" });
+    this.follow();
+  }
+
+  componentDidUpdate() {
+    this.follow();
+  }
+
+  /** The creatures of the encounters here, as the design's text says now:
+   * worked out again only when a file of it has changed. */
+  here() {
+    const { ctx, entry } = this.props;
+    const from = JSON.stringify([entry.key, ctx.files()]);
+    if (this.creatures.from !== from) {
+      this.creatures = { from, list: encounterCreatures(ctx, entry.key) };
+    }
+    return this.creatures.list;
+  }
+
+  /** Reads the map's triggers, once for each reading of the map, so they
+   * follow the design as its walls do, and what the creatures here are
+   * called, if any are: once, and again as the tab is come back to, but not
+   * after a stroke, which renames nobody, as the server lists every kind of
+   * creature to answer it. What cannot be read is left as it was: the design
+   * has errors, as the panel says. */
+  follow() {
+    const { ctx, entry } = this.props;
+    const { map } = entry;
+    const take = (answer, wanted, keep) =>
+      answer.then(
+        (read) => {
+          if (wanted()) {
+            keep(read);
+            this.forceUpdate();
+          }
+        },
+        () => {},
+      );
+    if (this.triggersFor !== map) {
+      this.namesDue ||= !this.drawing;
+      this.triggersFor = map;
+      take(
+        ctx.api(`/designs/${ctx.id()}/maps/${entry.key}/triggers`),
+        () => this.triggersFor === map,
+        (read) => (this.triggers = MapPanel.points(read).triggers),
+      );
+    }
+    if (this.namesDue && this.here().length) {
+      this.namesDue = false;
+      const asked = ++this.namesAsked;
+      take(creatureNames(ctx), () => this.namesAsked === asked, (read) => (this.names = read));
+    }
   }
 
   /** What the hints need to know of this map, which is not the one in hand. */
@@ -232,7 +296,9 @@ export class DrawPanel extends Component {
     const { ctx } = this.props;
     await ctx.keep();
     await ctx.readMaps();
+    this.drawing = true;
     ctx.redraw?.();
+    this.drawing = false;
   }
 
   /** Takes back the last stroke, or does the last one taken back again, in the
@@ -484,7 +550,9 @@ export class DrawPanel extends Component {
     const drawing = this.surface;
     drawing.setAttribute("aria-label", `Drawing on ${this.props.entry.name}`);
     drawing.dataset.tool = this.tool;
-    const parts = [];
+    // Who and what is there goes under all the pointer's own, so a wall or a
+    // door on it is still the one clicked
+    const parts = placeMarks(shape, this.here(), this.triggers, this.names);
     // Each wall, wide and unseen, to point at
     if (this.tool === "walls") {
       (map.walls ?? []).forEach((wall) => {
@@ -619,6 +687,10 @@ export class DrawPanel extends Component {
     const picture = shape ? this.picture() : null;
     const measured = entry.map.grid.kind === "measured";
     const key = keyNodes(mapKey(entry.map), h);
+    const marked = [
+      shape && this.here().length ? "Numbered: the creatures of the encounters here, where they start, by their number in their encounter." : null,
+      shape && this.triggers.some((t) => t.cells.length) ? "Shaded, with a pin: a trigger's cells." : null,
+    ].filter(Boolean);
     return h(
       "section",
       { className: "dd-panel", "aria-label": `Draw on ${entry.name}`, ref: (node) => (this.stage = node) },
@@ -647,6 +719,7 @@ export class DrawPanel extends Component {
       picture && shape
         ? h("div", { className: "dd-stage" }, h(Dom, { node: picture }), h(Dom, { node: this.overlay(shape) }))
         : h("p", { className: "hint" }, `${entry.name} has no grid to draw on.`),
+      marked.length ? h("p", { className: "hint dd-marked" }, `${marked.join(" ")} Point at one for its name.`) : null,
       key ? h("p", { className: "hint dd-key" }, ...key.flatMap((n, i) => [i ? ". " : "", n])) : null,
     );
   }

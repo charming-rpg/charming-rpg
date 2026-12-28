@@ -114,28 +114,38 @@ export function drawMap(ui, enc, map) {
   );
 }
 
+/** A creature's number on the map, as its encounter lists it: several of one
+ * kind are told apart, "1.1", "1.2", not all "1". */
+export function markNumber(c, n, i) {
+  return c.points.length > 1 ? `${n + 1}.${i + 1}` : String(n + 1);
+}
+
+/** A creature's mark at `x`, `y`: its number in a circle, named by its
+ * tooltip and to a screen reader. */
+export function creatureMark({ x, y }, r, number, name, attrs) {
+  const mark = svg(
+    "g",
+    attrs,
+    svg("circle", { cx: x, cy: y, r }),
+    svg("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" }, number),
+    svg("title", {}, name),
+  );
+  mark.setAttribute("aria-label", name);
+  return mark;
+}
+
 /** What a mark is called, to a screen reader and in its tooltip: its number
  * on the map too, as two creatures may stand on one cell. */
 function markName(ui, c, n, i, p) {
-  const number = c.points.length > 1 ? `${n + 1}.${i + 1}` : String(n + 1);
-  return `${creatureLabel(ui, c)} ${number} at ${p[0]}, ${p[1]}`;
+  return `${creatureLabel(ui, c)} ${markNumber(c, n, i)} at ${p[0]}, ${p[1]}`;
 }
 
 /** The marks of this encounter's creatures, numbered as the list is. */
 function drawMapMarks(ui, drawing, shape, creatures, r) {
   creatures.forEach((c, n) => {
     c.points.forEach((p, i) => {
-      const { x, y } = shape.centre(p);
-      const mark = svg(
-        "g",
-        { class: `en-point${ui.placing === c.name ? " placing" : ""}`, tabindex: "0", "data-creature": c.name, "data-point": i },
-        svg("circle", { cx: x, cy: y, r }),
-        // Several of one kind are told apart, "1.1", "1.2", not all "1"
-        svg("text", { x, y, "text-anchor": "middle", "dominant-baseline": "central" }, c.points.length > 1 ? `${n + 1}.${i + 1}` : String(n + 1)),
-        svg("title", {}, markName(ui, c, n, i, p)),
-      );
-      mark.setAttribute("aria-label", markName(ui, c, n, i, p));
-      drawing.append(mark);
+      const attrs = { class: `en-point${ui.placing === c.name ? " placing" : ""}`, tabindex: "0", "data-creature": c.name, "data-point": i };
+      drawing.append(creatureMark(shape.centre(p), r, markNumber(c, n, i), markName(ui, c, n, i, p), attrs));
     });
   });
 }
