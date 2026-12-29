@@ -1,0 +1,10 @@
+# How Duel Long Tale can end, for the page's tests of the ending's card and
+# dialog: its words are long, so a test writes nothing into the page's state to
+# make them so
+
+# Long words and short rewards, so the card which folds them need not scroll
+ending "long_tale" {
+  label      = "A long tale"
+  read_aloud = "Paragraph 1: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 2: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 3: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 4: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 5: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 6: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 7: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 8: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 9: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 10: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 11: the crowd roars, and the sand drinks the last of the light.\n\nParagraph 12: the crowd roars, and the sand drinks the last of the light."
+  rewards    = "Fame for both"
+}

@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { enter, gmTab, headerButton, play, settled, signedIn, table } = require("./helpers");
+const { api, enter, gmTab, headerButton, play, settled, signedIn, table } = require("./helpers");
 
 // The GM's ending card (see Ending the scenario on the page in docs/page/gm-screen.md) at a
 // laptop's size, found by a look at a fifth edition scenario's ending (2026-12-18):
@@ -105,18 +105,21 @@ test.describe("the GM's ending card", () => {
   // the read-aloud's lines and Read the ending aloud first, and what the GM
   // acts on, what the ending gave and End session, out of sight below
   test("what the ending gave and End session are in sight, not below a scroll, and never cut", async () => {
+    // A world of its own, with a session being played, ended with a few lines
+    // and long rewards (see duel_long_ending): nothing is written into the
+    // page for its refresh of the summary to replace
+    const played = await table(gm, "duel_long_ending", [player]);
+    await play(player, played, "Red");
+    expect((await api(gm, "POST", `/worlds/${played}/session`, { kind: "start" })).status).toBe(200);
+    await enter(gm, played);
+    await (await headerButton(gm, "End the scenario...")).click();
+    const end = gm.page.getByRole("dialog");
+    await end.locator("label.ending").filter({ hasText: "The village's thanks" }).getByRole("radio").check();
+    await end.getByRole("button", { name: "End the scenario" }).click();
+    await expect(end).toBeHidden();
     await gmTab(gm, "Map");
-    await gm.page.evaluate(() => {
-      const { session, render } = window.charming;
-      session.summary.ending = {
-        ...session.summary.ending,
-        read_aloud: "The village gathers at the fire. Sesk lays a cold hand on each of your shoulders in turn, and Hssik walks you to the edge of the reeds, where the fen's ways are open to you again.",
-        rewards: "300 XP each, Sesk's clutch of eggs, 160 gp for the party's treasure, and a guide through the fen who will take the party wherever it asks.",
-      };
-      session.summary.session = { ...(session.summary.session ?? {}), number: 1, open: true };
-      session.noticesOpen = false;
-      render();
-    });
+    await expect(gm.page.locator(".notices")).toContainText("The scenario has ended: The village's thanks.");
+    await settled(gm.page);
     const card = gm.page.locator(".notices");
     await expect(card.locator(".read-short")).toBeVisible();
     const inside = async (locator) => {

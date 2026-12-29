@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, enter, gmTab, headerButton, play, signedIn, table } = require("./helpers");
+const { api, enter, gmTab, headerButton, play, settled, signedIn, table } = require("./helpers");
 
 // What the session of a fifth edition scenario of 2026-12-13 found of the screen
 // (batch 39): the GM's To hand takes one height whoever is chosen, and the
@@ -339,20 +339,19 @@ test.describe("the ending's card and dialog", () => {
   });
 
   test("reading the ending aloud leaves the page where it was, on every tab, and the card is off what is read", async () => {
-    const id = await table(gm, "duel_night", [player]);
+    const id = await table(gm, "duel_long_tale", [player]);
     await play(player, id, "Red");
     await enter(gm, id);
     await (await headerButton(gm, "End the scenario...")).click();
     const end = gm.page.getByRole("dialog");
-    await end.locator("label.ending").filter({ hasText: "Red wins" }).getByRole("radio").check();
+    await end.locator("label.ending").filter({ hasText: "A long tale" }).getByRole("radio").check();
     await end.getByRole("button", { name: "End the scenario" }).click();
     await expect(end).toBeHidden();
-    const long = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}: the crowd roars, and the sand drinks the last of the light.`).join("\n\n");
-    await gm.page.evaluate((text) => {
-      const { session, render } = window.charming;
-      session.summary.ending = { ...session.summary.ending, read_aloud: text };
-      render();
-    }, long);
+    // The ending's long words are the scenario's own (see duel_long_tale):
+    // written into the page, the page's refresh of the summary could replace
+    // them. The card is there before the page is measured
+    await expect(gm.page.locator(".notices")).toContainText("The scenario has ended: A long tale.");
+    await settled(gm.page);
     for (const tab of ["Map", "Party", "Log"]) {
       await gmTab(gm, tab);
       for (const to of [0, 40, 100000]) {

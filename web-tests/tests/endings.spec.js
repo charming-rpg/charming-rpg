@@ -124,25 +124,20 @@ test.describe("endings", () => {
   // The ending's read-aloud may be long, and the card which holds it is over
   // the map's lower part (see What the session of a fifth edition scenario of
   // 2026-12-03 found): the card shows its first lines, and the whole is read
-  // in a dialog of its own
+  // in a dialog of its own. The long words are a scenario's own (see
+  // duel_long_tale): written into the page, its refresh of the summary
+  // could replace them
   test("a long ending is read in a dialog, and the card at the foot over the map is short", async () => {
-    const id = await table(gm, "duel_night", [player]);
+    const id = await table(gm, "duel_long_tale", [player]);
     await play(player, id, "Red");
     await enter(gm, id);
     await gm.page.setViewportSize({ width: 1366, height: 768 });
     await (await headerButton(gm, "End the scenario...")).click();
     const end = gm.page.getByRole("dialog");
-    await end.locator("label.ending").filter({ hasText: "Red wins" }).getByRole("radio").check();
+    await end.locator("label.ending").filter({ hasText: "A long tale" }).getByRole("radio").check();
     await end.getByRole("button", { name: "End the scenario" }).click();
     await expect(end).toBeHidden();
-    await expect(gm.page.locator(".waits")).toContainText("The scenario has ended: Red wins.");
-    // As if the ending's words were a page long
-    const long = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}: the crowd roars, and the sand drinks the last of the light.`).join("\n\n");
-    await gm.page.evaluate((text) => {
-      const { session, render } = window.charming;
-      session.summary.ending = { ...session.summary.ending, read_aloud: text };
-      render();
-    }, long);
+    await expect(gm.page.locator(".waits")).toContainText("The scenario has ended: A long tale.");
     const card = gm.page.locator(".notices");
     await expect(card.locator(".read-short")).toContainText("Paragraph 1:");
     // Three lines of it, and the card does not scroll
@@ -156,12 +151,7 @@ test.describe("endings", () => {
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
     // A player is not the one to read it aloud: theirs shows it whole
-    await expect(player.page.locator(".waits")).toContainText("The scenario has ended: Red wins.");
-    await player.page.evaluate((text) => {
-      const { session, render } = window.charming;
-      session.summary.ending = { ...session.summary.ending, read_aloud: text };
-      render();
-    }, long);
+    await expect(player.page.locator(".waits")).toContainText("The scenario has ended: A long tale.");
     await expect(player.page.getByRole("button", { name: "Show the whole ending" })).toBeVisible();
     await expect(player.page.getByRole("button", { name: "Read the ending aloud" })).toHaveCount(0);
   });

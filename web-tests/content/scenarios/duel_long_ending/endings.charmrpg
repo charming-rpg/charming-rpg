@@ -8,3 +8,10 @@ ending "grudge" {
   rewards    = "100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. 100 XP each, 50 gold in river pearls for the party's treasure, and a guide through the fen. The last reward."
   likely     = entity.blue.LIF <= 0
 }
+
+# A few lines and rewards of two, for the card while a session is being played
+ending "village" {
+  label      = "The village's thanks"
+  read_aloud = "The village gathers at the fire. Sesk lays a cold hand on each of your shoulders in turn, and Hssik walks you to the edge of the reeds, where the fen's ways are open to you again."
+  rewards    = "300 XP each, Sesk's clutch of eggs, 160 gp for the party's treasure, and a guide through the fen who will take the party wherever it asks."
+}

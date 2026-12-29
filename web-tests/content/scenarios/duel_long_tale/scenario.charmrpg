@@ -1,0 +1,30 @@
+# Duel Long Tale: the duel in an arena with no map, for the page's tests of an
+# ending with long words. With no map the ending's card is not over one, where
+# it has less room (see duel_long_ending for that)
+
+scenario "duel_long_tale" {
+  name               = "Duel Long Tale"
+  version            = "0.1.0"
+  system             = duel
+  min_system_version = "0.1.0"
+  players            = [red, blue]
+  gm                 = "manual"
+}
+
+entity "arena" {
+  type        = place
+  name        = "Arena"
+  description = "Sand and shouting."
+}
+
+entity "red" {
+  type     = fighter
+  name     = "Red"
+  location = arena
+}
+
+entity "blue" {
+  type     = fighter
+  name     = "Blue"
+  location = arena
+}

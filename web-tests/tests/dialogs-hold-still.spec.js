@@ -141,7 +141,7 @@ test.describe("dialogs hold the page still", () => {
   }
 
   test("the Timeline, People and the ending's reading, in a world, hold the page still on a screen and a phone", async () => {
-    const id = await table(gm, "duel_night", [player]);
+    const id = await table(gm, "duel_long_tale", [player]);
     await play(player, id, "Red");
     await enter(gm, id);
     for (const [name, width, height] of SCREENS) {
@@ -160,18 +160,13 @@ test.describe("dialogs hold the page still", () => {
     await gm.page.setViewportSize({ width: 1366, height: 768 });
     await (await headerButton(gm, "End the scenario...")).click();
     const end = gm.page.getByRole("dialog");
-    await end.locator("label.ending").filter({ hasText: "Red wins" }).getByRole("radio").check();
+    await end.locator("label.ending").filter({ hasText: "A long tale" }).getByRole("radio").check();
     await end.getByRole("button", { name: "End the scenario" }).click();
     await expect(end).toBeHidden();
-    // The ending as the server says it comes after the dialog closes, and
-    // would draw over the long one put in its place
-    await expect.poll(() => gm.page.evaluate(() => window.charming.session.summary.ending?.read_aloud)).toContain("The crowd roars");
-    const long = Array.from({ length: 12 }, (_, i) => `Paragraph ${i + 1}: the crowd roars, and the sand drinks the last of the light.`).join("\n\n");
-    await gm.page.evaluate((text) => {
-      const { session, render } = window.charming;
-      session.summary.ending = { ...session.summary.ending, read_aloud: text };
-      render();
-    }, long);
+    // The ending's long words are the scenario's own (see duel_long_tale):
+    // written into the page, the page's refresh of the summary could replace
+    // them
+    await expect(gm.page.locator(".notices")).toContainText("The scenario has ended: A long tale.");
     for (const tab of ["Map", "Party", "Log"]) {
       await gmTab(gm, tab);
       const was = await opening(gm.page, gm.page.locator(".notices").getByRole("button", { name: "Read the ending aloud" }));
