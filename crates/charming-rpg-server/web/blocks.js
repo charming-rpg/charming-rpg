@@ -214,9 +214,12 @@ export const Blocks = (() => {
     );
   };
 
-  /** What the design's graph knows, fetched again when it is kept. */
+  /** What the design's graph knows, fetched again when it is kept. Kept while
+   * a fetch is on its way, it is fetched once more after, as the answer coming
+   * may be from before. */
   const fetchKnown = (v) => {
     const { api, id, root } = v;
+    v.stale = v.fetching !== null;
     v.fetching ??= (async () => {
       try {
         const got = await api(`/designs/${id()}/blocks`);
@@ -229,12 +232,17 @@ export const Blocks = (() => {
         v.error = null;
         // How many times it has been fetched, for whoever waits on it
         root.dataset.fetched = String(Number(root.dataset.fetched ?? 0) + 1);
+        // And whether the design loaded, as it was then
+        root.dataset.loads = String(got.loads);
         draw(v);
       } catch (e) {
         v.error = `The blocks cannot be drawn: ${e.message}`;
         draw(v);
       } finally {
         v.fetching = null;
+      }
+      if (v.stale) {
+        await fetchKnown(v);
       }
     })();
     return v.fetching;
@@ -2436,6 +2444,8 @@ export const Blocks = (() => {
       known: { events: [], attributes: [], statuses: [], definitions: [], touches: {} },
       fetched: false,
       fetching: null,
+      // Whether the design was kept since the fetch on its way began
+      stale: false,
       error: null,
       structure: null,
       path: null,
@@ -2506,7 +2516,7 @@ export const Blocks = (() => {
           v.found = null;
         }
         [v.structure, v.path, v.text, v.only] = [next, p, t, only];
-        const fetching = v.fetched ? null : fetchKnown(v);
+        const fetching = v.fetched ? null : (v.fetching ?? fetchKnown(v));
         draw(v);
         return fetching ?? Promise.resolve();
       },
