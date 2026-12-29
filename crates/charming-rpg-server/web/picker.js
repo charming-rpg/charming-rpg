@@ -8,6 +8,10 @@
 
 import { Component, Dom, Fragment, h, opened, render } from "./vdom.js";
 
+/** How many of several are wanted, in words: "2", "1 to 3" or "at least 1".
+ * An action's short list of choices says it too (see `inputStep`). */
+export const howMany = ({ min, max }) => (min === max ? `${max}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`);
+
 export const Picker = (() => {
   // Each kept picker's search, filters, sort and folds, by its `keep`, so a
   // redraw of what holds it starts where the last one was
@@ -320,12 +324,10 @@ export const Picker = (() => {
      * may hide it. */
     picks() {
       const byId = new Map(this.o.items.map((item) => [String(item.id), item]));
-      const { min, max } = this.several;
-      const wanted = min === max ? `${max}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`;
       return h(
         "div",
         { className: "picker-picks" },
-        h("span", { className: "picker-picked" }, `${this.total()} of ${wanted} chosen`),
+        h("span", { className: "picker-picked" }, `${this.total()} of ${howMany(this.several)} chosen`),
         ...[...this.picked].map(([id, times]) => {
           const label = byId.get(id)?.label ?? id;
           return h(

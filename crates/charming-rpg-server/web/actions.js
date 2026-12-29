@@ -8,7 +8,7 @@ import { decidedFirst, hearMissed } from "./listen.js";
 import { MapPanel } from "./map.js";
 import { begin } from "./measure.js";
 import { Media } from "./media.js";
-import { Picker } from "./picker.js";
+import { Picker, howMany } from "./picker.js";
 import { render } from "./play.js";
 import { account } from "./signin.js";
 import { notesList } from "./safety.js";
@@ -665,14 +665,13 @@ export function inputStep(next, unavailable, pick) {
     ];
   }
   const [min, max] = next.count != null ? [next.count, next.count] : [next.min ?? 1, next.max ?? Infinity];
-  const wanted = next.count != null ? `${next.count}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`;
   const counted = el("p", { className: "list-label" });
   const go = el("button", { type: "submit", className: "main" }, "Choose");
   let chosen;
   let shown;
   const update = () => {
     const n = chosen().length;
-    counted.textContent = `${n} of ${wanted} chosen`;
+    counted.textContent = `${n} of ${howMany({ min, max })} chosen`;
     go.disabled = n < min || n > max;
   };
   if (long) {
