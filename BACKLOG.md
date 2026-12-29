@@ -178,7 +178,6 @@ Batch 33 (2026-12-12) fixed the worst of it: a workshop monster's attacks offere
 
 The workshop for a GM new to it (12):
 * **Conditions as sentences, what is left**: a granted status's When, as written, is not on the editor yet, needing offers over `self`; a group negated, and a number compared with another creature's, are not offered
-* **Versions say files, not changes**: "encounters.charmrpg +1 −1" three times over, where a GM wants "Added a Temple guard to Ovin's sermon", which needs the server to compare a version's files by block and say each change, and the API to carry it
 
 **Risk**: low. The page and a fifth edition game's content; a holder's mark and a column's values are small declared forms (Language limits 7).
 

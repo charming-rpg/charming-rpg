@@ -273,9 +273,14 @@ test.describe("the workshop", () => {
     await page.getByRole("button", { name: "Versions" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(/^Revision 1,/)).toBeVisible();
-    // Each says what it changed, by its files' lines
-    await expect(dialog.getByRole("listitem").last()).toContainText(/scenario\.charmrpg \+\d+/);
-    await expect(dialog.getByRole("listitem").first()).toContainText(/people\.charmrpg \+\d+/);
+    // Each says what it changed: by name, and the first, with nothing before
+    // it, by its files' lines
+    const rows = dialog.locator(".ws-versions > li");
+    await expect(rows.last()).toContainText(/scenario\.charmrpg \+\d+/);
+    await expect(rows.first()).toContainText(/ugg/);
+    // The files and lines are under its Details, with every change
+    await rows.first().getByRole("button", { name: /^Details of revision/ }).click();
+    await expect(rows.first()).toContainText(/Files and lines: people\.charmrpg \+\d+/);
     // One is named, and kept so
     await dialog.getByRole("button", { name: "Name revision 1" }).click();
     await dialog.getByLabel("Name of revision 1").fill("Blank start");

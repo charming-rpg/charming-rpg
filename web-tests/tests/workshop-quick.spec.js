@@ -147,6 +147,38 @@ test.describe("the workshop's quick fixes", () => {
     await removed(name);
   });
 
+  test("a version says what it changed by name, with all of it and the files under Details", async () => {
+    const name = await design({ scenario: "Duel Square" });
+    const page = gm.page;
+    await showText(page);
+    const text = page.getByLabel("Text of scenario.charmrpg", { exact: true });
+    const before = await text.inputValue();
+    const thing = (key, called) => `\nentity "${key}" {\n  name = "${called}"\n}\n`;
+    const things = [thing("a", "Temple guard"), thing("b", "<b>Sesk</b>"), thing("c", "the pit"), thing("d", "Ovin"), thing("e", "Nib")];
+    await text.fill(before + things.join(""));
+    await kept(page);
+    await page.getByRole("button", { name: "Versions" }).click();
+    const dialog = page.getByRole("dialog");
+    const row = dialog.locator(".ws-versions > li").first();
+    // The first few on the line, a name shown as the text it is
+    await expect(row.locator(".ws-version-said")).toHaveText(" · Added Temple guard, Added <b>Sesk</b>, Added the pit, and 2 more");
+    await expect(row.locator("b")).toHaveCount(0);
+    // A long line is cut short, and every button stays in the dialog
+    const wide = await dialog.locator("#dialog-body").evaluate((n) => n.scrollWidth - n.clientWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+    const details = row.getByRole("button", { name: /^Details of revision/ });
+    await expect(details).toHaveAttribute("aria-expanded", "false");
+    await details.click();
+    await expect(details).toHaveAttribute("aria-expanded", "true");
+    await expect(row.getByRole("listitem")).toHaveText(["Added Temple guard", "Added <b>Sesk</b>", "Added the pit", "Added Ovin", "Added Nib"]);
+    await expect(row).toContainText(/Files and lines: scenario\.charmrpg \+\d+/);
+    await shot("version-details");
+    await details.click();
+    await expect(row.getByRole("listitem")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await removed(name);
+  });
+
   test("a condition's Filter is in the row of its Remove", async () => {
     const name = await design({ scenario: "Duel Places" });
     const page = gm.page;

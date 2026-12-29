@@ -696,7 +696,16 @@ button[aria-busy="true"] {
   width: 8rem;
 }
 
+/* Wider than other dialogs, so a version's line has room to name its
+   first changes */
+dialog:has(.ws-versions) {
+  width: min(60rem, calc(100vw - 2rem));
+}
+
+/* An item of the dialog's grid, held to its width, so a long line of
+   changes is cut short and does not push the buttons out of sight */
 .ws-versions {
+  min-width: 0;
   padding-left: 1.1rem;
 }
 
@@ -733,6 +742,22 @@ button[aria-busy="true"] {
   border-left: 3px solid var(--accent);
   padding-left: 0.4rem;
   margin-left: -0.7rem;
+}
+
+/* All a version changed, under its line, each on its own: the list's own
+   rules for a row are not for these */
+.ws-version-changes {
+  flex-basis: 100%;
+}
+
+.ws-versions .ws-version-changes li {
+  display: list-item;
+  margin-bottom: 0;
+}
+
+.ws-version-changes ul,
+.ws-version-changes p {
+  margin: 0.2rem 0;
 }
 
 .ws-version-name {
