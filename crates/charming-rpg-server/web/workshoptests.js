@@ -7,9 +7,31 @@ import { Problems } from "./problems.js";
 import { Component, h, hbutton, hnamed } from "./vdom.js";
 import { restoreVersion, summaryOf, when } from "./workshop.js";
 
+/** One change a version made, by name, e.g. "Added guard to Ovin's sermon";
+ * a file which no name says is said as itself. */
+function changeSaid(c) {
+  const done = { added: "Added", changed: "Changed", removed: "Removed" }[c.change] ?? "Changed";
+  const held = { added: "to", removed: "from" }[c.change] ?? "in";
+  return `${done} ${c.name ?? c.file}${c.in ? ` ${held} ${c.in}` : ""}`;
+}
+
+/** The most changes a version's line says, the rest under its Details. */
+const ON_THE_LINE = 3;
+
+/** A version's line: its first changes by name, or, where the server can
+ * name none, its files and lines. */
+function lineOf(v) {
+  if (!v.changes?.length) {
+    return summaryOf(v);
+  }
+  const more = v.changes.length - ON_THE_LINE;
+  return v.changes.slice(0, ON_THE_LINE).map(changeSaid).join(", ") + (more > 0 ? `, and ${more} more` : "");
+}
+
 /** One version in the Versions dialog, with going back to it and naming it. */
 class VersionRow extends Component {
   naming = false;
+  detailed = false;
   typed = null;
 
   async setName(w, v, name) {
@@ -40,12 +62,29 @@ class VersionRow extends Component {
       // the buttons, which a form under it for a name does not move
       h(
         "span",
-        { className: "ws-version-label", title: `Revision ${v.revision}, ${when(v.saved)} · ${summaryOf(v)}` },
+        { className: "ws-version-label", title: `Revision ${v.revision}, ${when(v.saved)} · ${lineOf(v)}` },
         v.name ? h("strong", null, `${v.name} · `) : null,
         h("span", { className: "ws-version-when" }, `Revision ${v.revision}, ${when(v.saved)}`),
-        h("span", { className: "hint ws-version-said" }, ` · ${summaryOf(v)}`),
+        h("span", { className: "hint ws-version-said" }, ` · ${lineOf(v)}`),
       ),
       " ",
+      v.changes?.length
+        ? h(
+            "button",
+            {
+              type: "button",
+              className: "small",
+              "aria-expanded": String(this.detailed),
+              "aria-label": `Details of revision ${v.revision}`,
+              onclick: () => {
+                this.detailed = !this.detailed;
+                this.setState({});
+              },
+            },
+            "Details",
+          )
+        : null,
+      v.changes?.length ? " " : null,
       v.revision === w.design.revision
         ? h("span", { className: "hint" }, "(now)")
         : hnamed(hbutton("Go back to this", () => restoreVersion(w, v)), `Go back to revision ${v.revision}`),
@@ -87,6 +126,14 @@ class VersionRow extends Component {
         " ",
         h("button", { type: "submit" }, "Keep"),
       ),
+      this.detailed && v.changes?.length
+        ? h(
+            "div",
+            { className: "ws-version-changes" },
+            h("ul", null, ...v.changes.map((c) => h("li", null, changeSaid(c)))),
+            h("p", { className: "hint" }, `Files and lines: ${summaryOf(v)}`),
+          )
+        : null,
     );
   }
 }

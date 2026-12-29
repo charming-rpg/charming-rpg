@@ -4,6 +4,7 @@
 //! error with its file, line and column.
 
 pub mod builtins;
+pub mod changes;
 pub mod chapters;
 mod check;
 pub mod chosen;

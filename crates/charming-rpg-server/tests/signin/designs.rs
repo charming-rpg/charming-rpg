@@ -2,6 +2,60 @@
 
 use super::*;
 
+/// A version kept for its name, after the save before it has gone, has
+/// nothing to say its changes against: it is not compared with another.
+#[tokio::test]
+async fn a_version_whose_save_before_has_gone_is_not_compared() {
+    let stack = stack_with(Arc::new(MemoryUsers::new())).await;
+    let gm = stack.sign_in("gm", "gm@example.org").await;
+    let (status, made) = stack
+        .send(
+            "POST",
+            "/api/v1/designs",
+            Some(&gm),
+            Some(json!({"name": "Long", "system": "uugh"})),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{made}");
+    let id = made["id"].as_str().unwrap();
+    let at = |rest: &str| format!("/api/v1/designs/{id}{rest}");
+    let kept = charming_rpg_storage::DESIGN_VERSIONS_KEPT;
+    // Revision 2 is named, then saves go on until revision 1 is not kept
+    for revision in 1..=kept {
+        let text = format!("entity \"cave\" {{\n  name = \"Cave {revision}\"\n}}\n");
+        let (status, saved) = stack
+            .send(
+                "PUT",
+                &at("/files/places.charmrpg"),
+                Some(&gm),
+                Some(json!({"text": text, "revision": revision})),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{saved}");
+        if revision == 1 {
+            let (status, _) = stack
+                .send(
+                    "PUT",
+                    &at("/versions/2/name"),
+                    Some(&gm),
+                    Some(json!({"name": "First cave"})),
+                )
+                .await;
+            assert_eq!(status, StatusCode::OK);
+        }
+    }
+    let (_, listed) = stack.send("GET", &at("/versions"), Some(&gm), None).await;
+    let listed = listed["versions"].as_array().unwrap();
+    let last = listed.last().unwrap();
+    assert_eq!(last["revision"], 2);
+    assert!(last.get("changes").is_none(), "{last}");
+    // The oldest but the named one has lost its save before too
+    let oldest = &listed[listed.len() - 2];
+    assert_eq!(oldest["revision"], 3, "{oldest}");
+    assert_eq!(oldest["changes"][0]["name"], "Cave 2");
+    assert_eq!(listed[0]["changes"][0]["name"], format!("Cave {kept}"));
+}
+
 /// The graph shows a scenario's secrets, so with a list of GMs, it is for
 /// them, and refused to anyone else (see The graph in MVP44.md).
 #[tokio::test]
@@ -397,6 +451,21 @@ async fn a_gm_makes_a_design_saves_it_and_goes_back() {
         json!({"added": 1, "removed": 1}),
         "{versions:?}"
     );
+    // And what changed in them, by name, against the save before
+    assert_eq!(
+        versions[0]["changes"],
+        json!([{"change": "changed", "file": "people/folk.charmrpg", "kind": "entity", "name": "grok"}]),
+        "{versions:?}"
+    );
+    let said: Vec<(&str, &str)> = versions[1]["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c["change"].as_str().unwrap(), c["name"].as_str().unwrap()))
+        .collect();
+    assert_eq!(said, [("added", "cave"), ("added", "grok")]);
+    // The first has nothing before it
+    assert!(versions[3].get("changes").is_none(), "{versions:?}");
 
     // A version is named, which is kept, and the name taken off
     let (status, named) = stack

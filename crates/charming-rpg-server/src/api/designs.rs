@@ -1347,9 +1347,72 @@ pub(super) async fn list_versions(
             return Err(no_such_design(&id));
         }
         let versions: Vec<DesignVersion> = store.design_versions(&user.id, &id)?;
-        Ok(Json(json!({ "versions": versions })))
+        let listed = compared(&versions, VERSIONS_COMPARED_BYTES, |revision| {
+            let version = store.design_version(&user.id, &id, revision)?;
+            Ok(version.map(|v| v.files))
+        })?;
+        Ok(Json(json!({ "versions": listed })))
     })
     .await
+}
+
+/// The most text one listing of a design's versions compares, in bytes of
+/// the files parsed, so that the largest design's list takes about a second
+/// and holds one of the server's blocking threads no longer (see Limits in
+/// docs/server/api-server.md). Bytes, not time, so the answer is the same
+/// every time.
+const VERSIONS_COMPARED_BYTES: usize = 16 * 1024 * 1024;
+
+/// Each version with what it changed by name, newest first, until `budget`
+/// bytes of files have been compared: the older are then left as they are
+/// kept, and their files not read. The last compared may go over, by no
+/// more than its own two sets of files.
+fn compared(
+    versions: &[DesignVersion],
+    mut budget: usize,
+    files_of: impl Fn(u64) -> Result<Option<BTreeMap<String, String>>, ApiError>,
+) -> Result<Vec<Listed<'_>>, ApiError> {
+    // Each one's files beside the save before it, read once between them.
+    // The first save, and a named one whose save before is no longer kept,
+    // have nothing to compare with
+    let mut held: Option<(u64, BTreeMap<String, String>)> = None;
+    let mut listed = Vec::with_capacity(versions.len());
+    let mut older = versions.iter().skip(1);
+    for version in versions {
+        let before = older
+            .next()
+            .map(|b| b.revision)
+            .filter(|b| b + 1 == version.revision);
+        let mut changes = Vec::new();
+        if let Some(before) = before.filter(|_| budget > 0) {
+            let after = match held.take() {
+                Some((revision, files)) if revision == version.revision => Some(files),
+                _ => files_of(version.revision)?,
+            };
+            let was = files_of(before)?;
+            if let (Some(after), Some(was)) = (after, was) {
+                budget = budget.saturating_sub(charming_rpg_dsl::changes::bytes_read(
+                    &was,
+                    &after,
+                    &version.changed,
+                ));
+                changes = charming_rpg_dsl::changes::between(&was, &after, &version.changed);
+                held = Some((before, was));
+            }
+        }
+        listed.push(Listed { version, changes });
+    }
+    Ok(listed)
+}
+
+/// A version as the list has it: what is kept of it, and what it changed, by
+/// name (see Versions in docs/API.md).
+#[derive(Serialize)]
+struct Listed<'a> {
+    #[serde(flatten)]
+    version: &'a DesignVersion,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    changes: Vec<charming_rpg_dsl::changes::Change>,
 }
 
 fn version_of(
@@ -2067,7 +2130,42 @@ pub(super) async fn game_block(
 
 #[cfg(test)]
 mod tests {
-    use super::{check_design_name, quoted, scenario_id, who_types};
+    use super::{check_design_name, compared, quoted, scenario_id, who_types};
+    use charming_rpg_storage::DesignVersion;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn versions_past_the_budget_are_not_compared_or_read() {
+        // Revision n's only file, with one block named for it
+        let files = |n: u64| {
+            let text = format!("entity \"cave\" {{\n  name = \"Cave {n}\"\n}}\n");
+            BTreeMap::from([("a.charmrpg".to_string(), text)])
+        };
+        let versions: Vec<DesignVersion> = (1..=5)
+            .rev()
+            .map(|revision| DesignVersion {
+                revision,
+                saved: 0,
+                changed: vec!["a.charmrpg".to_string()],
+                lines: BTreeMap::new(),
+                name: None,
+                files: BTreeMap::new(),
+            })
+            .collect();
+        let pair = 2 * files(5)["a.charmrpg"].len();
+        let read = std::cell::RefCell::new(Vec::new());
+        // Room for one version and part of the next, which is the last
+        let listed = compared(&versions, pair + 1, |n| {
+            read.borrow_mut().push(n);
+            Ok(Some(files(n)))
+        });
+        let Ok(listed) = listed else {
+            panic!("the versions were not listed");
+        };
+        let named: Vec<bool> = listed.iter().map(|v| !v.changes.is_empty()).collect();
+        assert_eq!(named, [true, true, false, false, false]);
+        assert_eq!(*read.borrow(), [5, 4, 3]);
+    }
 
     #[test]
     fn a_design_name_is_plain_text_of_a_limit() {
