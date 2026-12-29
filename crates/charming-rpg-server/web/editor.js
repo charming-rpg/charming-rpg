@@ -89,7 +89,7 @@ const drawChecked = (v) => {
       ),
       party
         ? null
-        : h("ul", { className: "ws-problems" }, ...errors.slice(0, 3).map((p, i) => h("li", { key: i, className: "error" }, ...Problems.say(p, { files: ctx.files(), goTo: (file, line) => ctx.goTo(file, line), show: ctx.show ?? null, names })))),
+        : h("ul", { className: "ws-problems" }, ...errors.slice(0, 3).map((p, i) => h("li", { key: i, className: "error" }, ...Problems.say(p, { files: ctx.files(), goTo: (file, line) => ctx.goTo(file, line), show: ctx.show ?? null, guided: ctx.guided, names })))),
     ),
     checked,
   );

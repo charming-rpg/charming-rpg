@@ -68,6 +68,10 @@ export const Endings = (() => {
     // and the blocks it is shown in, made when first shown
     let shown = "blocks";
     let blocks = null;
+    // The ending Show me is to open, and the one it marks as nothing
+    // reaches: its name
+    let wanted = null;
+    let pointed = null;
 
     const listPane = label(el("section", { className: "en-list" }), "Endings");
     const formPane = label(el("section", { className: "ending-form" }), "Ending");
@@ -393,7 +397,7 @@ export const Endings = (() => {
       unreached(name)
         ? h(
             "div",
-            { key: "unreached", className: "ending-unreached", role: "note" },
+            { key: "unreached", className: pointed === name ? "ending-unreached gd-marked" : "ending-unreached", role: "note" },
             h("p", { className: "hint" }, "Nothing ends the scenario with this ending, and the GM here is automatic, so it will never be read out. A trap, a door or an area can end it: make a trigger which ends the scenario with it."),
             hnamed(hbutton("Make the trigger", makeTrigger), "Make the trigger"),
           )
@@ -428,6 +432,7 @@ export const Endings = (() => {
     };
 
     const open = (e) => {
+      pointed = null;
       chosen = e ? e.name : null;
       draft = draftOf(e);
       // A new one is made by the form's questions
@@ -720,6 +725,13 @@ export const Endings = (() => {
         root.hidden = false;
         await ctx.keep();
         await read();
+        const asked = known?.endings?.find((x) => x.name === wanted) ?? null;
+        if (asked) {
+          wanted = null;
+          chosen = asked.name;
+          draft = draftOf(asked);
+          pointed = asked.name;
+        }
         const e = known?.endings?.find((x) => x.name === chosen) ?? null;
         if (!draft || (chosen && !e)) {
           chosen = null;
@@ -733,6 +745,16 @@ export const Endings = (() => {
           draft = draftOf(known.endings[0]);
         }
         draw();
+        // Once, the way to put it right brought into sight
+        const note = asked ? formPane.querySelector(".ending-unreached") : null;
+        if (note) {
+          note.scrollIntoView({ block: "center" });
+          note.querySelector("button")?.focus({ preventScroll: true });
+        }
+      },
+      /** The ending to open when next shown, marked, for Show me. */
+      want(name) {
+        wanted = name;
       },
       /** The text changed in another view. */
       changed() {},

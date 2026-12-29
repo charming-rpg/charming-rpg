@@ -7,7 +7,7 @@
 // by `nodes`.
 import { Component, Fragment, cloneElement, h, render } from "preact";
 
-export { Component, Fragment, h, render };
+export { Component, Fragment, cloneElement, h, render };
 
 /** A button, as `button` makes one. */
 export function hbutton(text, onclick, className = "") {

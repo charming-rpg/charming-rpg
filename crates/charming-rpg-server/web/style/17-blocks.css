@@ -32,6 +32,13 @@
   max-width: 100%;
 }
 
+/* What Show me came for, as the guide marks a field */
+.blk-fault {
+  outline: 3px solid var(--error);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
 /* A block gone to, e.g. what a recipe just made, marked a moment */
 .blk-found {
   outline: 3px solid var(--accent);

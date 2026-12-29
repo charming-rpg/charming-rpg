@@ -518,9 +518,43 @@ export const Guide = (() => {
     // A field a problem asked to be shown, marked in its step: `{step,
     // field, file, line}` (see `Problems.explain`)
     let marked = null;
-    const showMarked = (spec) => {
+    // Whether it is still to be brought into sight
+    let pointing = false;
+    const markFor = (spec) => {
       marked = spec.field ? spec : null;
+      pointing = spec.field !== undefined && spec.step === "places";
+      if (spec.step === "ending" && spec.key) {
+        ctx.showEnding(spec.key);
+      }
+    };
+    const showMarked = (spec) => {
+      // A problem with no step is put right at its block
+      if (!spec.step) {
+        ctx.showFault(spec);
+        return;
+      }
+      markFor(spec);
       go(spec.step);
+    };
+
+    /** The field Show me came for, focused and in sight; where the step has
+     * none for it, its block in the blocks, marked. */
+    const point = () => {
+      if (!pointing) {
+        return;
+      }
+      pointing = false;
+      const rows = [...root.querySelectorAll(".gd-fix.gd-marked")];
+      const row = rows.find((r) => r.dataset.key === marked?.key) ?? rows[0];
+      if (!row) {
+        // A fault in the game's own file, say, has no block here
+        if (marked?.line && ctx.files()[marked.file] !== undefined) {
+          ctx.showFault({ ...marked, step: null, field: null });
+        }
+        return;
+      }
+      row.scrollIntoView({ block: "center" });
+      row.querySelector("input, select")?.focus({ preventScroll: true });
     };
 
     const stepOf = (id) => guide?.steps.find((s) => s.id === id) ?? null;
@@ -635,10 +669,9 @@ export const Guide = (() => {
           fail(e);
         }
       };
-      const focus = on ? (node) => node && !node.dataset.focused && ((node.dataset.focused = "1"), node.focus()) : null;
       return h(
         "p",
-        { key: `${key}:${m.path}:${m.key}`, className: on ? "gd-marked gd-fix" : "gd-fix" },
+        { key: `${key}:${m.path}:${m.key}`, className: on ? "gd-marked gd-fix" : "gd-fix", "data-key": key },
         h(
           "label",
           null,
@@ -646,13 +679,12 @@ export const Guide = (() => {
           options
             ? h(
                 "select",
-                { "aria-invalid": "true", ref: focus, onchange: (event) => write(event.target.value) },
+                { "aria-invalid": "true", onchange: (event) => write(event.target.value) },
                 h("option", { value: "" }, "Choose…"),
                 ...options.map(([value, text]) => h("option", { key: value, value }, text)),
               )
             : h("input", {
                 "aria-invalid": "true",
-                ref: focus,
                 type: key === "name" ? "text" : "number",
                 min: key === "name" ? null : "1",
                 onchange: (event) => write(event.target.value.trim()),
@@ -727,7 +759,7 @@ export const Guide = (() => {
       const unsaid = maps.filter((m) => m.grid === "hex" && !m.orientation);
       const orientation = unsaid.map((m) => {
         const called = m.name ?? words(m.key);
-        const on = marked?.step === "places" && marked.field === "orientation";
+        const on = marked?.step === "places" && marked.field === "orientation" && marked.file === m.path && marked.line >= m.line && marked.line <= m.endLine;
         return fixRow(m, "orientation", `Hexes of ${called}`, on, [["flat", "Flat"], ["pointy", "Pointy"]], `${possessive(called)} hexes are`, "It needs this to load.");
       });
       // What else the check may name in a map, marked as it is sent to
@@ -1039,6 +1071,7 @@ export const Guide = (() => {
         ),
         root,
       );
+      point();
     };
 
     ctx.onKept(async () => {
@@ -1054,7 +1087,7 @@ export const Guide = (() => {
       async shown(step = null) {
         // A step to go to, or one with a field to mark in it (see Problems)
         const spec = step && typeof step === "object" ? step : { step };
-        marked = spec.field ? spec : null;
+        markFor(spec);
         step = spec.step;
         root.hidden = false;
         if (!guide) {
