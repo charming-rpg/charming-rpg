@@ -2,7 +2,7 @@
 // the language declares, each change made to the text, and the text
 // followed (see docs/STUDY_BLOCK_EDITOR.md).
 const { expect, test } = require("@playwright/test");
-const { answered, answerWith, asked, firstScreen, showText, signedIn } = require("./helpers");
+const { answered, answerWith, asked, firstScreen, passOn, showText, signedIn } = require("./helpers");
 
 test.describe("blocks", () => {
   let gm;
@@ -125,16 +125,15 @@ test.describe("blocks", () => {
     // Quotes in a socket for a condition are shown, and do not fit; kept,
     // the server's check says why at the block, and what the rule touches
     // is still said, though the design does not load
-    // The page's requests go through its worker, so the view says when it
-    // has fetched again
-    const view = page.locator(".blk-view");
-    const fetched = Number(await view.getAttribute("data-fetched"));
     await when.fill('"soon"');
     await when.press("Enter");
     await expect(text).toHaveValue(/when\s*=\s*"soon"/);
     await expect(emit.getByLabel("when of effect emit of rule rabbit_bonked")).toHaveValue('"soon"');
     await expect(emit.getByText("A condition goes here")).toBeVisible();
-    await expect(view).toHaveAttribute("data-fetched", String(fetched + 1));
+    // The page's requests go through its worker, so the view says when what it
+    // has fetched is of the design which does not load. Not how many times it
+    // has fetched: a change made just before may be kept only now
+    await expect(page.locator(".blk-view")).toHaveAttribute("data-loads", "false");
     await expect(emit.locator(".blk-problems")).toContainText("must be true or false");
     await expect(rule.locator(".blk-touch", { hasText: "hears bonked" })).toBeVisible();
     await emit.getByLabel("when of effect emit of rule rabbit_bonked").fill("true");
@@ -163,6 +162,58 @@ test.describe("blocks", () => {
     await answered(page, "Take it out");
     await expect(text).not.toHaveValue(/effect "emit"/);
     await removed(page, name);
+  });
+
+  test("a change kept while the blocks are being fetched is in what they say", async ({ browser }) => {
+    // In the page's window, so the test sees its requests, and holds one
+    const own = await signedIn(browser, "gm", { model: "window" });
+    const { page } = own;
+    try {
+      const name = `Late blocks ${Date.now().toString(36)}`;
+      const workshop = page.locator(".workshop-panel");
+      await workshop.getByRole("button", { name: "New design", exact: true }).click();
+      await workshop.getByLabel("Name").first().fill(name);
+      await workshop.getByLabel("Game system").first().selectOption({ label: "Uugh!" });
+      await workshop.getByLabel("Start from").selectOption({ label: "A copy of Morning Bonk" });
+      await workshop.getByLabel("Show me everything").check();
+      await workshop.getByRole("button", { name: "Make it" }).click();
+      await page.getByRole("button", { name: "Open scenario.charmrpg" }).click();
+      await page.getByLabel("View").selectOption("blocks");
+      const rule = page.getByRole("region", { name: "rule rabbit_bonked" });
+      await expect(rule.locator(".blk-touch", { hasText: "hears bonked" })).toBeVisible();
+      const kept = page.locator(".workshop .kept");
+      await expect(kept).toHaveText("Saved");
+
+      // The next fetch has its answer, of the design as first kept, and is
+      // held before the page has it
+      let release;
+      const held = new Promise((done) => { release = done; });
+      let answers = 0;
+      await page.route(/\/designs\/[^/]+\/blocks$/, async (route) => {
+        const response = await passOn(route);
+        answers += 1;
+        if (answers === 1) await held;
+        await route.fulfill({ response });
+      });
+      await rule.getByLabel("on of rule rabbit_bonked").fill("event.calm_down");
+      await rule.getByLabel("on of rule rabbit_bonked").press("Enter");
+      await expect.poll(() => answers).toBe(1);
+      await expect(kept).toHaveText(/^Saved/);
+
+      // Kept again meanwhile
+      await rule.getByLabel("on of rule rabbit_bonked").fill("event.bonked");
+      await rule.getByLabel("on of rule rabbit_bonked").press("Enter");
+      await expect(kept).toHaveText("Changed");
+      await expect(kept).toHaveText(/^Saved/);
+      release();
+      await expect(rule.locator(".blk-touch", { hasText: "hears bonked" })).toBeVisible();
+      await expect(rule.locator(".blk-touch", { hasText: "hears calm_down" })).toHaveCount(0);
+      expect(answers).toBe(2);
+      await removed(page, name);
+      expect(own.problems).toEqual([]);
+    } finally {
+      await own.context.close();
+    }
   });
 
   test("a top-level block has a × always shown, which asks, takes it out with its comment, and Undo brings back", async () => {
@@ -242,7 +293,8 @@ test.describe("blocks", () => {
     const text = page.getByLabel("Text of scenario.charmrpg");
     const rule = page.getByRole("region", { name: "rule rabbit_bonked" });
     const view = page.locator(".blk-view");
-    const fetched = Number(await view.getAttribute("data-fetched"));
+    // Once it has fetched, as the design was opened, and nothing is unkept
+    await expect(view).toHaveAttribute("data-fetched", "1");
 
     // An edit made in one socket is kept soon, and the blocks are drawn
     // again with what the design's graph says, whichever socket the
@@ -254,7 +306,7 @@ test.describe("blocks", () => {
     const when = rule.getByLabel("when of rule rabbit_bonked");
     await when.fill("3");
     await expect(rule.getByText("A condition goes here")).toBeVisible();
-    await expect(view).toHaveAttribute("data-fetched", String(fetched + 1));
+    await expect(view).toHaveAttribute("data-fetched", "2");
     // It is still in it, said not to fit, and the focus is in it
     await expect(when).toBeFocused();
     await expect(when).toHaveValue("3");
