@@ -35,8 +35,10 @@ test.describe("text written as a heredoc", () => {
     const form = page.getByRole("region", { name: "Form" });
     await kinds.getByRole("button", { name: "Monster", exact: true }).click();
 
-    // The game's own: its description in the blocks is its two lines
+    // The game's own opens on its card, its values a press away: its
+    // description in the blocks is its two lines
     await inTree(page, "Goblin");
+    await form.getByRole("button", { name: "Its values" }).click();
     const goblin = form.getByRole("region", { name: "definition goblin" });
     await expect(goblin.getByLabel("description of definition goblin")).toHaveValue("A small, quick thing, all teeth.\nIt runs when it is hurt.");
 
