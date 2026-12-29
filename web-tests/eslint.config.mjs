@@ -102,13 +102,17 @@ export default [
     },
     rules: {
       // A request caught by page.route goes on by passOn in helpers.js, which
-      // sends it again if its kept connection is found closed: route.fetch
-      // alone fails then, "socket hang up"
+      // sends it again if its connection is found closed: route.fetch alone
+      // fails then, "socket hang up", as page.request.get does without `getAs`
       "no-restricted-syntax": [
         "error",
         {
           selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='fetch']",
           message: 'A route caught by page.route goes on by passOn(route) from helpers.js, which sends it again on "socket hang up".',
+        },
+        {
+          selector: "CallExpression[callee.object.property.name='request'][callee.property.name=/^(get|head|post|put|patch|delete)$/]",
+          message: 'A request sent without the page goes by getAs(page, address) from helpers.js, which sends it again on "socket hang up".',
         },
       ],
     },

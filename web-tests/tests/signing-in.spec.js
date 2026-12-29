@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, passOn, signedIn, worldId } = require("./helpers");
+const { api, getAs, passOn, signedIn, worldId } = require("./helpers");
 
 test("nobody is signed in to begin with", async ({ page }) => {
   await page.goto("/");
@@ -21,7 +21,7 @@ test("signing in looks like Charming, in its words", async ({ page }) => {
   const panel = await page.locator(".theme-panel").evaluate((p) => getComputedStyle(p).backgroundColor);
   expect(panel).toBe("rgb(251, 245, 230)");
   const src = await page.locator(".theme-navbar__logo").getAttribute("src");
-  const logo = await page.request.get(new URL(src, page.url()).href);
+  const logo = await getAs(page, new URL(src, page.url()).href);
   expect(logo.ok()).toBe(true);
   // The logo is named, and the Sign in button shows where the focus is
   await expect(page.locator(".theme-navbar__logo")).toHaveAttribute("alt", "Charming");
@@ -40,7 +40,7 @@ test("the picture is behind the first screen, signed in or not", async ({ page, 
     on.locator(".start").evaluate((start) => getComputedStyle(start, "::before").backgroundImage);
   await page.goto("/");
   expect(await behind(page)).toContain("/backdrop.webp");
-  const picture = await page.request.get("/backdrop.webp");
+  const picture = await getAs(page, "/backdrop.webp");
   expect(picture.ok()).toBe(true);
   expect(picture.headers()["content-type"]).toBe("image/webp");
 
@@ -301,7 +301,7 @@ test("Dex's own page wears Charming's look, dark too, and has a way back", async
   // On the first screen's picture, not a plain colour of Dex's own
   expect(await page.locator("body").evaluate((e) => getComputedStyle(e).backgroundImage)).toContain("backdrop.webp");
   const theme = await page.locator('link[rel="stylesheet"][href*="styles.css"]').evaluate((l) => l.href);
-  const picture = await page.request.get(new URL("backdrop.webp", theme).href);
+  const picture = await getAs(page, new URL("backdrop.webp", theme).href);
   expect(picture.ok()).toBe(true);
   const panel = page.locator(".theme-panel");
   const paper = () => panel.evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -504,7 +504,7 @@ test("the tab wears Charming's icon, on the first screen, in a guide and on Dex'
     expect(links.length).toBeGreaterThanOrEqual(2);
     for (const { href, type } of links) {
       expect(href).not.toMatch(/^data:/);
-      const got = await page.request.get(href);
+      const got = await getAs(page, href);
       expect(got.status(), href).toBe(200);
       expect(got.headers()["content-type"], href).toMatch(/^image\/(svg\+xml|png)/);
       if (type) {
@@ -529,7 +529,7 @@ test("the tab wears Charming's icon, on the first screen, in a guide and on Dex'
   expect(dex.map((l) => l.type).sort()).toEqual(["image/png", "image/svg+xml"]);
   await served(dex);
   // The mark carries its own ground, so one drawing reads on either tab bar
-  const svg = await (await page.request.get(dex.find((l) => l.type === "image/svg+xml").href)).text();
+  const svg = await (await getAs(page, dex.find((l) => l.type === "image/svg+xml").href)).text();
   expect(svg).toContain('<rect width="64" height="64"');
 });
 

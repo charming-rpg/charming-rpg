@@ -4,7 +4,7 @@
 // item and a rule, each opened from there, and neither once taken away.
 
 const { expect, test } = require("@playwright/test");
-const { api, asForm, firstScreen, showText, signedIn } = require("./helpers");
+const { api, asForm, firstScreen, getAs, showText, signedIn } = require("./helpers");
 
 test.describe("what gives a status", () => {
   let gm;
@@ -74,7 +74,7 @@ test.describe("what gives a status", () => {
     await given.scrollIntoViewIfNeeded();
     await shot(page, "status-given-nothing");
     // The guide it names has that heading
-    const guide = await page.request.get(new URL("help/language", page.url()).href);
+    const guide = await getAs(page, new URL("help/language", page.url()).href);
     expect(await guide.text()).toContain('id="statuses"');
 
     // Under the blocks too, which a status is first shown in

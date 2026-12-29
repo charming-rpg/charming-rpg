@@ -66,8 +66,10 @@ for (const [width, height] of [[1366, 768], [1440, 900]]) {
       const { page } = player;
       // Not Red's turn: the column is read down to its foot, as the table left it
       await turnOf("Red");
-      const foes = await page.locator(".map-side").count();
-      expect(foes).toBe(1);
+      // Once the page shows it, not only the server: until then there is no
+      // column yet, and the wait for the turn to go below would pass at once
+      await expect(page.locator(".turn-order.theirs")).toBeVisible();
+      await expect(page.locator(".map-side")).toHaveCount(1);
       await api(gm, "POST", `/worlds/${id}/turn`, { kind: "end" });
       await expect(page.locator(".turn-order.theirs")).toHaveCount(0);
       await page.locator(".map-side").evaluate((n) => {
