@@ -134,7 +134,9 @@ test.describe("a player's turn on a phone holds still", () => {
       window.charming.session.sheetCame = performance.now();
     });
     const said = await page.locator(".said").textContent();
-    await brag.click();
+    // Tapped whatever it says of itself: a sheet drawn again in this moment
+    // says it takes no tap, which `click` would else wait out
+    await brag.click({ force: true });
     await page.waitForTimeout(400);
     expect(await page.locator(".said").textContent()).toBe(said);
     // A moment later, the sheet is the player's to use
@@ -408,6 +410,52 @@ test.describe("a player's column keeps their turn in sight", () => {
       await passUntil(gm, id, nextUp("Red"));
     });
   }
+});
+
+// The sheet takes no tap as it comes, and once did not say so: a tap as the
+// turn showed was dropped by a button which looked ready
+test.describe("the sheet which comes as a player's turn does", () => {
+  let gm, player, id;
+
+  test.beforeAll(async ({ browser }) => {
+    gm = await signedIn(browser, "gm");
+    player = await signedIn(browser, "player", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    id = await table(gm, "duel_fight", [player]);
+    await play(player, id, "Red");
+    const started = await api(gm, "POST", `/worlds/${id}/encounters/current`, { start: true });
+    expect(started.status).toBe(200);
+  });
+
+  test.afterAll(async () => {
+    await gm.context.close();
+    await player.context.close();
+  });
+
+  test("says it takes no tap yet, and then takes one", async () => {
+    const { page } = player;
+    await passUntil(gm, id, nextUp("Red"));
+    await expect(page.locator(".turn-dock")).not.toHaveClass(/mine/);
+    // What Jab says of itself as the sheet first shows it, seen in the page,
+    // as the moment is shorter than a busy machine takes to ask
+    await page.evaluate(() => {
+      window.cameAs = null;
+      new MutationObserver((_, watching) => {
+        const jab = [...document.querySelectorAll(".actions-sheet.open button")].find((b) => b.textContent === "Jab" && b.checkVisibility());
+        if (jab) {
+          window.cameAs = { saidNotYet: jab.closest('[aria-disabled="true"]') !== null, border: getComputedStyle(jab).borderTopStyle };
+          watching.disconnect();
+        }
+      }).observe(document.getElementById("app"), { subtree: true, childList: true, attributes: true });
+    });
+    await endTheOneBefore(gm, id);
+    await expect.poll(() => page.evaluate(() => window.cameAs)).toEqual({ saidNotYet: true, border: "dashed" });
+    // Playwright, as a person, waits for a button which says it cannot be
+    // pressed, and taps it once it can
+    await page.locator(".actions-sheet.open").getByRole("button", { name: "Jab", exact: true }).tap();
+    await expect(page.locator(".said")).toContainText("Red jab");
+    expect(gm.problems).toEqual([]);
+    expect(player.problems).toEqual([]);
+  });
 });
 
 // The bar under a player's map is one height whatever it says, and its zoom
