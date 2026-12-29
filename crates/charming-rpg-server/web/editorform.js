@@ -121,12 +121,23 @@ export const showTheGames = async (v, entry) => {
           hnamed(hbutton("Remove", () => patchTheGames(v, entry, written, null)), `Remove ${entry.name ?? entry.key}`),
         ]
       : [hnamed(hbutton("Copy", () => asked(v, entry), "main"), `Copy ${entry.name ?? entry.key}`)];
+    // Where the game gives a card or sheet for it, it opens on that, where
+    // the GM is looking, its values folded away; a layer changes values,
+    // so has them out, and one with neither shows them, the preview aside
+    const carded = !layer && Boolean(v.kind.sheet);
+    preview.classList.toggle("in-place", carded);
+    // Closed for each one chosen, whatever was opened on the last
+    let valuesOpen = false;
+    const openValues = (open = true) => {
+      valuesOpen = open;
+      redrawForm(v);
+    };
     // In a design, Blocks or Form, to read; a layer's changes are the
     // form's, each a patch
     const shownName = entry.name ?? entry.key;
     const describe = () => {
       const asBlocks = !layer && v.shownAs === "blocks";
-      const ways = layer ? null : waysTo(v, null, shownName, () => showForm(v, describe), `definition:${entry.key}`);
+      const ways = layer ? null : waysTo(v, null, shownName, () => showForm(v, describe), `definition:${entry.key}`, carded ? () => openValues() : null);
       return describeGames(asBlocks, ways);
     };
     // Keyed by the entry, so what is typed in one is not carried to the
@@ -135,49 +146,87 @@ export const showTheGames = async (v, entry) => {
       h(
         Fragment,
         { key: `game:${entry.key}` },
-        h(Dom, { key: "preview", node: preview }),
-        h("h2", { key: "name" }, shownName),
-        keyed(ways, "ways"),
-        h(
-          "p",
-          { key: "said", className: "hint ed-part-of" },
-          layer
-            ? `Part of ${system}. ${changing ? "Change its values and press Change, or Remove it: each is a patch of the house rules." : "Remove it with a patch of the house rules."}`
-            : `Part of ${system}. Copy it to make one of your own from it, and change any value of the copy.`,
-        ),
-        // Where it is written, for a designer, not a GM at first sight
-        h("details", { key: "where", className: "ed-designers" }, h("summary", null, "For designers"), h("p", { className: "hint" }, `Written in ${written.file}, line ${written.line}.`)),
-        h("div", { key: "buttons", className: "buttons" }, ...buttons),
-        keyed(copyHere(v), "copy"),
-        asBlocks
-          ? gamesPart(v, entry, written, values)
-          : written.fields?.length && !changing
-          ? readValues(v, values)
-          : written.fields?.length
-          ? h(
-              Fragment,
-              { key: "fields" },
-              ...v.kind.sections.map((section) => {
-                const fields = section.fields.map((name) => {
-                  const f = v.kind.fields.find((x) => x.name === name);
-                  // As the design's own are drawn: the label beside its box
-                  return h(
-                    "div",
-                    { key: name, className: "ed-field" },
-                    h("label", null, h("span", null, f?.label ?? name), h("input", { defaultValue: values.get(name) ?? "", readOnly: !changing, "data-field": name })),
-                  );
-                });
-                return section.folded
-                  ? foldedSection(section.label, section, section.fields.some((name) => (values.get(name) ?? "") !== ""), fields, !changing)
-                  : h("fieldset", { key: section.label, disabled: !changing }, h("legend", null, section.label), ...fields);
-              }),
-            )
-          : h("pre", { key: "text", className: "graph-source" }, written.text),
+        carded ? null : h(Dom, { key: "preview", node: preview }),
+        ...(carded ? openedOnCard(asBlocks, ways) : withValues(asBlocks, ways)),
         // What the game's own gives, to read and learn from
-        v.kind.gives ? keyed(Grants.given(v, helpers(), entry.key), "given") : null,
+        v.kind.gives && (!carded || drawn) ? keyed(Grants.given(v, helpers(), entry.key), "given") : null,
       );
+    const partOf = () =>
+      h(
+        "p",
+        { key: "said", className: "hint ed-part-of" },
+        layer
+          ? `Part of ${system}. ${changing ? "Change its values and press Change, or Remove it: each is a patch of the house rules." : "Remove it with a patch of the house rules."}`
+          : `Part of ${system}. Copy it to make one of your own from it, and change any value of the copy.`,
+      );
+    // Where it is written, for a designer, not a GM at first sight
+    const whereWritten = () =>
+      h("details", { key: "where", className: "ed-designers" }, h("summary", null, "For designers"), h("p", { className: "hint" }, `Written in ${written.file}, line ${written.line}.`));
+    // With no card, or in a layer: the values out, the preview aside
+    const withValues = (asBlocks, ways) => [
+      h(Dom, { key: "preview", node: preview }),
+      h("h2", { key: "name" }, shownName),
+      keyed(ways, "ways"),
+      partOf(),
+      whereWritten(),
+      h("div", { key: "buttons", className: "buttons" }, ...buttons),
+      keyed(copyHere(v), "copy"),
+      valuesPart(asBlocks),
+    ];
+    // On its card, in as few lines as will do, so the card starts high:
+    // all that acts on it beside its name, and its values, when asked
+    // for, above the card, where they were asked for
+    const openedOnCard = (asBlocks, ways) => [
+      h(
+        "div",
+        { key: "head", className: "ed-own-head" },
+        h("h2", null, shownName),
+        ...buttons,
+        ways,
+        h("button", { type: "button", className: valuesOpen ? "chosen" : "", "aria-expanded": String(valuesOpen), onclick: () => openValues(!valuesOpen) }, "Its values"),
+      ),
+      keyed(copyHere(v), "copy"),
+      h("div", { key: "about", className: "ed-own-about" }, partOf(), whereWritten()),
+      valuesOpen ? h("div", { key: "values", className: "ed-values" }, valuesPart(asBlocks)) : null,
+      h(Dom, { key: "preview", node: preview }),
+    ];
+    // The values as they are read, or changed
+    const valuesPart = (asBlocks) =>
+      asBlocks
+        ? gamesPart(v, entry, written, values)
+        : written.fields?.length && !changing
+        ? readValues(v, values)
+        : written.fields?.length
+        ? h(
+            Fragment,
+            { key: "fields" },
+            ...v.kind.sections.map((section) => {
+              const fields = section.fields.map((name) => {
+                const f = v.kind.fields.find((x) => x.name === name);
+                // As the design's own are drawn: the label beside its box
+                return h(
+                  "div",
+                  { key: name, className: "ed-field" },
+                  h("label", null, h("span", null, f?.label ?? name), h("input", { defaultValue: values.get(name) ?? "", readOnly: !changing, "data-field": name })),
+                );
+              });
+              return section.folded
+                ? foldedSection(section.label, section, section.fields.some((name) => (values.get(name) ?? "") !== ""), fields, !changing)
+                : h("fieldset", { key: section.label, disabled: !changing }, h("legend", null, section.label), ...fields);
+            }),
+          )
+        : h("pre", { key: "text", className: "graph-source" }, written.text);
+    let drawn = false;
     showForm(v, describe);
-    showPreview(v, entry.key);
+    const shown = await showPreview(v, entry.key);
+    if (carded && v.describeForm === describe) {
+      drawn = true;
+      redrawForm(v);
+      // With no card after all, its values are what there is to see
+      if (shown === false) {
+        openValues();
+      }
+    }
   } catch (e) {
     fail(v, e);
   }

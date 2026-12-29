@@ -47,6 +47,9 @@ test.describe("the Editor's reading of the game's own", () => {
     const labels = await form.locator(".ed-read dt").allTextContents();
     expect(labels.length).toBeGreaterThan(0);
     await expect(form.locator(".ed-read dd:empty")).toHaveCount(0);
+    // Uugh!'s items have no card of the game's: the values are not folded
+    await expect(form.getByRole("button", { name: "Its values" })).toHaveCount(0);
+    await expect(form.locator(".ed-read dt").first()).toBeVisible();
 
     // Its read-only block has no pill round its values; the copy's have
     await form.getByRole("group", { name: "Show Stone as" }).getByRole("button", { name: "Blocks" }).click();
@@ -77,5 +80,95 @@ test.describe("the Editor's reading of the game's own", () => {
     await expect(said.locator("> p")).not.toHaveText("");
     await fold.locator("summary").click();
     await expect(fold).toContainText(/The action Throw \([^)]*\.charmrpg:\d+\) reads it\./);
+  });
+
+  test("the game's own with a card opens on it, its values one press away, closed for each one chosen", async () => {
+    await firstScreen(gm);
+    const page = gm.page;
+    const name = `Carded ${Date.now().toString(36)}`;
+    const workshop = page.locator(".workshop-panel");
+    await workshop.getByRole("button", { name: "New design", exact: true }).click();
+    await workshop.getByLabel("Name").first().fill(name);
+    await workshop.getByLabel("Game system").first().selectOption({ label: "Tryout" });
+    await workshop.getByLabel("Show me everything").check();
+    await workshop.getByRole("button", { name: "Make it" }).click();
+    await expect(page.getByRole("heading", { name: `Workshop · ${name}` })).toBeVisible();
+    await page.getByRole("button", { name: "Editor" }).click();
+    const kinds = page.getByRole("navigation", { name: "Kinds" });
+    const form = page.getByRole("region", { name: "Form" });
+    const preview = page.getByRole("complementary", { name: "Preview" });
+    await kinds.getByLabel("Find a kind").fill("foe attack");
+    await kinds.getByRole("button", { name: "Foe attack", exact: true }).click();
+    await kinds.getByRole("button", { name: "What Foe attack holds" }).click();
+
+    // Its sheet, once, in the form itself and not at its side, with Copy
+    // above it and its values folded away
+    await inTree(page, "Claw");
+    await expect(preview).toContainText("Claw");
+    await expect(preview.locator(".sheet")).toBeVisible();
+    await expect(preview).toHaveCount(1);
+    await expect(preview).toHaveCSS("float", "none");
+    await expect(preview.getByRole("heading", { name: "Preview" })).toBeHidden();
+    await expect(form.getByRole("button", { name: "Copy Claw" })).toBeVisible();
+    const top = async (l) => (await l.boundingBox()).y;
+
+    // The card starts high on a laptop's screen, the notice's line kept
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await top(preview.locator(".sheet"))).toBeLessThanOrEqual(530);
+    await page.setViewportSize({ width: 1280, height: 860 });
+
+    const values = form.getByRole("button", { name: "Its values" });
+    const fold = form.locator(".ed-values");
+    await expect(values).toHaveAttribute("aria-expanded", "false");
+    await expect(fold).toHaveCount(0);
+    expect(await top(form.getByRole("button", { name: "Copy Claw" }))).toBeLessThan(await top(preview));
+
+    // Its card's parts one under another, and Whole sheet still in reach
+    await preview.getByRole("button", { name: "Card", exact: true }).click();
+    await expect(preview.locator(".sheet-form")).toHaveCSS("display", "grid");
+    // As wide as a card, not what Card and Whole sheet leave of one
+    expect((await preview.locator(".sheet-form").boundingBox()).width).toBeGreaterThanOrEqual(300);
+    await preview.getByRole("button", { name: "Whole sheet" }).click();
+    await expect(preview.locator(".sheet-form")).toHaveCount(0);
+
+    // Kinds taller than the form leave no gap above it
+    await kinds.evaluate((n) => (n.style.minHeight = "2000px"));
+    const heading = await page.locator(".ed-list").boundingBox();
+    expect((await form.boundingBox()).y - (heading.y + heading.height)).toBeLessThanOrEqual(20);
+    await kinds.evaluate((n) => (n.style.minHeight = ""));
+
+    // One press opens them, above the card, the button where it was
+    const at = await values.boundingBox();
+    await values.click();
+    await expect(values).toHaveAttribute("aria-expanded", "true");
+    await expect(fold.getByRole("region", { name: "definition hag_claw" })).toBeVisible();
+    expect(await values.boundingBox()).toEqual(at);
+    expect(await top(fold)).toBeLessThan(await top(preview));
+
+    // The next chosen is closed again, and so is the first chosen again
+    await inTree(page, "Bite (Wolf)");
+    await expect(preview).toContainText("Bite");
+    await expect(fold).toHaveCount(0);
+    await values.click();
+    await inTree(page, "Claw");
+    await expect(preview).toContainText("Claw");
+    await expect(fold).toHaveCount(0);
+
+    // Form, or Blocks, opens them, even once closed again
+    await asForm(form);
+    await expect(fold.locator(".ed-read dt").first()).toBeVisible();
+    await values.click();
+    await expect(fold).toHaveCount(0);
+    await asForm(form);
+    await expect(fold).toBeVisible();
+
+    // The design's own copy keeps its preview at the side
+    await form.getByRole("button", { name: "Copy Claw" }).click();
+    await form.getByLabel("Name of the copy of Claw").fill("Talon");
+    await form.getByRole("button", { name: "Make the copy" }).click();
+    await expect(form.getByRole("heading", { name: "Talon" })).toBeVisible();
+    await expect(preview).toHaveCSS("float", "right");
+    await expect(values).toHaveCount(0);
   });
 });

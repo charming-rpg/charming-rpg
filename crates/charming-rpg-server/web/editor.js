@@ -130,7 +130,9 @@ const previewSwitch = (v, key) =>
   );
 
 /** The preview drawn: it is a Preact root of its own, embedded in the
- * form, so it keeps what it shows while the form is drawn again. */
+ * form, so it keeps what it shows while the form is drawn again. Answers
+ * whether there was a card or sheet to show: nothing when another has
+ * been asked for since. */
 const paintPreview = (v, ...parts) => render(h(Fragment, null, ...parts), v.preview);
 
 export const showPreview = async (v, key) => {
@@ -158,7 +160,7 @@ export const showPreview = async (v, key) => {
         v.kind.sheet ? null : h("p", { className: "hint" }, `Drawn from its sections, as the game gives no sheet of its own for a ${v.kind.label.toLowerCase()}.`),
       );
       preview.classList.add("whole");
-      return;
+      return true;
     }
     preview.classList.remove("whole");
     const answer = await api(`${base}/card`);
@@ -178,6 +180,7 @@ export const showPreview = async (v, key) => {
           )
         : null,
     );
+    return true;
   } catch (e) {
     if (asked === v.previewAsked) {
       // One just made, or just changed, is not in the game the server
@@ -189,6 +192,7 @@ export const showPreview = async (v, key) => {
         ? `No preview: the game has no sheet to show a ${v.kind.label.toLowerCase()} on.`
         : `No preview: ${message}`;
       paintPreview(v, h("h3", null, "Preview"), previewSwitch(v, key), h("p", { className: "hint" }, why));
+      return false;
     }
   }
 };
@@ -249,9 +253,10 @@ const graphPart = (v, name, again, node) => {
  * design's own or the game's, and, for one written as a block in the
  * design's files, Open in the blocks (see The editor in PAGE.md).
  * `where` is where the design's own is, or null for the game's; `again`
- * draws it anew, as it is now.
+ * draws it anew, as it is now; `chose` is told one of the two is pressed,
+ * to open values which are folded away.
  */
-export const waysTo = (v, where, name, again, node = null) => {
+export const waysTo = (v, where, name, again, node = null, chose = null) => {
   const { ctx } = v;
   const choice = (way, text, help) =>
     h(
@@ -264,6 +269,7 @@ export const waysTo = (v, where, name, again, node = null) => {
         onclick: () => {
           v.shownAs = way;
           again();
+          chose?.();
         },
       },
       text,
@@ -953,6 +959,7 @@ export const chooseEntry = async (v, key) => {
   v.chosen = key;
   v.namingHere = false;
   render(null, preview);
+  preview.classList.remove("in-place");
   // Marked in the tree, its kind open
   drawKinds(v);
   const entry = v.entries.find((e) => e.key === key);
