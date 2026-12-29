@@ -48,6 +48,28 @@ test.describe("inputs", () => {
     await expect(page.locator(".log")).toContainText("Red cheer Red and Blue, loudly!");
   });
 
+  // Where the least and the most are the same, one number says it, as the
+  // picker of a longer list says it
+  test("how many are wanted is one number where the least is the most", async () => {
+    const id = await table(gm, "duel_night", [player]);
+    await play(player, id, "Red");
+    const said = (options, asked) => player.page.evaluate(async ([options, asked]) => {
+      const { inputStep } = await import("./actions.js");
+      const next = { label: "Which?", options: Array.from({ length: options }, (_, i) => ({ label: `Option ${i + 1}`, input: i })), ...asked };
+      const host = document.createElement("div");
+      host.append(...inputStep(next, null, () => {}).filter(Boolean));
+      return host.querySelector(".list-label, .picker-picked").textContent;
+    }, [options, asked]);
+    // Eight are boxes to tick, and nine a picker
+    for (const options of [8, 9]) {
+      expect(await said(options, { min: 1, max: 1 })).toBe("0 of 1 chosen");
+      expect(await said(options, { max: 1 })).toBe("0 of 1 chosen");
+      expect(await said(options, { count: 2 })).toBe("0 of 2 chosen");
+      expect(await said(options, { min: 0, max: 1 })).toBe("0 of 0 to 1 chosen");
+      expect(await said(options, { min: 2 })).toBe("0 of at least 2 chosen");
+    }
+  });
+
   // An action listed for each option of its first input carries the
   // option's note, e.g. a target which is no foe (see Several inputs in docs/dsl/actions.md)
   test("an action listed for a target says the target's note", async () => {
