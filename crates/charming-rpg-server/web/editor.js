@@ -963,7 +963,8 @@ export const chooseEntry = async (v, key) => {
   // Marked in the tree, its kind open
   drawKinds(v);
   const entry = v.entries.find((e) => e.key === key);
-  if (entry && !entry.own) {
+  v.theGames = Boolean(entry && !entry.own);
+  if (v.theGames) {
     return showTheGames(v, entry);
   }
   drawForm(v);
@@ -1019,6 +1020,8 @@ function view(ctx) {
     kind: null,
     entries: [],
     chosen: null,
+    // Whether the one chosen is the game's own, not the design's
+    theGames: false,
     lastCheck: null,
     // How one of the design's own written as a block is shown: by its
     // form, first, as the game's fields by their labels, or as its block;
@@ -1124,7 +1127,10 @@ function view(ctx) {
         }
         return;
       }
-      if (v.chosen) {
+      // One of the design's own drawn again, its files perhaps changed
+      // meanwhile. The game's own is still in the pane, as it was left, and
+      // the design's form would not find it
+      if (v.chosen && !v.theGames) {
         drawForm(v);
       }
     },
