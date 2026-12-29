@@ -360,25 +360,6 @@ pub(super) fn additions_of(record: &RollRecord) -> Result<Decimal, EvalError> {
     Ok(record.total.checked_sub(record.natural).ok_or(TOO_LARGE)?)
 }
 
-/// A die as a `reroll` condition sees it, as `each`.
-pub(super) fn die_value(die: &DieRecord) -> Value {
-    let rerolls = die.rerolls.iter().map(|f| Value::whole(*f));
-    let symbols = die.symbols.iter().map(|s| Value::String(s.clone()));
-    let parts = die.parts.iter().map(|f| Value::whole(*f));
-    Value::Object(BTreeMap::from([
-        (
-            "die".to_string(),
-            die.die.clone().map_or(Value::Null, Value::String),
-        ),
-        ("symbols".to_string(), Value::List(symbols.collect())),
-        ("parts".to_string(), Value::List(parts.collect())),
-        ("face".to_string(), Value::whole(die.face)),
-        ("sides".to_string(), Value::whole(i64::from(die.sides))),
-        ("kept".to_string(), Value::Bool(die.kept)),
-        ("rerolls".to_string(), Value::List(rerolls.collect())),
-    ]))
-}
-
 /// An effect's number, or `what`, and what it is instead.
 pub(super) fn number_for(
     value: Value,

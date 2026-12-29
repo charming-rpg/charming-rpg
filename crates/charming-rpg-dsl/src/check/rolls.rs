@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::Checker;
-use super::shapes::{Kind, Scope, Shape, fits, origin_shape, symbols_shape, term_shape};
+use super::shapes::{
+    Kind, Scope, Shape, die_fields, fits, origin_shape, symbols_shape, term_shape,
+};
 use crate::decimal::Decimal;
 use crate::diag::{Diagnostic, closest};
 use crate::dice::Addition;
@@ -166,6 +168,7 @@ impl<'g> Checker<'g> {
         fields.insert("dice".to_string(), Shape::Value(Kind::Text));
         fields.insert("flags".to_string(), self.flags_shape());
         fields.insert("rolled".to_string(), Shape::Value(Kind::List));
+        fields.insert("rolled_dice".to_string(), Shape::Records(die_fields()));
         fields.insert("symbols".to_string(), symbols_shape(self.game));
         fields.insert("parts".to_string(), Shape::Value(Kind::List));
         fields.insert(ORIGIN.to_string(), origin_shape());

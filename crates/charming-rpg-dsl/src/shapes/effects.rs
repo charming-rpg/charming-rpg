@@ -448,7 +448,12 @@ pub const REROLL: Shape = Shape {
             Required,
             "The roll, e.g. `trigger.roll`",
         ),
-        field("dice", Value::Dice, Optional, "Which dice, if not all"),
+        field(
+            "dice",
+            Value::Dice,
+            Optional,
+            "Which dice, if not all, e.g. `each.face == 1`, or `contains(input.dice, each.place)`",
+        ),
         Field {
             options: &["new", "higher", "lower"],
             ..field("keep", Value::Text, Optional, "Which result stands")

@@ -1313,6 +1313,35 @@ impl DieRecord {
         }
     }
 
+    /// The die as expressions see it: one of `rolled_dice`, and `each` in a
+    /// `reroll`'s condition. `place` is where it is in `rolled`, from 0.
+    pub fn to_value(&self, place: usize) -> Value {
+        let whole = |n: &i64| Value::whole(*n);
+        let symbols = self.symbols.iter().map(|s| Value::String(s.clone()));
+        Value::Object(BTreeMap::from([
+            (
+                "place".to_string(),
+                Value::whole(i64::try_from(place).unwrap_or(i64::MAX)),
+            ),
+            (
+                "die".to_string(),
+                self.die.clone().map_or(Value::Null, Value::String),
+            ),
+            ("symbols".to_string(), Value::List(symbols.collect())),
+            (
+                "parts".to_string(),
+                Value::List(self.parts.iter().map(whole).collect()),
+            ),
+            ("face".to_string(), Value::whole(self.face)),
+            ("sides".to_string(), Value::whole(i64::from(self.sides))),
+            ("kept".to_string(), Value::Bool(self.kept)),
+            (
+                "rerolls".to_string(),
+                Value::List(self.rerolls.iter().map(whole).collect()),
+            ),
+        ]))
+    }
+
     /// One of the roll's own dice, not added by a modifier, and still part
     /// of it.
     pub fn own(&self) -> bool {
@@ -1475,6 +1504,14 @@ impl RollRecord {
 
     /// The roll as expressions see it, as `roll.<name>`.
     pub fn to_value(&self) -> Value {
+        // Each of the dice `rolled` reads, its place there with it.
+        let rolled_dice = self
+            .dice
+            .iter()
+            .filter(|d| d.own())
+            .enumerate()
+            .map(|(place, d)| d.to_value(place))
+            .collect();
         // The roll's own kept dice; dice added by modifiers are not faces.
         let faces = self
             .dice
@@ -1513,6 +1550,7 @@ impl RollRecord {
                         .collect(),
                 ),
             ),
+            ("rolled_dice".to_string(), Value::List(rolled_dice)),
             ("symbols".to_string(), symbols_value(&self.symbols)),
             (
                 "parts".to_string(),

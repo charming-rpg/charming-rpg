@@ -712,9 +712,11 @@ impl<'g> TickRun<'g> {
             return Err(not_rolling(span));
         };
         let mut mask = Vec::new();
-        for die in record.dice.iter().filter(|d| d.own()) {
+        for (place, die) in record.dice.iter().filter(|d| d.own()).enumerate() {
             mask.push(match dice {
-                Some(cond) => eval.condition(cond, &scope.clone().with("each", die_value(die)))?,
+                Some(cond) => {
+                    eval.condition(cond, &scope.clone().with("each", die.to_value(place)))?
+                }
                 None => true,
             });
         }
