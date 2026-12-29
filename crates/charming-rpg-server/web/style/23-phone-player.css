@@ -256,6 +256,15 @@
     display: none;
   }
 
+  /* A sheet which came by itself takes no tap for a moment (`settling` in
+     play.js): its buttons and folds look so until it does */
+  .actions[aria-disabled="true"] button,
+  .actions[aria-disabled="true"] summary {
+    border-style: dashed;
+    color: var(--quiet);
+    cursor: not-allowed;
+  }
+
   /* The player's own line stays at the top of the sheet as it scrolls */
   .actions-sheet > .own-lines {
     position: sticky;

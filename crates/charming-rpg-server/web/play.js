@@ -249,10 +249,23 @@ export function titleBar() {
  * taken for an action. */
 const SETTLE_MS = 700;
 
+/** How much longer a phone's sheet of actions which came by itself takes no
+ * tap, or 0 once it does. */
+function settleLeft() {
+  return session.sheetCame == null ? 0 : Math.max(0, session.sheetCame + SETTLE_MS - performance.now());
+}
+
+/** Draws again once the sheet takes taps, so it stops saying it does not. */
+function drawOnceSettled(left) {
+  const world = session;
+  clearTimeout(world.settleTimer);
+  world.settleTimer = setTimeout(() => world === session && render(), Math.ceil(left));
+}
+
 /** Stops a tap on a phone's sheet of actions which came under the finger
  * a moment ago, by itself (see A phone in Playing in docs/page/playing.md). */
 function settling(event) {
-  if (session.sheetCame != null && performance.now() - session.sheetCame < SETTLE_MS) {
+  if (settleLeft() > 0) {
     event.preventDefault();
     event.stopPropagation();
   }
@@ -1202,10 +1215,16 @@ function renderPlay() {
     session.cardCame = mineNow;
   }
   const open = dock && sheetOpen(mineNow);
+  // While it takes no tap, its buttons say so: a tap is never dropped by
+  // one which looks ready
+  const left = dock ? settleLeft() : 0;
+  if (left > 0) {
+    drawOnceSettled(left);
+  }
   const actionList = shows("actions")
     ? h(
       "section",
-      { className: "actions view-panel", onclickCapture: dock ? settling : null },
+      { className: "actions view-panel", "aria-disabled": left > 0 ? "true" : undefined, onclickCapture: dock ? settling : null },
       h("h3", {}, "Actions"),
       session.summary.watching
         ? h(
