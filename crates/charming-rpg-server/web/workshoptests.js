@@ -266,7 +266,7 @@ function publishWarned(w, warnings) {
     };
     const showMe = (spec) => {
       dialog.close();
-      w.showTab("guide", spec);
+      w.showFault(spec);
     };
     showDialog(
       "Publish with warnings?",
@@ -274,7 +274,7 @@ function publishWarned(w, warnings) {
         "div",
         { className: "publish-warnings" },
         h("p", null, `The check has ${warnings.length} warning${warnings.length === 1 ? "" : "s"}. The design can still be published, but they may be worth a look first.`),
-        h("ul", { className: "ws-problems" }, ...warnings.map((p, i) => h("li", { key: i, className: "warning" }, ...Problems.say(p, { files: w.design.files, goTo: there, show: isLayer(w.design) ? null : showMe, names })))),
+        h("ul", { className: "ws-problems" }, ...warnings.map((p, i) => h("li", { key: i, className: "warning" }, ...Problems.say(p, { files: w.design.files, goTo: there, show: showMe, names })))),
         h(
           "div",
           { className: "buttons" },

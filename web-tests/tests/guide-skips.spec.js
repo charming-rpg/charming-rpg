@@ -188,6 +188,7 @@ test.describe("the guide with steps skipped", () => {
     const field = step.getByLabel("Hexes of The Marsh");
     await expect(field).toBeVisible();
     await expect(field).toBeFocused();
+    await expect(field).toBeInViewport({ ratio: 1 });
     await expect(step.locator(".gd-fix.gd-marked")).toHaveCount(1);
     // Choosing it puts it right
     await field.selectOption("pointy");
@@ -213,6 +214,72 @@ test.describe("the guide with steps skipped", () => {
     await removed(name);
   });
 
+  /** A design with `added` at the end of its scenario, checked, at a
+   * laptop's size, and the Check panel's problem which says `words`. */
+  const checkedWith = async (added, words, change = (was) => was) => {
+    const name = await designFrom("A copy of Duel Traps");
+    const page = gm.page;
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await showText(page);
+    const text = page.getByLabel("Text of scenario.charmrpg");
+    await text.fill(`${change(await text.inputValue())}\n${added}\n`);
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    const problem = page.getByLabel("Check", { exact: true }).locator("li", { has: page.locator(".problem-words", { hasText: words }) });
+    return { name, page, problem };
+  };
+  const done = async (name) => {
+    await gm.page.setViewportSize({ width: 1280, height: 720 });
+    await removed(name);
+  };
+  /** Show me pressed marks one field, which is on the screen, and focuses it. */
+  const shows = async (page, problem, field) => {
+    await problem.getByRole("button", { name: "Show me" }).click();
+    const marked = page.locator(".blk-fault");
+    await expect(marked).toHaveCount(1);
+    await expect(marked).toHaveAttribute("data-field", field);
+    await expect(marked).toBeInViewport({ ratio: 1 });
+    await expect(marked.locator("input, textarea, select, button").first()).toBeFocused();
+    return marked;
+  };
+
+  test("Show me marks the field a block lacks, from the Check and from under its block", async () => {
+    const { name, page, problem } = await checkedWith('map "marsh" {\n  type    = place\n  name    = "The Marsh"\n  grid    = "square"\n  columns = 6\n  rows    = 6\n  scale   = 5\n\n  trigger "snare" {\n    on = "enter"\n  }\n}', "needs its area");
+    const marked = await shows(page, problem, "where");
+    // Under its block, Show me comes back to it, as the GM has moved away
+    await page.mouse.wheel(0, -5000);
+    await shows(page, page.locator(".blk-problems li", { hasText: "needs its area" }), "where");
+    // Put right, the mark goes
+    await marked.locator("input, textarea").first().fill("cells(point(1, 1))");
+    await marked.locator("input, textarea").first().press("Tab");
+    await expect(page.locator(".blk-fault")).toHaveCount(0);
+    await done(name);
+  });
+
+  test("Show me marks an ending's name, and what an entity is made from", async () => {
+    const { name, page, problem } = await checkedWith('ending "nameless" {\n  read_aloud = "It is over."\n}', "An ending needs its name");
+    await shows(page, problem, "label");
+    const text = page.getByLabel("Text of scenario.charmrpg");
+    await showText(page);
+    await text.fill(`${(await text.inputValue()).replace(/\nending "nameless" \{[^}]*\}/, "")}\nentity "ghost" {\n  name = "Ghost"\n}\n`);
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await shows(page, page.getByLabel("Check", { exact: true }).locator("li", { hasText: "needs to say what it is" }), "definition");
+    await done(name);
+  });
+
+  test("Show me on an ending nothing reaches opens it in the guide, with the way to reach it marked", async () => {
+    // Only a GM who is automatic leaves an ending with no way to it
+    const auto = (was) => was.replace(/gm(\s*)= "manual"/, 'gm$1= "auto"');
+    const { name, page, problem } = await checkedWith('ending "drowned" {\n  label = "All drowned"\n}', "is never reached", auto);
+    await problem.getByRole("button", { name: "Show me" }).click();
+    const step = page.getByRole("region", { name: "Step", exact: true });
+    await expect(step.getByRole("heading", { name: "7 The ending" })).toBeVisible();
+    await expect(step.getByRole("region", { name: "Ending", exact: true }).getByRole("heading", { name: "All drowned" })).toBeVisible();
+    const marked = step.locator(".ending-unreached.gd-marked");
+    await expect(marked).toBeInViewport({ ratio: 1 });
+    await expect(marked.getByRole("button", { name: "Make the trigger" })).toBeFocused();
+    await done(name);
+  });
+
   test("the table says each kind of the loader's messages as what to do", async () => {
     await firstScreen(gm);
     const said = await gm.page.evaluate(async () => {
@@ -233,11 +300,11 @@ test.describe("the guide with steps skipped", () => {
       });
     });
     expect(said[0]).toEqual(["Your map needs its hexes' orientation: choose flat or pointy in Places.", "places"]);
-    expect(said[1][0]).toBe("Your map needs its number of columns: say it in Places, or in the map's block in the Editor.");
+    expect(said[1][0]).toBe("Your map needs its number of columns: say it in Places, or in the map's block.");
     expect(said[2][1]).toBe("places");
     expect(said[3][0]).toContain("choose one it has in Places");
-    expect(said[4][0]).toBe("Entity ghost needs to say what it is: give it a definition from the game in the Editor, or make them from a recipe.");
-    expect(said[5][0]).toBe("Trigger t needs its area: add it in the Editor.");
+    expect(said[4][0]).toBe("Entity ghost needs to say what it is: give it a definition from the game in its block, or make them from a recipe.");
+    expect(said[5][0]).toBe("Trigger t needs its area: add it in its block.");
     expect(said[6]).toBeNull();
     for (const [words] of said.filter(Boolean)) {
       expect(words).not.toContain("`");

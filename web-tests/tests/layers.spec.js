@@ -1,5 +1,5 @@
 const { expect, test } = require("@playwright/test");
-const { api, asked, choose, enter, firstScreen, headerButton, inTree, opened, signedIn, worldId } = require("./helpers");
+const { api, asked, choose, enter, firstScreen, headerButton, inTree, opened, passOn, showText, signedIn, worldId } = require("./helpers");
 
 // Content Layers (see Content Layers in docs/dsl/content-layers.md): house rules chosen as a
 // world is made, and Explain saying which gave a value. Uugh!'s House Rules
@@ -287,6 +287,69 @@ test.describe("house rules in the workshop", () => {
   });
 });
 
+/** A new layer design on Whiskers, open in the Editor. */
+async function layerOnWhiskers(page, name) {
+  const workshop = page.locator(".workshop-panel");
+  await workshop.getByRole("button", { name: "New design", exact: true }).click();
+  await workshop.getByLabel("Name").first().fill(name);
+  await workshop.getByLabel("Game system").first().selectOption({ label: "Whiskers" });
+  await workshop.getByLabel("Start from").selectOption({ label: "House rules for the game" });
+  await workshop.getByLabel("Show me everything").check();
+  await workshop.getByRole("button", { name: "Make it" }).click();
+  await expect(page.getByRole("heading", { name: `Workshop · ${name}` })).toBeVisible();
+  await page.getByRole("button", { name: "Editor", exact: true }).click();
+}
+
+test.describe("Show me in house rules", () => {
+  // Its requests made by the window, not the worker, so a test can answer one
+  let person;
+
+  test.beforeAll(async ({ browser }) => {
+    person = await signedIn(browser, "gm", { model: "window" });
+  });
+
+  test.afterEach(() => {
+    expect(person.problems).toEqual([]);
+  });
+
+  test.afterAll(async () => {
+    await person.context.close();
+  });
+
+  test("Show me is offered for a fault in the house rules' own blocks, and not for one in the scenario they are tried under", async () => {
+    await firstScreen(person);
+    const { page } = person;
+    const name = `Show me ${Date.now().toString(36)}`;
+    await layerOnWhiskers(page, name);
+    const id = (await api(person, "GET", "/designs")).body.designs.find((d) => d.name === name).id;
+    await page.getByRole("button", { name: "Files", exact: true }).click();
+    await showText(page);
+    const text = page.getByLabel(/^Text of /);
+    await text.fill(`${await text.inputValue()}\ncommand "idle" {\n}\n`);
+    // A layer is checked under a scenario of the server's, whose files are
+    // not the design's. No scenario of the tests' content warns of anything,
+    // so the check's answer is given one
+    const theirs = { file: "scenarios/theirs/endings.charmrpg", line: 3, message: "ending `lost` is never reached: no rule ends the scenario with it" };
+    await page.route(`**/api/v1/designs/${id}/check`, async (route) => {
+      const response = await passOn(route);
+      const body = await response.json();
+      await route.fulfill({ response, json: { ...body, warnings: [...(body.warnings ?? []), theirs] } });
+    });
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    const check = page.getByLabel("Check", { exact: true });
+    const under = check.locator("li", { has: page.locator(".problem-words", { hasText: "is never reached" }) });
+    await expect(under).toBeVisible();
+    await expect(under.getByRole("button", { name: "Show me" })).toHaveCount(0);
+    const own = check.locator("li", { has: page.locator(".problem-words", { hasText: "needs its name" }) });
+    await own.getByRole("button", { name: "Show me" }).click();
+    const marked = page.locator(".blk-fault");
+    await expect(marked).toHaveAttribute("data-field", "label");
+    await expect(marked).toBeInViewport({ ratio: 1 });
+    await page.unroute(`**/api/v1/designs/${id}/check`);
+    expect((await api(person, "DELETE", `/designs/${id}`)).status).toBe(200);
+  });
+});
+
 test.describe("the game's rules in the workshop", () => {
   let gm;
 
@@ -301,19 +364,6 @@ test.describe("the game's rules in the workshop", () => {
   test.afterAll(async () => {
     await gm.context.close();
   });
-
-  /** A new layer design on Whiskers, open in the Editor. */
-  async function layerOnWhiskers(page, name) {
-    const workshop = page.locator(".workshop-panel");
-    await workshop.getByRole("button", { name: "New design", exact: true }).click();
-    await workshop.getByLabel("Name").first().fill(name);
-    await workshop.getByLabel("Game system").first().selectOption({ label: "Whiskers" });
-    await workshop.getByLabel("Start from").selectOption({ label: "House rules for the game" });
-    await workshop.getByLabel("Show me everything").check();
-    await workshop.getByRole("button", { name: "Make it" }).click();
-    await expect(page.getByRole("heading", { name: `Workshop · ${name}` })).toBeVisible();
-    await page.getByRole("button", { name: "Editor", exact: true }).click();
-  }
 
   test("one of the game's own written as a block is changed value by value", async () => {
     await firstScreen(gm);

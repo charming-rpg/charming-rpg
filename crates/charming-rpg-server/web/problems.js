@@ -67,8 +67,10 @@ export const Problems = (() => {
 
   /** What the loader's messages say, by their kind, as a GM is told what to
    * do (see The check's words in PAGE.md): each rule is a pattern for the
-   * message, not its whole text, and gives the sentence, with the guide's
-   * step it is put right in, and the field there to mark. A message no rule
+   * message, not its whole text, and gives the sentence, with where Show me
+   * goes: the guide's `step` it is put right in, and the `field` there to
+   * mark; or, with `block` and no step, the block at fault, and the `field`
+   * of it (the message's to say, or always the same). A message no rule
    * matches is said as it is, as a sentence. */
   const KEY_WORDS = {
     name: "name",
@@ -98,9 +100,10 @@ export const Problems = (() => {
     {
       kind: "map key",
       match: /^a map needs `(columns|rows|scale|name)`/,
-      words: (m) => `Your map needs its ${KEY_WORDS[m[1]]}: say it in Places, or in the map's block in the Editor.`,
+      words: (m) => `Your map needs its ${KEY_WORDS[m[1]]}: say it in Places, or in the map's block.`,
       step: "places",
       field: "size",
+      key: (m) => m[1],
     },
     {
       kind: "map without a grid",
@@ -119,24 +122,33 @@ export const Problems = (() => {
     {
       kind: "entity without a kind",
       match: /needs one of `type`, `definition` or `choices`/,
-      words: (m, what) => `${what} needs to say what it is: give it a definition from the game in the Editor, or make them from a recipe.`,
+      words: (m, what) => `${what} needs to say what it is: give it a definition from the game in its block, or make them from a recipe.`,
+      block: true,
+      field: "definition",
     },
     {
       kind: "ending nothing reaches",
       match: /^ending `([a-z0-9_]+)` is never reached/,
       words: (m, what, names) => `${names.get(`ending.${m[1]}`) ?? m[1]} is never reached: nothing ends the scenario with it, and the GM is automatic, so no one will choose it. Make a trigger which ends the scenario with it, in the Endings tab.`,
       step: "ending",
+      field: "trigger",
+      key: (m) => m[1],
     },
     {
       kind: "ending without a label",
       match: /^ending .*needs `label`/,
-      words: () => "An ending needs its name: say it in the Endings tab.",
-      step: "ending",
+      words: () => "An ending needs its name: say it in the ending's block.",
+      // The block, not the step: the Endings tab cannot read a design which
+      // does not load
+      block: true,
+      field: "label",
     },
     {
       kind: "something missing",
       match: /^(.+?) needs `(name|label|on|where|at|to|text|points|target|action|kind|cells)`/,
-      words: (m, what) => `${what} needs its ${KEY_WORDS[m[2]].replace(/, `.*`$/, "")}: add it in the Editor.`,
+      words: (m, what) => `${what} needs its ${KEY_WORDS[m[2]].replace(/, `.*`$/, "")}: add it in its block.`,
+      block: true,
+      field: (m) => m[2],
     },
   ];
 
@@ -148,7 +160,8 @@ export const Problems = (() => {
       if (m) {
         const lead = /^(.+?) needs\b/.exec(message);
         const what = lead ? sentence(lead[1], names).replace(/\.$/, "") : "It";
-        return { kind: rule.kind, words: rule.words(m, what, names), step: rule.step ?? null, field: rule.field ?? null };
+        const field = typeof rule.field === "function" ? rule.field(m) : rule.field;
+        return { kind: rule.kind, words: rule.words(m, what, names), step: rule.step ?? null, field: field ?? null, block: rule.block ?? false, key: rule.key?.(m) ?? null };
       }
     }
     return null;
@@ -165,8 +178,12 @@ export const Problems = (() => {
   /** One problem as the nodes of a list item. `files` are the design's
    * (to know a place can be gone to and what things are called) and `goTo`
    * goes to a file and line. `place` false leaves the place out, where the
-   * problem is shown at its block. */
-  function say(problem, { files, goTo, show = null, names = namesIn(files), place = true }) {
+   * problem is shown at its block. `show` is Show me: told the rule's step,
+   * field and key, and the problem's file, line and message. A rule of a
+   * block has it only where the file is the design's, at a line, and so
+   * does every rule where `guided` is false, as in house rules, which have
+   * no guide. */
+  function say(problem, { files, goTo, show = null, guided = true, names = namesIn(files), place = true }) {
     const rule = explain(problem, names);
     const words = rule ? rule.words : sentence(problem.message, names);
     const where = place ? placeOf(problem) : "";
@@ -177,7 +194,9 @@ export const Problems = (() => {
       where ? ": " : null,
       h("span", { className: "problem-words" }, words),
       problem.help && !rule ? h("span", { className: "hint" }, ` ${sentence(problem.help, names)}`) : null,
-      rule?.step && show ? h("button", { type: "button", className: "small problem-show", onclick: () => show({ step: rule.step, field: rule.field, file: problem.file, line: problem.line }) }, "Show me") : null,
+      show && ((rule?.step && guided) || ((rule?.step || rule?.block) && own && problem.line))
+        ? h("button", { type: "button", className: "small problem-show", onclick: () => show({ step: rule.step, field: rule.field, key: rule.key, file: problem.file, line: problem.line, message: problem.message }) }, "Show me")
+        : null,
       raw.trim() && raw.trim() !== words ? h("details", { className: "problem-raw" }, h("summary", null, "Details"), h("code", null, raw)) : null,
     ];
   }

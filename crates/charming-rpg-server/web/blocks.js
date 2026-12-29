@@ -30,7 +30,7 @@ import { MapCells, MapCorners } from "./mapcells.js";
 import { Problems } from "./problems.js";
 import { openProse } from "./prosewindow.js";
 import { listWords } from "./words.js";
-import { Dom, Fragment, h, hbutton, hnamed, keyed, keysOf as uniqueKeys, opened, render } from "./vdom.js";
+import { Dom, Fragment, cloneElement, h, hbutton, hnamed, keyed, keysOf as uniqueKeys, opened, render } from "./vdom.js";
 
 export const Blocks = (() => {
   // A shape's group, as the kind of graph node whose colour it takes, or
@@ -310,7 +310,7 @@ export const Blocks = (() => {
   const problemsAt = (v, e, inner) => {
     const own = v.problems.filter((p) => p.line >= e.line && p.line <= e.end_line && !inner.some((i) => p.line >= i.line && p.line <= i.end_line));
     return own.length
-      ? h("ul", { className: "blk-problems" }, ...own.map((p, n) => h("li", { className: p.kind, key: n }, ...Problems.say(p, { files: {}, place: false, names: v.names ?? new Map() }))))
+      ? h("ul", { className: "blk-problems" }, ...own.map((p, n) => h("li", { className: p.kind, key: n }, ...Problems.say(p, { files: { [v.path]: v.text }, goTo: v.goTo, show: v.showFault, place: false, names: v.names ?? new Map() }))))
       : null;
   };
 
@@ -1013,9 +1013,9 @@ export const Blocks = (() => {
     const line = lineOf(head, "blk-line blk-first blk-title", [
       ...lead,
       byItsId ? h("span", { className: "blk-words blk-title-text blk-title-id", key: "id" }, e.labels[0]) : null,
-      keyed(name.wrap, "name"),
+      keyed(ofField(name.wrap, "name"), "name"),
       what ? h("span", { className: "blk-words", key: "comma" }, ", ") : null,
-      what ? keyed(what.wrap, "what") : null,
+      what ? keyed(ofField(what.wrap, kind), "what") : null,
       e.labels[0] && !byItsId ? h("span", { className: "blk-words", key: "colon" }, ":") : null,
       e.labels[0] && !byItsId ? h("span", { className: "blk-name-tag", key: "tag" }, e.labels[0]) : null,
       ...(extra ?? []),
@@ -1045,6 +1045,9 @@ export const Blocks = (() => {
 
   const keysIn = (ps) => ps.flatMap((p) => (p.key ? [p.key] : p.group ? keysIn(p.group) : []));
 
+  /** A socket marked with its field's key, for Show me to find it. */
+  const ofField = (wrap, key) => wrap && cloneElement(wrap, { "data-field": key });
+
   /**
    * A block's sentence, line by line, with its sockets in place; then a
    * line for each field written which its sentence does not name, and
@@ -1070,7 +1073,7 @@ export const Blocks = (() => {
       const [x, j] = attrs.get(k) ?? [null, null];
       const { wrap, why } = whoChosen(k) ? whoChoice(v, owner, x, x ? [...at, j] : null, at) : socket(v, owner, f, x, x ? [...at, j] : null, at);
       misfits.push(keyed(why, `why:${k}`));
-      return keyed(wrap, `s:${k}`);
+      return keyed(ofField(wrap, k), `s:${k}`);
     };
     let words = 0;
     const drawPieces = (ps) =>
@@ -2313,6 +2316,50 @@ export const Blocks = (() => {
     ];
   };
 
+  /** The blocks which hold a line, the outermost first, each with its
+   * place among its holder's. */
+  const holding = (v, line) => {
+    const out = [];
+    let list = v.structure?.elements ?? [];
+    for (;;) {
+      const i = list.findIndex((x) => x.kind === "block" && x.line <= line && line <= (x.end_line ?? x.line));
+      if (i < 0) {
+        return out;
+      }
+      out.push([i, list[i]]);
+      list = list[i].body;
+    }
+  };
+
+  /** What Show me came for, marked: the field of the block at fault, or
+   * the block where it draws no such field. It is scrolled to and focused
+   * once, when the game's shapes are there to draw it by. */
+  const markFault = (v) => {
+    for (const marked of v.root.querySelectorAll(".blk-fault")) {
+      marked.classList.remove("blk-fault");
+    }
+    const { fault } = v;
+    if (!fault || fault.path !== v.path) {
+      return;
+    }
+    const held = holding(v, fault.line);
+    let block = held.length ? v.root.querySelector(`[data-top="${held[0][0]}"]`) : null;
+    for (const [, e] of held.slice(1)) {
+      block = block?.querySelector(`[data-line="${e.line}"]`) ?? block;
+    }
+    if (!block) {
+      return;
+    }
+    const field = fault.field ? block.querySelector(`[data-field="${fault.field}"]`) : null;
+    const at = field ?? block;
+    at.classList.add("blk-fault");
+    if (fault.scroll) {
+      at.scrollIntoView({ block: "center" });
+      field?.querySelector("input, textarea, select, button")?.focus({ preventScroll: true });
+      fault.scroll = !v.fetched;
+    }
+  };
+
   /** The file drawn as blocks on their canvas: Preact keeps the field the designer is in, and what is typed. */
   const draw = (v) => {
     v.problems = problemsHere(v);
@@ -2350,6 +2397,7 @@ export const Blocks = (() => {
       v.root.querySelector(`[data-line="${v.scrollLine}"]`)?.scrollIntoView({ block: "center" });
       v.scrollLine = null;
     }
+    markFault(v);
   };
 
   /**
@@ -2357,7 +2405,7 @@ export const Blocks = (() => {
    * Structure view's are, and says whether it was made; `encounterWizard`, if given, makes an encounter a step at a time (see The encounter wizard in docs/page/gm-screen.md); `goTo` goes to a
    * line of the text.
    */
-  function view({ api, id, edit, goTo, encounterWizard = null, recipes = () => [], recipe = null, editCharacter = null, mapOf = () => null, entities = () => [], entityNames = () => ({}) }) {
+  function view({ api, id, edit, goTo, show: showFault = null, encounterWizard = null, recipes = () => [], recipe = null, editCharacter = null, mapOf = () => null, entities = () => [], entityNames = () => ({}) }) {
     const root = document.createElement("div");
     root.className = "blk-view";
     root.setAttribute("role", "region");
@@ -2367,6 +2415,8 @@ export const Blocks = (() => {
       id,
       edit,
       goTo,
+      // Show me, on a problem said under its block
+      showFault,
       encounterWizard,
       recipes,
       recipe,
@@ -2428,6 +2478,9 @@ export const Blocks = (() => {
       // The block gone to, by its place in the file, marked a moment
       found: null,
       foundTimer: null,
+      // What Show me came for: `{path, line, field, message, scroll}`,
+      // marked till the check no longer finds it
+      fault: null,
     };
 
     return {
@@ -2486,8 +2539,19 @@ export const Blocks = (() => {
           draw(v);
         }, FOUND_MS);
         v.scroll = i;
+        v.fault = null;
         draw(v);
         return true;
+      },
+      /** Marks what a problem is about, once its block has been revealed:
+       * its `field`, drawn if it was not written, or the block itself. */
+      mark({ file, line, field = null, message }) {
+        const at = holding(v, line).map(([i]) => i);
+        if (field && at.length) {
+          v.adding.add(`${at.join(".")}:${field}`);
+        }
+        v.fault = { path: file, line, field, message, scroll: true };
+        draw(v);
       },
       /** Shows the block at a line of the text, or the one nearest before
        * it, scrolled to and marked a moment, but not opened: where an Undo
@@ -2517,6 +2581,10 @@ export const Blocks = (() => {
       /** The check's problems, for the blocks which made them. */
       checked(check) {
         v.lastCheck = check;
+        const { fault } = v;
+        if (fault && check && ![...(check.errors ?? []), ...(check.warnings ?? [])].some((p) => p.file === fault.path && p.line === fault.line && p.message === fault.message)) {
+          v.fault = null;
+        }
         draw(v);
       },
     };

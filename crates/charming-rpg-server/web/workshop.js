@@ -565,7 +565,7 @@ function keepSoon(w) {
  * it is, and the loader's own words behind Details (see Problems). */
 function problemItems(w, list, kind) {
   const names = Problems.namesIn(w.design.files);
-  return list.map((p, i) => h("li", { key: `${i}:${p.file}:${p.line}:${p.message}`, className: kind }, ...Problems.say(p, { files: w.design.files, goTo: (file, line) => w.choose(file, line), show: isLayer(w.design) ? null : (spec) => w.showTab("guide", spec), names })));
+  return list.map((p, i) => h("li", { key: `${i}:${p.file}:${p.line}:${p.message}`, className: kind }, ...Problems.say(p, { files: w.design.files, goTo: (file, line) => w.choose(file, line), show: w.showFault, guided: !isLayer(w.design), names })));
 }
 
 /** A check kept to be shown in the Check panel, and told to those who
@@ -598,7 +598,8 @@ function errorsLink(w) {
       title: step ? "Go to the step which puts it right" : "Go to the Check, which lists them",
       onclick: () => {
         if (step) {
-          w.showTab("guide", { step, field: first?.field ?? null, file: check.errors[0]?.file, line: check.errors[0]?.line });
+          const { file, line, message } = check.errors[0] ?? {};
+          w.showTab("guide", { step, field: first?.field ?? null, key: first?.key ?? null, file, line, message });
           return;
         }
         w.showTab("files");
@@ -848,6 +849,23 @@ function openBlocksAt(w, p, line) {
   }
 }
 
+/** Show me: to where a problem is put right (see The check's words in
+ * docs/page/gm-screen.md). The guide's step, where its rule names one and
+ * the design has a guide; else its block, in the blocks, the field marked;
+ * a row of a table has no block, so its line in the file. */
+function showFault(w, spec) {
+  if (spec.step && !isLayer(w.design)) {
+    w.showTab("guide", spec);
+    return;
+  }
+  if (spec.file.endsWith(".csv")) {
+    goToFile(w, spec.file, spec.line);
+    return;
+  }
+  openBlocksAt(w, spec.file, spec.line);
+  w.blocks.mark(spec);
+}
+
 /** A design just made has no one to play it yet, which the check counts
  * as its one error: each view says so in the same words, with the way
  * to put it right, not that the design "has errors". */
@@ -945,7 +963,8 @@ function tabMakers(w) {
         showGraph: (focus) => w.showTab("graph", { focus }),
         dialog: showDialog,
         inDesign: (p) => Object.hasOwn(w.design.files, p),
-        show: isLayer(w.design) ? null : (spec) => w.showTab("guide", spec),
+        show: w.showFault,
+        guided: !isLayer(w.design),
         onKept,
         onCheck,
       }),
@@ -1052,6 +1071,9 @@ function tabMakers(w) {
         noParty: w.noParty,
         play: () => w.play(),
         drawMaps: () => w.drawMaps(),
+        showFault: w.showFault,
+        // The ending the guide's step is to open, for Show me
+        showEnding: (name) => w.viewOf("endings").want(name),
         // The pictures of the design's maps, as the Places and maps tab draws them
         readMaps: () => MapPictures.read(w),
         picture: (key) => MapPictures.one({ w, key, open: (k) => w.drawMaps(k), where: "guide" }),
@@ -1154,6 +1176,7 @@ function startBlocks(w) {
     id: () => w.design.id,
     edit: w.edit,
     goTo: w.goTo,
+    show: (spec) => w.showFault(spec),
     // A new encounter in the blocks opens the encounter wizard
     encounterWizard: async (typedName) => {
       w.showTab("encounters");
@@ -1694,7 +1717,7 @@ async function open({ app, el, api, button, back, enter, id, why, drawn = null, 
   bindParts(w, {
     tell, fail, call, address, keep, keepSoon, showCheck, history: historyOf, record, setText, changed, setFile,
     goTo, edit, showBlocks, read, draw, undo, undoFile, choose, removeFile, versions,
-    takeMaps, takeLeft, publish, unpublish, cannotPlay, drawMaps, cameBackFromDrawing, removeTest, play, reload, goToFile, noParty, partyFirst,
+    takeMaps, takeLeft, publish, unpublish, cannotPlay, drawMaps, cameBackFromDrawing, removeTest, play, reload, goToFile, showFault, noParty, partyFirst,
     viewOf, showTab,
   });
   w.paint = () => render(shell(w), w.root);
