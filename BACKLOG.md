@@ -1582,7 +1582,7 @@ What fitted with no compromise: levelling up as GM commands, map triggers for tr
 
 Playing a fifth edition game's class and subclass features by the rules, about half of SRD 5.2.1's by count (see Stage 6 in a game system published apart), found four things the language could not say, each built since: **a choice as a reaction is taken** (MVP 31, A choice in a reaction in docs/engine/rolls.md), **changing an action as it is taken** (MVP 43, Action modifiers in docs/dsl/actions.md), **order within a tick** (MVP 41, The roll's moment in docs/engine/rolls.md), and **movement as an effect** (MVP 42, `away_from(e, from, steps)` and `route_away(e, from, steps)` in docs/dsl/maps.md, with what is left in Movement: what is left). What is left are the features still played by a stand-in:
 
-* **Chosen before the attack, not as it hits**: Open Hand Technique and Cunning Strike, as they are not reactions; and Careful, Empowered and Twinned Spell are still the GM's
+* **Chosen before the attack, not as it hits**: Open Hand Technique and Cunning Strike, as they are not reactions; and Twinned Spell is still the GM's
 * **Free actions which action modifiers could now play**: Sacred Weapon ("when you take the Attack action") is a free action, and Cunning Strike's die forgone before the roll is a flag Sneak Attack reads (see Action modifiers: what is left)
 * **A condition already there as an immunity comes** ends at the next Pass, as `until` does, not at once, as a GM's edit runs no Pass by design (see An edit sets nothing off in docs/engine/gm.md)
 
@@ -1685,7 +1685,7 @@ Found building MVP 43 (see Action modifiers in docs/dsl/actions.md):
 * **The TTY**, which lists only plain actions; and what the seat commands, which is not listed with modifiers
 * **Explain saying what a modifier changed**, e.g. "Range 120 → 240 (Distant Spell)". The Timeline has `with`, from which the settings can be worked out again
 * **A modifier's effects after the action's**, or reading its rolls and calls, e.g. Empowered Spell, which is a reaction's work, as Seeking Spell is
-* **A fifth edition game's other uses**: Sacred Weapon on the Attack action, Cunning Strike, and Battle Master manoeuvres; Careful, Empowered, Extended, Subtle, Transmuted and Twinned Spell, which still spend their points and leave the rest to the GM
+* **A fifth edition game's other uses**: Sacred Weapon on the Attack action, Cunning Strike, and Battle Master manoeuvres; Extended and Twinned Spell, which still spend their points and leave the rest to the GM, and Subtle Spell, which stops a Counterspell and leaves the rest
 * **More than 20,000 changed actions** in a game: they are made when first asked for, and past that a set of modifiers changes nothing. A game with many groups of modifiers needs them made as they are asked for
 * **Costs counted up**: a cost takes away, so a fifth edition game's Sorcery Points spent are an effect, and `when` asks that they are there. A cost which adds would say it in one place
 
