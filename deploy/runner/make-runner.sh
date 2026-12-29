@@ -14,9 +14,10 @@
 #
 # RUNNER_CONTAINER (charming-runner), RUNNER_REPO (charming-rpg/charming-rpg),
 # RUNNER_LABELS (charming-page), RUNNER_WORKFLOWS (this repository's
-# .github/workflows, whose pinned actions are cached), RUNNER_CPUS (12) and
-# RUNNER_MEMORY (32GiB) choose others, e.g. for a game system published apart
-# in a repository of its own (README.md).
+# .github/workflows, whose pinned actions are cached), RUNNER_CPUS (12: how
+# many threads, or which, e.g. 8-15,24-31) and RUNNER_MEMORY (32GiB) choose
+# others, e.g. for a game system published apart in a repository of its own
+# (README.md).
 set -eu
 
 NAME=${RUNNER_CONTAINER:-charming-runner}

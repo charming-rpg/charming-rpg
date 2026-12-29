@@ -57,7 +57,7 @@ is off, the page job waits for it, for up to a day.
 
 ## A runner for a game system published apart
 
-A game system in a repository of its own, such as [the fifth edition game](https://github.com/charming-rpg/charming-rpg-system-fifth), runs its checks and tests on a container of its own, made by the same script, so its jobs and Charming's page job never share a machine's cores or Docker:
+A game system in a repository of its own, such as [the fifth edition game](https://github.com/charming-rpg/charming-rpg-system-fifth), runs its checks and tests on a container of its own, made by the same script, so its jobs and Charming's page job never share a machine's Docker:
 
 ```
 RUNNER_CONTAINER=fifth-runner RUNNER_REPO=charming-rpg/charming-rpg-system-fifth \
@@ -66,6 +66,16 @@ RUNNER_CPUS=8 RUNNER_MEMORY=24GiB deploy/runner/make-runner.sh
 ```
 
 Its repository must require approval for every outside contributor's workflow first, as Charming's does. `RUNNER_WORKFLOWS` names its workflows, whose pinned actions go in the runner's archive cache. Its workflow's `runs-on` names the label, `[self-hosted, fifth-ci]`, and installs rustup where the container has none.
+
+## Sharing the processor
+
+`RUNNER_CPUS` is LXD's `limits.cpu`: how many threads a container may use, e.g. `12`, or which, e.g. `8-15,24-31`. Containers given a number each can together keep the whole processor busy, and hot, when their jobs run at once. Given the same threads, they share those, and the rest stay free for the machine's other work: a job is slower only while another runs. To change a container already made, with no restart:
+
+```
+lxc config set charming-runner limits.cpu 8-15,24-31
+```
+
+`lscpu --extended` says which threads are one core's: name both of each. The script sets it only as it makes a container, so running it again leaves it alone.
 
 ## Taking it away
 
