@@ -18,6 +18,7 @@ A roll is a record, not just a number, so every change to it can be made, checke
 * `natural` (the kept dice, before anything was added) and `total`
 * `rolled`: the faces of the roll's own dice, kept or not, in the order rolled (added dice are not included), e.g. `[54, 62]` for `2d100kl1`. Explosions are included; a face with no number gives 0
 * `faces`: the faces of the roll's own dice which were kept, e.g. `[54]` for the same roll. A die which compounds gives its sum
+* `rolled_dice`: the same dice as `rolled`, in the same order, each as a record with its `place` in that list, from 0, its `sides`, `face`, whether it is `kept`, its earlier faces (`rerolls`), the declared `die` it is (`null` for `NdM`), its `symbols` and, if it compounded, its `parts`. So `roll.<name>.rolled_dice[i].face` is `roll.<name>.rolled[i]`, and a choice can offer them, e.g. "3 on a d6" (see Changing a roll)
 * `dice`: the dice notation rolled, as text, e.g. `"2d100kl1"`
 * `symbols`: how many of each declared symbol the kept dice show, those added by modifiers too, e.g. `this.symbols.threat` (see Dice in a roll)
 * `terms`: for a roll with `term` blocks, each term as a record of its own, with its `natural`, `total`, `rolled`, `faces`, `symbols`, `dice` and `tags`, e.g. `this.terms.wild.total` (see Dice in a roll)
@@ -33,7 +34,7 @@ A roll is a record, not just a number, so every change to it can be made, checke
 * `opposed`: for an opposed roll, the roll made against it, a record as this is (see Actions in docs/dsl/actions.md)
 * `origin`: the origin of the act it is made in, whoever rolls it, e.g. the caster's for a target's save in a rule of theirs (see Origins in docs/dsl/rules.md)
 
-Expressions can read these as `roll.<name>.<field>`, e.g. `roll.attack.natural == 20` for a critical hit, or `length(roll.attack.rolled)` for how many dice were rolled. In a rule or reaction on a roll event, `trigger.roll` also has the roll's `name`, its `roller`, and the entity it is `against` (see Rolls in docs/engine/rolls.md). Each die's own record (its sides, face, whether it is kept, its earlier faces, the declared die it is, its symbols and, if it compounded, its parts) is read only as `each` in a `reroll`'s `dice` condition (see Changing a roll).
+Expressions can read these as `roll.<name>.<field>`, e.g. `roll.attack.natural == 20` for a critical hit, or `length(roll.attack.rolled)` for how many dice were rolled. In a rule or reaction on a roll event, `trigger.roll` also has the roll's `name`, its `roller`, and the entity it is `against` (see Rolls in docs/engine/rolls.md). A die's own record is one of `rolled_dice`, and `each` in a `reroll`'s `dice` condition (see Changing a roll). A term's record has no `rolled_dice`.
 
 ## Before the roll: roll modifiers
 
@@ -360,8 +361,34 @@ Four effects change a roll, for use by rules and reactions responding to `engine
 | `set_outcome` | `roll`, `succeeded` (a condition), `source` | Legendary Resistance: a failed save succeeds instead. A fate point: a check succeeds whatever was rolled |
 
 * `reroll` throws a die again with its explosions. A die which compounds is thrown again whole. Dice which a re-thrown die had added are no longer part of the roll, and stay in its record, as an earlier face does (see Dice notation in docs/dsl/dice.md)
+* **Dice someone chooses**: a die's `place` says which it is, so a `reroll` can throw again those chosen, each in its own part. A reaction offers them from `trigger.roll.rolled_dice`, and its effect asks whether each die is among the places chosen:
+
+  ```hcl
+  reaction "throw_again" {
+    actor = creature
+    on    = engine.roll_made
+    when  = trigger.roll.roller == self
+
+    input "dice" {
+      label        = "Which dice?"
+      options      = [for d in trigger.roll.rolled_dice : d.place if length(d.rerolls) == 0]
+      option_label = "${trigger.roll.rolled_dice[each].face} on a d${trigger.roll.rolled_dice[each].sides}"
+      max          = 3
+    }
+
+    label = "Throw dice again?"
+
+    effect "reroll" {
+      roll = trigger.roll
+      dice = contains(input.dice, each.place)
+    }
+  }
+  ```
+
+* **A die's place** is its place in `rolled`, from 0, as the roll is when it is read. A die dropped by `kh` or `kl` has one, as have a die an explosion added, a die which compounded (one die), a die counted at its most and a die already thrown again. Dice added by a roll modifier or `add_to_roll`, negative ones too, are not the roll's own: they have no place, and `reroll` leaves them alone, as it does a die no longer part of the roll. A die thrown again keeps its place, unless it takes off dice an explosion added before it in `rolled`: those after them move up. Dice it adds by exploding go on the end
+* Like all of a rule's or reaction's effects, two `reroll`s of one list both read the dice as they were before either
 * `add_to_roll` takes any notation, with declared dice and explosions; the symbols of dice it adds are counted, and a `-` subtracts their numbers, not their symbols
-* How often a die may be re-rolled is a game system rule, written as a condition on the die's history (e.g. `length(each.rerolls) == 0` for "only once")
+* How often a die may be re-rolled is a game system rule, written as a condition on the die's history (e.g. `length(each.rerolls) == 0` for "only once"). A choice can leave out the same dice, as the example above does. A die an explosion added by the new throw has not itself been thrown again
 * Automatic changes are rules, e.g. Halfling Lucky is a rule on `engine.roll_made` with `when = trigger.roll.natural == 1`
 * Changes someone chooses to make are reactions (see Reactions)
 * `set_outcome` decides a roll's outcome whatever its dice: the record keeps it as `decided`, a `decided` step says so, and working the outcome out again, after any later change, keeps it rather than asking `succeeds`. A roll with no `succeeds` has no outcome to decide, and a graded roll's grade cannot be chosen yet (see Outcomes)

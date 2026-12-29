@@ -238,6 +238,7 @@ pub(super) fn roll_shape(game: &GameDefinition) -> Shape {
         fields.insert(n.to_string(), Shape::Value(Kind::List));
     }
     fields.insert("dice".to_string(), Shape::Value(Kind::Text));
+    fields.insert("rolled_dice".to_string(), Shape::Records(die_fields()));
     fields.insert("name".to_string(), Shape::Value(Kind::Text));
     fields.insert("flags".to_string(), Shape::Unknown);
     fields.insert("succeeded".to_string(), Shape::Unknown);
@@ -300,7 +301,13 @@ pub(super) fn step_shape() -> Shape {
 
 /// `each` in a `reroll`'s `dice` condition: one of the roll's own dice.
 pub(super) fn die_shape() -> Shape {
+    Shape::Fields(die_fields())
+}
+
+/// What is read of one of a roll's `rolled_dice`.
+pub(super) fn die_fields() -> BTreeMap<String, Shape> {
     let mut fields = BTreeMap::new();
+    fields.insert("place".to_string(), Shape::Value(Kind::Number));
     fields.insert("face".to_string(), Shape::Value(Kind::Number));
     fields.insert("sides".to_string(), Shape::Value(Kind::Number));
     fields.insert("kept".to_string(), Shape::Value(Kind::Bool));
@@ -308,7 +315,7 @@ pub(super) fn die_shape() -> Shape {
     fields.insert("symbols".to_string(), Shape::Value(Kind::List));
     fields.insert("parts".to_string(), Shape::Value(Kind::List));
     fields.insert("die".to_string(), Shape::Unknown);
-    Shape::Fields(fields)
+    fields
 }
 
 pub(super) fn scope_with_self(shape: Shape) -> Scope {

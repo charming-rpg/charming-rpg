@@ -61,7 +61,7 @@ Each die in the record has, beside its sides, face, whether it is kept and its e
 * `group`: which term of the roll's notation it was thrown for, so which dice are kept can be worked out again after a re-roll
 * `dropped`: for a die no longer part of the roll
 
-A rule reads a die's own record only as `each` in a `reroll`'s `dice` condition, which has `die`, `symbols` and `parts`, so a game can re-roll a blank face, or a die which did not explode.
+A rule reads the record of a die of the roll's own, still part of it, as one of the roll's `rolled_dice`, or as `each` in a `reroll`'s `dice` condition. Both have its `place` in `rolled`, `sides`, `face`, `kept`, `rerolls`, `die`, `symbols` and `parts`, so a game can re-roll a blank face, a die which did not explode, or the dice a player chose. The `place` is worked out as the record is read, and is not stored.
 
 A world file keeps every die's record, and a game's dice and symbols are part of its stored definitions.
 
