@@ -158,25 +158,44 @@ async function readWelcome(page) {
   }
 }
 
-/** Sends a request the page made, caught by `page.route`, on to the server,
- * as `route.fetch` does, but sent again if the connection it goes on is found
- * closed ("socket hang up"), as the browser itself does. Playwright sends it
- * from Node, on a connection kept from an earlier request, which the server
- * closes after 10 seconds with nothing on it (see Limits in
- * docs/server/api-server.md): a request sent just then is lost. Each one sent
- * again is said, which scripts/test-web.sh counts, so one lost for another
- * reason is not hidden. */
-async function passOn(route, options = {}) {
-  for (let left = 2; ; left--) {
+/** How long to wait before each time a lost request is sent again, in
+ * milliseconds. The first is at once; the waits after it let what lost it
+ * pass, as two sent again 16 ms apart were both lost, and the test with them. */
+const AGAIN_AFTER = [0, 100, 300, 1000];
+
+/** Sends a request from the test's own process, by `send`, and again if its
+ * connection is found closed ("socket hang up"), as the browser itself does
+ * with its own. Playwright sends such a request from Node, and on a busy
+ * machine a few in a run of every test are lost so. A connection kept from an
+ * earlier request, which the server closes after 10 seconds with nothing on it
+ * (see Limits in docs/server/api-server.md), can be; one to Dex was lost which
+ * was new. Each one sent again is said, which scripts/test-web.sh counts, so one
+ * lost for another reason is not hidden. */
+async function sentAgain(by, what, send) {
+  for (const after of [...AGAIN_AFTER, null]) {
     try {
-      // eslint-disable-next-line no-restricted-syntax -- the one call, sent again here
-      return await route.fetch(options);
+      return await send();
     } catch (e) {
-      if (left === 0 || !/socket hang up|ECONNRESET/.test(e.message)) throw e;
-      const { pathname } = new URL(route.request().url());
-      console.log(`Sent again by passOn, at ${new Date().toISOString()}: ${route.request().method()} ${pathname}: ${e.message.split("\n")[0]}`);
+      if (after === null || !/socket hang up|ECONNRESET/.test(e.message)) throw e;
+      console.log(`Sent again by ${by}, at ${new Date().toISOString()}: ${what}: ${e.message.split("\n")[0]}`);
+      await new Promise((done) => setTimeout(done, after));
     }
   }
+}
+
+/** Sends a request the page made, caught by `page.route`, on to the server,
+ * as `route.fetch` does, but sent again if its connection is lost. */
+function passOn(route, options = {}) {
+  const what = `${route.request().method()} ${new URL(route.request().url()).pathname}`;
+  // eslint-disable-next-line no-restricted-syntax -- the one call, sent again here
+  return sentAgain("passOn", what, () => route.fetch(options));
+}
+
+/** Gets an address as whoever is signed in on this page, without the page, as
+ * `page.request.get` does, but sent again if its connection is lost. */
+function getAs(page, address) {
+  // eslint-disable-next-line no-restricted-syntax -- the one call, sent again here
+  return sentAgain("getAs", `GET ${address}`, () => page.request.get(address));
 }
 
 /** Asks the API, as whoever is signed in on this page: by the browser's
@@ -369,4 +388,4 @@ async function inBuilder(page) {
   await page.getByRole("region", { name: "Encounter", exact: true }).getByRole("group", { name: "Show the encounter as" }).getByRole("button", { name: "Builder" }).click();
 }
 
-module.exports = { answered, answerWith, api, asForm, asked, choose, contrast, enter, firstScreen, gmTab, headerButton, inBuilder, inTree, opened, passOn, play, readWelcome, settled, showText, signedIn, table, worldId, worldList };
+module.exports = { answered, answerWith, api, asForm, asked, choose, contrast, enter, firstScreen, getAs, gmTab, headerButton, inBuilder, inTree, opened, passOn, play, readWelcome, settled, showText, signedIn, table, worldId, worldList };

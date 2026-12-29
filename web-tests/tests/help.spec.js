@@ -1,7 +1,7 @@
 // Help for players and GMs (see Guides in docs/page/module.md): each guide opened from
 // where it is needed, in a tab of its own, and every link in it followed.
 const { expect, test } = require("@playwright/test");
-const { api, enter, firstScreen, play, signedIn, table } = require("./helpers");
+const { api, enter, firstScreen, getAs, play, signedIn, table } = require("./helpers");
 
 test.describe("help", () => {
   let gm, player;
@@ -65,7 +65,7 @@ test.describe("help", () => {
           continue;
         }
         const [address, heading] = href.split("#");
-        const answer = await tab.request.get(address);
+        const answer = await getAs(tab, address);
         expect(answer.status(), href).toBe(200);
         if (heading) {
           expect(await answer.text(), href).toContain(`id="${heading}"`);
@@ -91,16 +91,16 @@ test.describe("help", () => {
     const links = await page.locator("a[href^='help/']").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
     expect(links.length).toBeGreaterThan(0);
     expect(new Set(links)).toEqual(new Set(["help/start"]));
-    expect((await page.request.get("help/start")).status()).toBe(200);
+    expect((await getAs(page, "help/start")).status()).toBe(200);
     for (const guide of ["player", "gm", "design", "workshop", "maps", "language", "cookbook", "glossary"]) {
-      const refused = await page.request.get(`help/${guide}`);
+      const refused = await getAs(page, `help/${guide}`);
       expect(refused.status(), guide).toBe(401);
       expect(await refused.text()).toContain("signed in");
     }
     await context.close();
     // Signed in, each opens: the session goes to the guides as a cookie
     for (const guide of ["player", "gm", "language"]) {
-      expect((await gm.page.request.get(`help/${guide}`)).status(), guide).toBe(200);
+      expect((await getAs(gm.page, `help/${guide}`)).status(), guide).toBe(200);
     }
   });
 
@@ -129,13 +129,13 @@ test.describe("help", () => {
   test("how a world runs, the page and running Charming are for GMs: a player's list leaves them out, and opening them is refused", async () => {
     const GM_ONLY = ["engine", "page", "server"];
     const listed = async (who) => {
-      const html = await (await who.page.request.get("help/start")).text();
+      const html = await (await getAs(who.page, "help/start")).text();
       return [...html.split("</header>")[0].matchAll(/href="help\/([a-z]+)"/g)].map((m) => m[1]);
     };
     const forPlayer = await listed(player);
     for (const guide of GM_ONLY) {
       expect(forPlayer, guide).not.toContain(guide);
-      const refused = await player.page.request.get(`help/${guide}`);
+      const refused = await getAs(player.page, `help/${guide}`);
       expect(refused.status(), guide).toBe(403);
       expect(await refused.text()).toContain("for GMs");
     }
@@ -144,7 +144,7 @@ test.describe("help", () => {
     const forGm = await listed(gm);
     for (const guide of GM_ONLY) {
       expect(forGm, guide).toContain(guide);
-      expect((await gm.page.request.get(`help/${guide}`)).status(), guide).toBe(200);
+      expect((await getAs(gm.page, `help/${guide}`)).status(), guide).toBe(200);
     }
   });
 

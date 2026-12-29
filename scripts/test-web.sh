@@ -250,8 +250,8 @@ else
     done
     echo "All shards: $([ "$status" -eq 0 ] && echo passed || echo FAILED), in $((SECONDS - started)) seconds of testing."
     # Not a failure, but not hidden: more than one or two says something else
-    # closes connections (see passOn and signedIn in web-tests/tests/helpers.js)
-    again=$(cat "$RESULTS"/shard-*.log | grep -E 'Sent again by passOn|Signed in again' || true)
+    # closes connections (see sentAgain and signedIn in web-tests/tests/helpers.js)
+    again=$(cat "$RESULTS"/shard-*.log | grep -E 'Sent again by|Signed in again' || true)
     [ -z "$again" ] || printf 'Requests lost, and sent again: %s\n%s\n' "$(wc -l <<<"$again")" "$again"
     python3 -I "$ROOT/scripts/web-shards.py" times "$TIMES" "$RESULTS"/shard-*.log || true
 fi
