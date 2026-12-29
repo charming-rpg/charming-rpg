@@ -679,7 +679,15 @@ impl<'g> TickRun<'g> {
         }
         // A stopped act does nothing more, but its time still passes (see An
         // action's start in docs/engine/rolls.md).
-        let input = scope.get("input").cloned().unwrap_or(Value::Null);
+        let mut input = scope.get("input").cloned().unwrap_or(Value::Null);
+        // The modifiers it was taken with are not among its own inputs, but
+        // what hears it start is told them
+        if let Value::Object(input) = &mut input
+            && !with.is_empty()
+        {
+            let with = with.iter().cloned().map(Value::String).collect();
+            input.insert(charming_rpg_dsl::model::WITH.to_string(), Value::List(with));
+        }
         if self.announce_start(action, player, input, &actor, cause)? {
             let eval = Eval::new(game, &self.world);
             let label = Some(eval.message(&action.label, &scope));

@@ -249,3 +249,113 @@ fn what_cannot_be_used_or_does_not_fit_is_not_listed() {
         .collect();
     assert_eq!(offered, ["quick"]);
 }
+
+/// Actions which announce, each with settings, and what hears them start: one
+/// with no input, one with one and one with two.
+const STARTS: &str = r#"
+system "s" {
+  name    = "S"
+  version = "1"
+}
+entity_type "place" {}
+entity_type "being" {
+  attribute "SEEN" {
+    type    = string
+    default = ""
+  }
+  attribute "OWN" {
+    type    = number
+    default = 0
+  }
+}
+action "hum" {
+  label     = "Hum"
+  actor     = being
+  announces = true
+  settings {
+    loud = false
+  }
+}
+action "wave" {
+  label     = "Wave at ${input.who.name}"
+  actor     = being
+  announces = true
+  settings {
+    loud = false
+  }
+  input "who" {
+    options = [self]
+  }
+}
+action "toss" {
+  label     = "Toss ${input.count} at ${input.who.name}"
+  actor     = being
+  announces = true
+  settings {
+    loud = false
+  }
+  input "count" {
+    options = [1, 2]
+  }
+  input "who" {
+    options = [self]
+  }
+  effect "change" {
+    attribute = self.OWN
+    by        = input.count
+  }
+}
+action_modifier "softly" {
+  label = "Softly"
+  actor = being
+  fits  = setting.loud != null
+}
+rule "hear" {
+  applies_to = being
+  on         = engine.action_started
+  effect "set" {
+    attribute = self.SEEN
+    value     = trigger.input.with == null ? "none" : first(trigger.input.with)
+  }
+}
+scenario "t" {
+  name   = "T"
+  system = s
+  player = hero
+}
+entity "field" {
+  type = place
+}
+entity "hero" {
+  type     = being
+  name     = "Hero"
+  location = field
+}
+"#;
+
+#[test]
+fn what_hears_a_start_is_told_the_modifiers_whatever_the_action_asks_for() {
+    let mut game = world(STARTS, 1);
+    let hero = id(&game, "hero");
+    for action in ["hum", "wave", "toss"] {
+        for (modifiers, heard) in [(&["softly"][..], "softly"), (&[], "none")] {
+            let option = game
+                .actions_changed(hero, &with(modifiers))
+                .into_iter()
+                .find(|o| o.action == action)
+                .unwrap();
+            let mut inputs = option.inputs;
+            // What is left to choose after what the action is listed by
+            if action == "toss" {
+                inputs.insert("who".into(), Input::Entity(hero));
+            }
+            let outcome = game.submit(action, &inputs).unwrap();
+            assert!(matches!(outcome, Outcome::Accepted { .. }), "{outcome:?}");
+            assert_eq!(
+                game.attribute(hero, "SEEN").unwrap(),
+                Value::String(heard.into()),
+                "{action}, {modifiers:?}"
+            );
+        }
+    }
+}

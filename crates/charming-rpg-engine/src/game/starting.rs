@@ -5,7 +5,7 @@
 use crate::actor::Actor;
 use std::collections::BTreeMap;
 
-use charming_rpg_dsl::model::{ACTION_STARTED, ActionDef, RuleTrigger};
+use charming_rpg_dsl::model::{ACTION_STARTED, ActionDef, RuleTrigger, WITH};
 
 use super::tick::{Halt, TickRun};
 use crate::eval::EvalError;
@@ -69,7 +69,7 @@ impl<'g> TickRun<'g> {
     pub(super) fn announce(
         &mut self,
         actor: Option<EntityId>,
-        input: Value,
+        mut input: Value,
         label: &Actor,
         cause: u64,
     ) -> Result<bool, Halt> {
@@ -79,6 +79,11 @@ impl<'g> TickRun<'g> {
         let Some(origin) = self.origin_of(cause) else {
             return Ok(false);
         };
+        // `trigger.input.with` is null for an act with no modifiers; a
+        // reaction's own input of that name stands
+        if let Value::Object(input) = &mut input {
+            input.entry(WITH.to_string()).or_insert(Value::Null);
+        }
         self.beginning.insert(
             origin.id,
             Beginning {
