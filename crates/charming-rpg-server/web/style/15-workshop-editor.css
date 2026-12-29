@@ -41,6 +41,9 @@
      the window, or the width the GM drags their bar to; a kind's heading
      is above the form, which has the rest */
   grid-template-columns: var(--ed-kinds-track, fit-content(min(22rem, 24vw))) minmax(0, 1fr);
+  /* What the kinds are taller than the form by goes under the form, not
+     between it and the kind's heading */
+  grid-template-rows: auto 1fr;
   gap: 0 1rem;
   align-items: start;
 }
@@ -360,7 +363,85 @@
   margin: 0 0 0.3rem;
 }
 
+/* One of the game's own, opened on its card or sheet where the GM is
+   looking: not at the side, and not called a preview */
+.ed-preview.in-place {
+  float: none;
+  width: auto;
+  margin-left: 0;
+  /* A card's width, and Card or Whole sheet beside it */
+  max-width: 37rem;
+}
+
+.ed-preview.in-place.whole {
+  max-width: 44rem;
+}
+
+.ed-preview.in-place > h3 {
+  display: none;
+}
+
+/* Card or Whole sheet beside the top of what it chooses, not a row of
+   its own above it */
+.ed-preview.in-place > .ed-preview-switch {
+  float: right;
+  margin-left: 0.5rem;
+}
+
+/* A card's parts one under another, not side by side as a card drawn from
+   a deck has its picture and words (.drawn-card, below, which a sheet's
+   `drawn-card` class matches too) */
+.ed-preview .sheet-form.form-card {
+  display: grid;
+  gap: 0.2rem;
+}
+
+/* Its name, and what acts on it beside it */
+.ed-own-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.ed-form .ed-own-head h2 {
+  margin: 0;
+}
+
+/* Form or Blocks and Around it sit in that row, the graph, when shown, on
+   one of its own */
+.ed-own-head .en-shown {
+  display: contents;
+}
+
+/* Part of the game, and For designers in what the line has left */
+.ed-own-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.ed-own-about .ed-part-of,
+.ed-own-about .ed-designers {
+  margin: 0;
+}
+
+.ed-own-about .ed-designers {
+  flex: 1 1 10rem;
+}
+
+.ed-values {
+  margin: 0 0 0.75rem;
+}
+
 @media (max-width: 760px) {
+  .ed-preview.in-place > .ed-preview-switch {
+    float: none;
+  }
+
   .ed-preview,
   .ed-preview.whole {
     float: none;
