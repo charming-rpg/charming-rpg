@@ -133,6 +133,12 @@ jobs:
     # apart from the page's, so the two do not share Docker
     runs-on: [self-hosted, charming-tests]
     timeout-minutes: 120
+    # No files and lines for a crash's trace (RUST_BACKTRACE), which no test
+    # here turns on: they were most of each test program, and each is written
+    # to the container's disk again as the engine changes. A test which fails
+    # still says its file and line (see Building in docs/DEVELOPERS.md)
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
