@@ -419,6 +419,17 @@ pub struct Standing {
     pub sessions_from: BTreeMap<String, u64>,
 }
 
+/// What asking for a turn at renewing a user's sign-in gives (see
+/// `UserStore::claim_renewal`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RenewalTurn {
+    /// Another device of theirs has it.
+    Taken,
+    /// It is the asker's, with the provider's newest refresh token for the
+    /// user, if one is kept.
+    Given(Option<String>),
+}
+
 /// Something one of the server's operators did, as it is recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OperatorAct {

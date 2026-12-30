@@ -11,8 +11,9 @@ use crate::users::{
     Agreement, AgreementSignature, Character, Cleared, DESIGN_VERSIONS_KEPT, DRAFT_KEPT_IDLE,
     Design, DesignSummary, DesignVersion, DesignWorld, INVITE_KEPT_AFTER_EXPIRY, Invite,
     LibraryAsset, Member, OperatorAct, Placement, PortraitBack, Published, Publishing, RemovalAsk,
-    Role, SavedPool, SentBack, SignatureKept, Standing, StoredDraft, TakenBack, TestKind, UserKey,
-    UserRecord, UserStore, UserSummary, UsersError, WelcomeRead, WelcomeWords, WorldRole,
+    RenewalTurn, Role, SavedPool, SentBack, SignatureKept, Standing, StoredDraft, TakenBack,
+    TestKind, UserKey, UserRecord, UserStore, UserSummary, UsersError, WelcomeRead, WelcomeWords,
+    WorldRole,
 };
 
 /// A user kept in memory: what the provider says, and what the server
@@ -24,6 +25,8 @@ struct KeptUser {
     gm: bool,
     blocked: bool,
     sessions_from: Option<u64>,
+    provider_token: Option<String>,
+    renewing_until: Option<u64>,
     welcome_read: Option<WelcomeRead>,
     removal: RemovalAsk,
     joined_world: bool,
@@ -131,6 +134,8 @@ impl UserStore for MemoryUsers {
             gm: false,
             blocked: false,
             sessions_from: None,
+            provider_token: None,
+            renewing_until: None,
             welcome_read: None,
             removal: RemovalAsk::default(),
             joined_world: false,
@@ -1290,8 +1295,52 @@ impl UserStore for MemoryUsers {
         Ok(self
             .kept_users()
             .get_mut(user)
-            .map(|u| u.sessions_from = u.sessions_from.max(Some(at)))
+            .map(|u| {
+                u.sessions_from = u.sessions_from.max(Some(at));
+                u.provider_token = None;
+            })
             .is_some())
+    }
+
+    fn keep_provider_token(&self, user: &str, token: &str) -> Result<bool, UsersError> {
+        Ok(self
+            .kept_users()
+            .get_mut(user)
+            .map(|u| {
+                u.provider_token = Some(token.to_string());
+                u.renewing_until = None;
+            })
+            .is_some())
+    }
+
+    fn claim_renewal(&self, user: &str, now: u64, until: u64) -> Result<RenewalTurn, UsersError> {
+        let mut users = self.kept_users();
+        let Some(u) = users.get_mut(user) else {
+            return Ok(RenewalTurn::Given(None));
+        };
+        if u.renewing_until.is_some_and(|until| until > now) {
+            return Ok(RenewalTurn::Taken);
+        }
+        u.renewing_until = Some(until);
+        Ok(RenewalTurn::Given(u.provider_token.clone()))
+    }
+
+    fn finish_renewal(
+        &self,
+        user: &str,
+        until: u64,
+        read: Option<&str>,
+        next: Option<&str>,
+    ) -> Result<(), UsersError> {
+        if let Some(u) = self.kept_users().get_mut(user) {
+            if let Some(next) = next
+                && u.provider_token.as_deref() == read
+            {
+                u.provider_token = Some(next.to_string());
+            }
+            u.renewing_until = u.renewing_until.filter(|held| *held != until);
+        }
+        Ok(())
     }
 
     fn remove_user(&self, user: &str) -> Result<bool, UsersError> {

@@ -1,4 +1,4 @@
-- **Your account**: your name and email, as your sign-in provider gives them; when you first signed in and were last seen; and when you read this page. Charming never sees your password: your sign-in provider keeps it.
+- **Your account**: your name and email, as your sign-in provider gives them; a key from that provider, by which the server asks it, while you stay signed in, whether your account there is still good; when you first signed in and were last seen; and when you read this page. Charming never sees your password: your sign-in provider keeps it.
 - **What you make**: your characters, unfinished characters, designs, saved dice pools, pictures and sounds, and what you do in worlds, which is kept in each world's history.
 - **Cookies**: three, only to keep you signed in. None tracks you or shows you adverts.
 - **The server's own records**: how long its work takes, by world and seat, to find faults. They hold no email, name or password.

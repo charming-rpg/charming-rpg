@@ -280,6 +280,7 @@ impl From<SignInError> for ApiError {
                 "the identity provider failed; try again in a moment",
                 e.to_string(),
             ),
+            SignInError::Busy => ApiError::unavailable(e.to_string()),
             SignInError::Store(_) => ApiError::internal(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "the user could not be recorded; try again in a moment",

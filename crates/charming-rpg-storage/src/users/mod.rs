@@ -19,9 +19,9 @@ pub use types::{
     Agreement, AgreementSignature, Character, Cleared, DESIGN_VERSIONS_KEPT, DESIGN_VERSIONS_NAMED,
     DRAFT_KEPT_IDLE, Design, DesignSummary, DesignVersion, DesignWorld, INVITE_KEPT_AFTER_EXPIRY,
     Invite, LibraryAsset, Lines, Member, OperatorAct, Placement, PoolState, PortraitBack,
-    Published, Publishing, RemovalAsk, Role, SavedPool, SentBack, SignatureKept, Standing,
-    StoredDraft, TakenBack, TestKind, UserKey, UserRecord, UserSummary, UsersError, WelcomeRead,
-    WelcomeWords, WorldRole, lines_changed,
+    Published, Publishing, RemovalAsk, RenewalTurn, Role, SavedPool, SentBack, SignatureKept,
+    Standing, StoredDraft, TakenBack, TestKind, UserKey, UserRecord, UserSummary, UsersError,
+    WelcomeRead, WelcomeWords, WorldRole, lines_changed,
 };
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -457,8 +457,28 @@ pub trait UserStore: Send + Sync {
     /// Blocks a user from signing in, or not. False if there is no such user.
     fn set_blocked(&self, user: &str, blocked: bool) -> Result<bool, UsersError>;
     /// Ends every session of a user signed in at or before `at`, keeping a
-    /// later time already kept. False if there is no such user.
+    /// later time already kept, and forgets the provider's refresh token for
+    /// them. False if there is no such user.
     fn end_sessions(&self, user: &str, at: u64) -> Result<bool, UsersError>;
+    /// Keeps the provider's refresh token for a user who has just signed in,
+    /// in place of any before it, and ends any turn at renewing them, which
+    /// had the one before. False if there is no such user.
+    fn keep_provider_token(&self, user: &str, token: &str) -> Result<bool, UsersError>;
+    /// Takes the turn at renewing a user's sign-in, until `until`, if nobody
+    /// has it at `now`, on any server sharing the store: the provider's token
+    /// is used once, so two devices may not use it at the same time. A user
+    /// not recorded has no token and no turns, and is always given one.
+    fn claim_renewal(&self, user: &str, now: u64, until: u64) -> Result<RenewalTurn, UsersError>;
+    /// Ends the turn which was to last until `until`, and keeps `next`, if
+    /// there is one, as the provider's token, where the one kept is still
+    /// `read`, which the turn was given: signing in or out meanwhile wins.
+    fn finish_renewal(
+        &self,
+        user: &str,
+        until: u64,
+        read: Option<&str>,
+        next: Option<&str>,
+    ) -> Result<(), UsersError>;
     /// Removes a user, and with them their library, drafts, designs, pools
     /// and places in worlds. False if there was no such user.
     fn remove_user(&self, user: &str) -> Result<bool, UsersError>;

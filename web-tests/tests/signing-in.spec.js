@@ -474,25 +474,31 @@ test("a sign-in the provider will not renew is said before it runs out, and a ch
   await person.context.close();
 });
 
-test("signing in on a second device leaves the first signed in for the rest of its hour, and warned", async ({ browser }) => {
-  const first = await signedIn(browser, "leaver", {
+test("someone signed in on two devices is kept signed in on both", async ({ browser }) => {
+  const renewing = {
     model: "window",
-    beforeSignIn: (page) => page.addInitScript(() => (window.charmingModelLimits = { renewMs: 4000 })),
-  });
-  const { page } = first;
-  // Dex keeps one refresh token for each user, so this ends the first's
-  const second = await signedIn(browser, "leaver");
-  await expect(page.getByText("Your sign-in is running out and cannot be renewed.")).toBeVisible();
-  // The session's cookie is still there and good: what is asked is answered,
-  // and a reload is signed in
-  expect((await page.evaluate(() => charming.api("/me"))).user).toBeTruthy();
-  await page.reload();
-  await expect(page.getByText("Signed in as")).toBeVisible();
-  await expect(second.page.getByText("Signed in as")).toBeVisible();
-  expect(first.problems).toEqual([]);
-  expect(second.problems).toEqual([]);
-  await first.context.close();
-  await second.context.close();
+    beforeSignIn: (page) => page.addInitScript(() => (window.charmingModelLimits = { renewMs: 3000 })),
+  };
+  const laptop = await signedIn(browser, "leaver", renewing);
+  // Dex keeps one refresh token for each user, so this ends the laptop's own
+  const phone = await signedIn(browser, "leaver", renewing);
+  // Each is renewed by itself, more than once, so each after the other was
+  const renewals = async ({ page }) => {
+    const answers = [];
+    for (let n = 0; n < 3; n += 1) {
+      const response = await page.waitForResponse((r) => r.url().endsWith("/api/v1/auth/refresh"));
+      answers.push(response.status());
+    }
+    return answers;
+  };
+  expect(await Promise.all([renewals(laptop), renewals(phone)])).toEqual([[200, 200, 200], [200, 200, 200]]);
+  for (const { page, problems, context } of [laptop, phone]) {
+    await expect(page.getByText("Your sign-in is running out")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText("Signed in as")).toBeVisible();
+    expect(problems).toEqual([]);
+    await context.close();
+  }
 });
 
 test("a request signed in by the cookie, but not from the page, is refused", async ({ browser }) => {

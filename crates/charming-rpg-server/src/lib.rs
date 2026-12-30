@@ -42,7 +42,7 @@ pub use quotas::{
 };
 pub use serve::{Tls, serve};
 pub use served::FilesConfig;
-pub use signin::{OidcConfig, SESSION_SECONDS, User};
+pub use signin::{OidcConfig, REFRESH_SECONDS, SESSION_SECONDS, User};
 #[doc(hidden)]
 pub use telemetry::exported;
 pub use version::{API_VERSION, COMMIT, DIRTY, VERSION, VersionInfo, modules_note};

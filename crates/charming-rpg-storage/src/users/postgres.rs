@@ -1862,10 +1862,75 @@ impl UserStore for PostgresUsers {
         let at = stored_time(at)?;
         self.with(|c| {
             c.execute(
-                "UPDATE users SET sessions_from = GREATEST(sessions_from, $2) WHERE id = $1",
+                "UPDATE users SET sessions_from = GREATEST(sessions_from, $2),
+                                  provider_token = NULL
+                 WHERE id = $1",
                 &[&user, &at],
             )
             .map(|n| n > 0)
+            .map_err(err)
+        })
+    }
+
+    fn keep_provider_token(&self, user: &str, token: &str) -> Result<bool, UsersError> {
+        self.with(|c| {
+            c.execute(
+                "UPDATE users SET provider_token = $2, renewing_until = NULL WHERE id = $1",
+                &[&user, &token],
+            )
+            .map(|n| n > 0)
+            .map_err(err)
+        })
+    }
+
+    fn claim_renewal(&self, user: &str, now: u64, until: u64) -> Result<RenewalTurn, UsersError> {
+        let (now, until) = (stored_time(now)?, stored_time(until)?);
+        self.with(|c| {
+            // One statement, so of two at once the second waits for the
+            // first's row, and then finds the turn taken
+            let given = c
+                .query_opt(
+                    "UPDATE users SET renewing_until = $3
+                     WHERE id = $1 AND (renewing_until IS NULL OR renewing_until <= $2)
+                     RETURNING provider_token",
+                    &[&user, &now, &until],
+                )
+                .map_err(err)?;
+            if let Some(row) = given {
+                let token = row.try_get("provider_token").map_err(err)?;
+                return Ok(RenewalTurn::Given(token));
+            }
+            let recorded = c
+                .query_opt("SELECT id FROM users WHERE id = $1", &[&user])
+                .map_err(err)?
+                .is_some();
+            Ok(if recorded {
+                RenewalTurn::Taken
+            } else {
+                RenewalTurn::Given(None)
+            })
+        })
+    }
+
+    fn finish_renewal(
+        &self,
+        user: &str,
+        until: u64,
+        read: Option<&str>,
+        next: Option<&str>,
+    ) -> Result<(), UsersError> {
+        let until = stored_time(until)?;
+        self.with(|c| {
+            c.execute(
+                "UPDATE users SET
+                     provider_token = CASE
+                         WHEN $4::TEXT IS NOT NULL AND provider_token IS NOT DISTINCT FROM $3::TEXT
+                         THEN $4::TEXT ELSE provider_token END,
+                     renewing_until = NULLIF(renewing_until, $2)
+                 WHERE id = $1",
+                &[&user, &until, &read, &next],
+            )
+            .map(|_| ())
             .map_err(err)
         })
     }

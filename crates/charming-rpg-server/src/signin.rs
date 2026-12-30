@@ -2,7 +2,8 @@
 //! Signing in in docs/server/signing-in.md). The provider holds the users and their passwords, and this
 //! server never sees a password. A client gets a code from the provider, and
 //! this server turns it into a session of its own, for `SESSION_SECONDS`, and
-//! back again with the provider's refresh token.
+//! back again with the provider's refresh token, of which a user has one,
+//! kept in the users' store, for every device they are signed in on.
 //!
 //! Nothing here touches a game. Sessions are not game state, and real time
 //! is only compared with their ends.
@@ -10,7 +11,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use jsonwebtoken::jwk::JwkSet;
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation};
@@ -20,7 +21,7 @@ use rustls::pki_types::pem::PemObject;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use charming_rpg_storage::{Standing, UserRecord, UserStore};
+use charming_rpg_storage::{RenewalTurn, Standing, UserRecord, UserStore};
 
 /// How long a session lasts before it must be refreshed. A user removed at
 /// the provider is refused at the next refresh, so at most this late.
@@ -50,6 +51,20 @@ const PROVIDER_KEPT_MS: u64 = 5 * 60 * 1000;
 const FAILING_MS: u64 = 60 * 1000;
 /// How long a failing refresh is remembered, so those never tried again go.
 const FAILING_KEPT_MS: u64 = 24 * 60 * 60 * 1000;
+/// How long one device has the turn at renewing its user's sign-in, if it
+/// never says it is done, as its server stopped. Longer than a renewal can
+/// take, so no other uses the provider's token beside it: the provider asked
+/// for the token and for its keys, and the users' database read.
+const RENEWAL_TURN_MS: u64 = 30 * 1000;
+const _: () = assert!(RENEWAL_TURN_MS / 1000 >= 2 * PROVIDER_TIMEOUT.as_secs() + 5);
+/// How long another device waits for that turn before it is told to try
+/// again, and how often it looks. It has one of the server's few turns at
+/// signing in as it waits, so not long.
+const RENEWAL_WAIT: Duration = Duration::from_secs(5);
+const RENEWAL_LOOK: Duration = Duration::from_millis(50);
+/// How long a refresh token of this server's is good for, as long as the
+/// stack's Dex keeps one which is not used. Each refresh gives a new one.
+pub const REFRESH_SECONDS: u64 = 30 * 24 * 3600;
 
 pub struct OidcConfig {
     /// The issuer's URL, exactly as the provider says it.
@@ -118,6 +133,9 @@ pub enum SignInError {
     Failed(String),
     /// The user could not be recorded.
     Store(String),
+    /// Another device of the user's is being renewed, and was not done in
+    /// `RENEWAL_WAIT`.
+    Busy,
 }
 
 impl std::fmt::Display for SignInError {
@@ -129,6 +147,10 @@ impl std::fmt::Display for SignInError {
                 write!(f, "the identity provider failed: {e}")
             }
             SignInError::Store(e) => write!(f, "the user could not be recorded: {e}"),
+            SignInError::Busy => write!(
+                f,
+                "this sign-in is being renewed on another device; try again in a moment"
+            ),
         }
     }
 }
@@ -177,6 +199,11 @@ struct SessionClaims {
 /// its refreshes too. The provider's token can be read in it, as it was
 /// given to the client before, but is no use without the client's secret,
 /// which only this server has.
+///
+/// The provider may keep one token for each user, as Dex does, so the one in
+/// here is no use once another device has signed in or been renewed: the
+/// users' store has the newest, which is tried first, and this one is for
+/// when the store cannot be read, or has lost it.
 #[derive(Serialize, Deserialize)]
 struct RefreshClaims {
     iss: String,
@@ -184,6 +211,17 @@ struct RefreshClaims {
     sub: String,
     signed_at: u64,
     provider: String,
+    /// When it is no longer good, in seconds since the Unix epoch. One from
+    /// before has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    exp: Option<u64>,
+}
+
+/// A turn at renewing a user's sign-in: until when, and the provider's token
+/// for them it was given.
+struct Turn {
+    until: u64,
+    token: Option<String>,
 }
 
 /// A user as an ID token says, and whether their email is verified.
@@ -631,7 +669,7 @@ impl SignIn {
         now_ms: u64,
     ) -> Result<Signed, SignInError> {
         let refresh_token = match refresh_token {
-            Some(provider) => Some(self.refresh_for(&checked.user, provider, signed_at)?),
+            Some(provider) => Some(self.refresh_for(&checked.user, provider, signed_at, now_ms)?),
             None => None,
         };
         Ok(Signed {
@@ -648,6 +686,7 @@ impl SignIn {
         user: &User,
         provider: String,
         signed_at: u64,
+        now_ms: u64,
     ) -> Result<String, SignInError> {
         let claims = RefreshClaims {
             iss: SESSION_ISSUER.into(),
@@ -655,6 +694,7 @@ impl SignIn {
             sub: user.id.clone(),
             signed_at,
             provider,
+            exp: Some(now_ms / 1000 + REFRESH_SECONDS),
         };
         jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.signing)
             .map_err(|e| SignInError::Provider(format!("cannot make a refresh token: {e}")))
@@ -666,6 +706,7 @@ impl SignIn {
         validation.set_issuer(&[SESSION_ISSUER]);
         validation.set_audience(&[REFRESH_AUDIENCE]);
         validation.set_required_spec_claims(&["iss", "aud", "sub"]);
+        // Time comes from the server's clock, in `refresh`
         validation.validate_exp = false;
         jsonwebtoken::decode::<RefreshClaims>(token, &self.checking, &validation)
             .ok()
@@ -694,45 +735,204 @@ impl SignIn {
         self.users
             .save_user(&record_of(&checked.user), now_ms)
             .map_err(|e| SignInError::Store(e.0))?;
+        if let Some(token) = &refresh_token {
+            self.keep_token(&checked.user.id, token);
+        }
         self.signed(checked, refresh_token, now_ms, now_ms)
     }
 
-    /// The provider gives each refresh token one use, so by the time the user
-    /// is recorded the client's is gone. A failure to record them is only
-    /// reported: refusing would sign them out over something they can't fix,
-    /// and the next sign-in or refresh records them.
+    /// Keeps the provider's token for every device of the user's. A failure
+    /// is only reported: the device just signed in has it too.
+    fn keep_token(&self, user: &str, token: &str) {
+        if let Err(e) = self.users.keep_provider_token(user, token) {
+            tracing::warn!("the provider's token for a user was not kept: {}", e.0);
+        }
+    }
+
+    /// A new session for a refresh token.
     ///
     /// `refresh_token` is this server's, or the provider's own, as a client
     /// was given before this server kept when its user signed in. Either is
     /// refused once the user's sessions are ended, the provider's whenever
     /// they were.
     pub fn refresh(&self, refresh_token: &str, now_ms: u64) -> Result<Signed, SignInError> {
-        let kept = self.kept_refresh(refresh_token);
-        let provider = kept.as_ref().map_or(refresh_token, |k| k.provider.as_str());
-        let form = [("grant_type", "refresh_token"), ("refresh_token", provider)];
-        // Who is blocked, and whose sessions ended, is read afresh here
-        let answer = self.tokens(&self.discover(now_ms)?, &form, now_ms);
-        let (checked, next) = self.held_failing(provider, answer, now_ms)?;
-        if let Some(kept) = &kept
-            && kept.sub != checked.user.id
-        {
+        let Some(kept) = self.kept_refresh(refresh_token) else {
+            return self.refresh_with_the_providers(refresh_token, now_ms);
+        };
+        if kept.exp.is_some_and(|exp| exp <= now_ms / 1000) {
             return Err(SignInError::Refused(
-                "that refresh token is not for the user the provider says it is".into(),
+                "this sign-in was not used for too long; sign in again".into(),
             ));
         }
-        let signed_at = kept.as_ref().map(|k| k.signed_at);
+        // Before the provider is asked, so a session which was ended does not
+        // use up the token of those which were not. What another server ended
+        // since this one last looked is seen as the answer is checked
+        self.not_ended(&kept.sub, Some(kept.signed_at))?;
+        // Kept for five minutes, and read before the turn, which it would
+        // make longer
+        let provider = self.discover(now_ms)?;
+        let (checked, next) = self.renewed(&provider, &kept, now_ms)?;
+        self.signed(checked, next, kept.signed_at, now_ms)
+    }
+
+    /// A refresh with the provider's own token, whose user is not known until
+    /// the provider says.
+    fn refresh_with_the_providers(&self, token: &str, now_ms: u64) -> Result<Signed, SignInError> {
+        let provider = self.discover(now_ms)?;
+        let (checked, next) = self.ask_to_renew(&provider, token, now_ms)?;
+        self.not_ended(&checked.user.id, None)?;
+        self.record_refreshed(&checked.user, now_ms);
+        if let Some(next) = &next {
+            self.keep_token(&checked.user.id, next);
+        }
+        self.signed(checked, next, now_ms, now_ms)
+    }
+
+    /// Who the provider says a user is now, and its next token for them.
+    ///
+    /// The provider may keep one token for each user, and gives each one use,
+    /// so every device is renewed by the newest, from the users' store, and
+    /// one at a time. The device's own is tried if that is refused, as the
+    /// store may have been restored from a copy, or not written; and one
+    /// which came to the store meanwhile, from signing in, is tried too.
+    fn renewed(
+        &self,
+        provider: &Discovery,
+        kept: &RefreshClaims,
+        now_ms: u64,
+    ) -> Result<(Checked, Option<String>), SignInError> {
+        let mut tried: BTreeSet<String> = BTreeSet::new();
+        let mut refused = None;
+        loop {
+            let turn = self.turn(&kept.sub, now_ms)?;
+            let stored = turn.as_ref().and_then(|t| t.token.as_ref());
+            let Some(token) = stored
+                .into_iter()
+                .chain([&kept.provider])
+                .find(|token| !tried.contains(*token))
+                .cloned()
+            else {
+                self.finish(&kept.sub, turn.as_ref(), None);
+                // Tried once at least, so there is a refusal
+                return Err(refused.unwrap_or(SignInError::Busy));
+            };
+            let answer = match self.ask_to_renew(provider, &token, now_ms) {
+                Ok((checked, _)) if checked.user.id != kept.sub => Err(SignInError::Refused(
+                    "that refresh token is not for the user the provider says it is".into(),
+                )),
+                answer => answer,
+            };
+            match answer {
+                Ok((checked, next)) => {
+                    let ended = self.not_ended(&kept.sub, Some(kept.signed_at));
+                    // With no turn, the store could not be read, and waiting
+                    // for it again could lose the answer
+                    if turn.is_some() && ended.is_ok() {
+                        self.record_refreshed(&checked.user, now_ms);
+                    }
+                    // A session found to have ended only now, on another
+                    // server, has used up the token of the user's others,
+                    // which are given the next. With none kept there are none
+                    let others = ended.is_ok() || stored.is_some();
+                    let keep = next.as_deref().filter(|_| others);
+                    self.finish(&kept.sub, turn.as_ref(), keep);
+                    ended?;
+                    return Ok((checked, next));
+                }
+                Err(e) => {
+                    self.finish(&kept.sub, turn.as_ref(), None);
+                    if !matches!(e, SignInError::Refused(_)) {
+                        return Err(e);
+                    }
+                    tried.insert(token);
+                    refused.get_or_insert(e);
+                }
+            }
+        }
+    }
+
+    /// The turn at renewing a user, once no other device of theirs has it, or
+    /// none if the store cannot be read, which stops nobody being renewed: a
+    /// device has a token of its own.
+    fn turn(&self, user: &str, now_ms: u64) -> Result<Option<Turn>, SignInError> {
+        let began = Instant::now();
+        loop {
+            let waited = began.elapsed();
+            let now = now_ms.saturating_add(u64::try_from(waited.as_millis()).unwrap_or(u64::MAX));
+            let until = now.saturating_add(RENEWAL_TURN_MS);
+            match self.users.claim_renewal(user, now, until) {
+                Ok(RenewalTurn::Given(token)) => return Ok(Some(Turn { until, token })),
+                Ok(RenewalTurn::Taken) if waited >= RENEWAL_WAIT => return Err(SignInError::Busy),
+                Ok(RenewalTurn::Taken) => std::thread::sleep(RENEWAL_LOOK),
+                Err(e) => {
+                    tracing::warn!("the provider's token for a user could not be read: {}", e.0);
+                    return Ok(None);
+                }
+            }
+        }
+    }
+
+    /// Ends a turn, keeping the provider's `next` token for the user's other
+    /// devices. A failure is only reported: the turn ends by itself, and the
+    /// device renewed has the token.
+    fn finish(&self, user: &str, turn: Option<&Turn>, next: Option<&str>) {
+        let Some(turn) = turn else {
+            return;
+        };
+        if let Err(e) = self
+            .users
+            .finish_renewal(user, turn.until, turn.token.as_deref(), next)
+        {
+            tracing::warn!("a renewal was not finished in the users' store: {}", e.0);
+        }
+    }
+
+    /// Records a user as their session is refreshed. The provider gives each
+    /// refresh token one use, so by now the client's is gone, and a failure
+    /// is only reported: refusing would sign them out over something they
+    /// can't fix, and the next sign-in or refresh records them.
+    fn record_refreshed(&self, user: &User, now_ms: u64) {
+        if let Err(e) = self.users.save_user(&record_of(user), now_ms) {
+            tracing::warn!("a refresh did not record its user: {}", e.0);
+        }
+    }
+
+    /// Refused if an operator blocked `user`.
+    fn not_blocked(known: &Known, user: &str) -> Result<(), SignInError> {
+        if known.standing.blocked.contains(user) {
+            return Err(SignInError::Refused(
+                "an operator of this server has stopped this account signing in. Ask whoever runs it"
+                    .into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Refused if the sessions of `user` signed in at `signed_at` were ended,
+    /// or, which ends them too and is said first, `user` is blocked.
+    fn not_ended(&self, user: &str, signed_at: Option<u64>) -> Result<(), SignInError> {
         let known = self.known.read().unwrap_or_else(PoisonError::into_inner);
-        if Self::ended(&known, &checked.user.id, signed_at) {
+        Self::not_blocked(&known, user)?;
+        if Self::ended(&known, user, signed_at) {
             return Err(SignInError::Refused(
                 "this session was ended, by signing out or by an operator of this server; sign in again"
                     .into(),
             ));
         }
-        drop(known);
-        if let Err(e) = self.users.save_user(&record_of(&checked.user), now_ms) {
-            tracing::warn!("a refresh did not record its user: {}", e.0);
-        }
-        self.signed(checked, next, signed_at.unwrap_or(now_ms), now_ms)
+        Ok(())
+    }
+
+    /// Asks the provider to renew a sign-in by its own `token`. Who is
+    /// blocked, and whose sessions ended, is read afresh here.
+    fn ask_to_renew(
+        &self,
+        provider: &Discovery,
+        token: &str,
+        now_ms: u64,
+    ) -> Result<(Checked, Option<String>), SignInError> {
+        let form = [("grant_type", "refresh_token"), ("refresh_token", token)];
+        let answer = self.tokens(provider, &form, now_ms);
+        self.held_failing(token, answer, now_ms)
     }
 
     /// The provider's answer to a refresh with its `token`, where a failure
@@ -815,12 +1015,7 @@ impl SignIn {
         // Read afresh, as signing in is where a block is first met
         read_standing(self.users.as_ref(), &self.known);
         let known = self.known.read().unwrap_or_else(PoisonError::into_inner);
-        if known.standing.blocked.contains(&claims.sub) {
-            return Err(SignInError::Refused(
-                "an operator of this server has stopped this account signing in. Ask whoever runs it"
-                    .into(),
-            ));
-        }
+        Self::not_blocked(&known, &claims.sub)?;
         let gm =
             admin || self.gms.is_empty() || named_gm || known.standing.gms.contains(&claims.sub);
         Ok(Checked {

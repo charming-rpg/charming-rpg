@@ -16,8 +16,8 @@ use charming_rpg_engine::world::Value;
 use charming_rpg_storage::{
     Agreement, AgreementSignature, AppliedEdit, Character, DESIGN_VERSIONS_KEPT, DRAFT_KEPT_IDLE,
     Design, INVITE_KEPT_AFTER_EXPIRY, Invite, MemoryUsers, Placement, PostgresUsers, Publishing,
-    RemovalAsk, Role, SavedPool, SignatureKept, TakenBack, TestKind, UserKey, UserRecord,
-    UserStore, WelcomeRead, WelcomeWords, WorldRole,
+    RemovalAsk, RenewalTurn, Role, SavedPool, SignatureKept, TakenBack, TestKind, UserKey,
+    UserRecord, UserStore, WelcomeRead, WelcomeWords, WorldRole,
 };
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -1225,6 +1225,91 @@ fn memory_users_keep_what_operators_say() {
 
 /// The first sign-in page: what the operators say on it, and each user's
 /// latest read, removed with them (see Reading it recorded in MVP62.md).
+/// One provider's token for each user, used by one device at a time.
+fn exercise_renewals(store: &dyn UserStore) {
+    let given = |token: Option<&str>| RenewalTurn::Given(token.map(String::from));
+    let (ann, bob) = (user(store), user(store));
+    // None kept yet, and nobody else's turn is taken with hers
+    assert_eq!(store.claim_renewal(&ann, 100, 130).unwrap(), given(None));
+    assert_eq!(
+        store.claim_renewal(&ann, 110, 140).unwrap(),
+        RenewalTurn::Taken
+    );
+    assert_eq!(store.claim_renewal(&bob, 110, 140).unwrap(), given(None));
+    // Finished, what the provider gave is the next one's
+    store
+        .finish_renewal(&ann, 130, None, Some("first"))
+        .unwrap();
+    assert_eq!(
+        store.claim_renewal(&ann, 111, 141).unwrap(),
+        given(Some("first"))
+    );
+    // Finished with nothing new, the one kept stays
+    store
+        .finish_renewal(&ann, 141, Some("first"), None)
+        .unwrap();
+    assert_eq!(
+        store.claim_renewal(&ann, 112, 142).unwrap(),
+        given(Some("first"))
+    );
+    // A turn never finished, as its server stopped, is over at its end
+    assert_eq!(
+        store.claim_renewal(&ann, 141, 171).unwrap(),
+        RenewalTurn::Taken
+    );
+    assert_eq!(
+        store.claim_renewal(&ann, 142, 172).unwrap(),
+        given(Some("first"))
+    );
+    // and one finished late does not end the turn which came after it
+    store
+        .finish_renewal(&ann, 142, Some("first"), None)
+        .unwrap();
+    assert_eq!(
+        store.claim_renewal(&ann, 143, 173).unwrap(),
+        RenewalTurn::Taken
+    );
+    // Signing in meanwhile gives a token of its own, which wins
+    assert!(store.keep_provider_token(&ann, "signed in").unwrap());
+    store
+        .finish_renewal(&ann, 172, Some("first"), Some("second"))
+        .unwrap();
+    assert_eq!(
+        store.claim_renewal(&ann, 144, 174).unwrap(),
+        given(Some("signed in"))
+    );
+    // So does signing out, which forgets it
+    assert!(store.end_sessions(&ann, 145).unwrap());
+    store
+        .finish_renewal(&ann, 174, Some("signed in"), Some("third"))
+        .unwrap();
+    assert_eq!(store.claim_renewal(&ann, 146, 176).unwrap(), given(None));
+    // Someone not recorded has nothing kept, and is never kept waiting
+    assert!(!store.keep_provider_token("nobody", "a token").unwrap());
+    for now in [1, 2] {
+        assert_eq!(store.claim_renewal("nobody", now, 30).unwrap(), given(None));
+    }
+    store
+        .finish_renewal("nobody", 30, None, Some("a token"))
+        .unwrap();
+}
+
+/// Of many devices asking at once, one is given the turn.
+fn exercise_renewals_at_once(store: &dyn UserStore) {
+    let ann = user(store);
+    let given = std::thread::scope(|s| {
+        let asking: Vec<_> = (0..8)
+            .map(|_| s.spawn(|| store.claim_renewal(&ann, 100, 130).unwrap()))
+            .collect();
+        asking
+            .into_iter()
+            .map(|a| a.join().unwrap())
+            .filter(|turn| *turn != RenewalTurn::Taken)
+            .count()
+    });
+    assert_eq!(given, 1);
+}
+
 fn exercise_welcome(store: &dyn UserStore) {
     let ann = user(store);
     let bob = user(store);
@@ -1523,6 +1608,12 @@ fn exercise_agreements(store: &dyn UserStore) {
 }
 
 #[test]
+fn memory_users_take_turns_at_renewing() {
+    exercise_renewals(&MemoryUsers::new());
+    exercise_renewals_at_once(&MemoryUsers::new());
+}
+
+#[test]
 fn memory_users_keep_agreements_and_their_signatures() {
     exercise_agreements(&MemoryUsers::new());
 }
@@ -1651,6 +1742,8 @@ fn postgres_users_keep_their_promises() {
     exercise_library(&PostgresUsers::open(&url).unwrap());
     exercise_portraits(&PostgresUsers::open(&url).unwrap());
     exercise_operators(&PostgresUsers::open(&url).unwrap());
+    exercise_renewals(&PostgresUsers::open(&url).unwrap());
+    exercise_renewals_at_once(&PostgresUsers::open(&url).unwrap());
     exercise_welcome(&PostgresUsers::open(&url).unwrap());
     exercise_removal_requests(&PostgresUsers::open(&url).unwrap());
     exercise_agreements(&PostgresUsers::open(&url).unwrap());

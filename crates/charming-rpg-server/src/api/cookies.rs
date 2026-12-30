@@ -279,8 +279,8 @@ pub(super) async fn cookie_session(
     let mut response = next.run(request).await;
     let unauthorised = response.status() == StatusCode::UNAUTHORIZED;
     // The provider may refuse to renew a sign-in whose session still holds,
-    // as when its user has signed in on another device since: that session is
-    // good for the rest of its hour. One which was ended, or whose user is
+    // as when its user took their leave back there: that session is good for
+    // the rest of its hour. One which was ended, or whose user is
     // blocked, does not hold
     let holds = || {
         session

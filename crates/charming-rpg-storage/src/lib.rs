@@ -34,9 +34,10 @@ pub use users::{
     Agreement, AgreementSignature, AppliedEdit, Character, Cleared, DESIGN_VERSIONS_KEPT,
     DESIGN_VERSIONS_NAMED, DRAFT_KEPT_IDLE, Design, DesignSummary, DesignVersion, DesignWorld,
     INVITE_KEPT_AFTER_EXPIRY, Invite, LibraryAsset, Lines, Member, OperatorAct, Placement,
-    PoolState, PortraitBack, PostgresUsers, Published, Publishing, RemovalAsk, Role, SavedPool,
-    SentBack, SignatureKept, Standing, StoredDraft, TakenBack, TestKind, UserKey, UserRecord,
-    UserStore, UserSummary, UsersError, WelcomeRead, WelcomeWords, WorldRole, lines_changed,
+    PoolState, PortraitBack, PostgresUsers, Published, Publishing, RemovalAsk, RenewalTurn, Role,
+    SavedPool, SentBack, SignatureKept, Standing, StoredDraft, TakenBack, TestKind, UserKey,
+    UserRecord, UserStore, UserSummary, UsersError, WelcomeRead, WelcomeWords, WorldRole,
+    lines_changed,
 };
 
 /// The version of the database layout, recorded in SQLite's `user_version`.

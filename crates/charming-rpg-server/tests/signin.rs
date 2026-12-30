@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::extract::{Form, State};
@@ -23,11 +24,14 @@ use tower::ServiceExt;
 use charming_rpg_engine::draft::Draft;
 use charming_rpg_engine::storage::Clock;
 use charming_rpg_engine::world::Value as GameValue;
-use charming_rpg_server::{Config, OidcConfig, SESSION_SECONDS, Tls, Worlds, router};
+use charming_rpg_server::{
+    Config, OidcConfig, REFRESH_SECONDS, SESSION_SECONDS, Tls, Worlds, router,
+};
 use charming_rpg_storage::{
     Agreement, AgreementSignature, Character, Invite, LibraryAsset, Member, MemoryUsers,
-    OperatorAct, Placement, RemovalAsk, Role, SignatureKept, Standing, StoredDraft, TakenBack,
-    UserKey, UserRecord, UserStore, UserSummary, UsersError, WelcomeRead, WelcomeWords, WorldRole,
+    OperatorAct, Placement, RemovalAsk, RenewalTurn, Role, SignatureKept, Standing, StoredDraft,
+    TakenBack, UserKey, UserRecord, UserStore, UserSummary, UsersError, WelcomeRead, WelcomeWords,
+    WorldRole,
 };
 
 mod support;
@@ -42,6 +46,8 @@ mod archives;
 mod cookies;
 #[path = "signin/designs.rs"]
 mod designs;
+#[path = "signin/devices.rs"]
+mod devices;
 #[path = "signin/editing.rs"]
 mod editing;
 #[path = "signin/fitting.rs"]
@@ -105,6 +111,12 @@ struct Script {
     /// How often its configuration and its keys were read.
     discovered: usize,
     keys_read: usize,
+    /// The one refresh token it keeps for its user, as Dex does: signing in
+    /// gives another in its place, and so does each refresh, and any other
+    /// token is refused. None gives every answer the same one, and takes any.
+    one_token: Option<u64>,
+    /// How long it takes over a refresh.
+    takes: Duration,
 }
 
 #[derive(Clone)]
@@ -139,12 +151,31 @@ async fn token(
     State(p): State<Provider>,
     Form(form): Form<BTreeMap<String, String>>,
 ) -> impl IntoResponse {
+    let sent = form.get("refresh_token").cloned();
+    let takes = {
+        let mut script = p.script.lock().unwrap();
+        script.forms.push(form);
+        script.takes
+    };
+    if sent.is_some() {
+        tokio::time::sleep(takes).await;
+    }
     let mut script = p.script.lock().unwrap();
-    script.forms.push(form);
+    let mut next = "next refresh".to_string();
+    if let Some(n) = script.one_token
+        && script.answer.is_ok()
+    {
+        if sent.is_some_and(|sent| sent != format!("refresh {n}")) {
+            let claimed = Json(json!({ "error": "invalid_request" }));
+            return (StatusCode::BAD_REQUEST, claimed);
+        }
+        script.one_token = Some(n + 1);
+        next = format!("refresh {}", n + 1);
+    }
     match &script.answer {
         Ok(id_token) => (
             StatusCode::OK,
-            Json(json!({ "id_token": id_token, "refresh_token": "next refresh" })),
+            Json(json!({ "id_token": id_token, "refresh_token": next })),
         ),
         Err("") => (script.refuses_with, Json(Value::Null)),
         Err(e) => (script.refuses_with, Json(json!({ "error": e }))),
@@ -179,6 +210,8 @@ async fn start_provider() -> (String, Arc<Mutex<Script>>) {
         says_issuer: None,
         discovered: 0,
         keys_read: 0,
+        one_token: None,
+        takes: Duration::ZERO,
     }));
     let app = Router::new()
         .route("/.well-known/openid-configuration", get(discovery))
@@ -333,6 +366,19 @@ impl Stack {
             Some(json!({ "refresh_token": refresh_token })),
         )
         .await
+    }
+
+    /// The provider keeps one refresh token for its user from now on, each
+    /// used once, as Dex does.
+    fn keeps_one_token(&self) {
+        self.script.lock().unwrap().one_token = Some(0);
+    }
+
+    /// The provider's refresh tokens it has been sent, in order.
+    fn tokens_sent(&self) -> Vec<String> {
+        let script = self.script.lock().unwrap();
+        let sent = script.forms.iter().filter_map(|f| f.get("refresh_token"));
+        sent.cloned().collect()
     }
 
     async fn status_of_me(&self, session: &str) -> StatusCode {
@@ -1085,6 +1131,27 @@ impl UserStore for Flaky {
 
     fn end_sessions(&self, user: &str, at: u64) -> Result<bool, UsersError> {
         self.users.end_sessions(user, at)
+    }
+
+    fn keep_provider_token(&self, user: &str, token: &str) -> Result<bool, UsersError> {
+        self.users.keep_provider_token(user, token)
+    }
+
+    fn claim_renewal(&self, user: &str, now: u64, until: u64) -> Result<RenewalTurn, UsersError> {
+        if self.down.load(Ordering::SeqCst) {
+            return Err(UsersError("connection closed".into()));
+        }
+        self.users.claim_renewal(user, now, until)
+    }
+
+    fn finish_renewal(
+        &self,
+        user: &str,
+        until: u64,
+        read: Option<&str>,
+        next: Option<&str>,
+    ) -> Result<(), UsersError> {
+        self.users.finish_renewal(user, until, read, next)
     }
 
     fn remove_user(&self, user: &str) -> Result<bool, UsersError> {

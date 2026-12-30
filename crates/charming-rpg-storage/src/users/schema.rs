@@ -2,7 +2,7 @@
 
 /// The steps from an empty database to the current layout. Only ever added
 /// to: each runs once, in order, and the number done is in `schema_version`.
-pub(super) const MIGRATIONS: [&str; 29] = [
+pub(super) const MIGRATIONS: [&str; 30] = [
     "
 CREATE TABLE users (
     id TEXT PRIMARY KEY,
@@ -332,5 +332,12 @@ ALTER TABLE characters ADD COLUMN IF NOT EXISTS portrait TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS removal_asked BIGINT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS removal_turned_down BIGINT;
 ALTER TABLE welcome ADD COLUMN IF NOT EXISTS contact TEXT;
+",
+    // The provider's newest refresh token for a user, which every device of
+    // theirs is renewed by, and until when one of them has its turn at it
+    // (see Sessions in docs/server/signing-in.md)
+    "
+ALTER TABLE users ADD COLUMN IF NOT EXISTS provider_token TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS renewing_until BIGINT;
 ",
 ];

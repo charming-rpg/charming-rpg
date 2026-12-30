@@ -485,9 +485,9 @@ async fn the_page_refreshes_by_its_cookie_and_signing_out_takes_the_cookies_away
     assert_eq!(cleared.len(), 3, "{cleared:?}");
 }
 
-/// The provider refuses to renew a sign-in whose session still holds, as Dex
-/// does once its user has signed in on another device: the session is left,
-/// and good for the rest of its hour. The cookies go once it has run out.
+/// The provider refuses to renew a sign-in whose session still holds, as when
+/// its user took their leave back there: the session is left, and good for
+/// the rest of its hour. The cookies go once it has run out.
 #[tokio::test]
 async fn a_refused_refresh_leaves_a_session_which_still_holds() {
     let stack = stack().await;
