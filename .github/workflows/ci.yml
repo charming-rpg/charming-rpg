@@ -157,13 +157,17 @@ jobs:
           rustup toolchain install "$IMAGE_RUST" --profile minimal
           rustup default "$NIGHTLY"
 
-      # The build is kept on the container's own disk, outside the checkout,
-      # which each run cleans: so a run builds only what changed. GitHub's
+      # The build is kept in the container's memory, or on its own disk where
+      # it has none set aside, outside the checkout, which each run cleans: so
+      # a run builds only what changed. A run adds up to 11 GB. GitHub's
       # cache is not used: on the job's first run here it took 7 minutes to
       # download 13.5 GB, saved where the checkout's path differed, so most
       # was built again. Cargo's downloads stay in the runner's home as well
-      - name: Keep the build on the container's disk
-        run: echo "CARGO_TARGET_DIR=$HOME/target/charming" >> "$GITHUB_ENV"
+      - name: Keep the build in the container's memory
+        run: |
+          target=$(scripts/ci-target.sh charming 12)
+          echo "The build is in $target"
+          echo "CARGO_TARGET_DIR=$target" >> "$GITHUB_ENV"
 
       # The users' store is tested in a throwaway PostgreSQL, in Docker.
       # Every group runs, as CI is the record: the checkout's .git, and the

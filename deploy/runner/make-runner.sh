@@ -15,9 +15,10 @@
 # RUNNER_CONTAINER (charming-runner), RUNNER_REPO (charming-rpg/charming-rpg),
 # RUNNER_LABELS (charming-page), RUNNER_WORKFLOWS (this repository's
 # .github/workflows, whose pinned actions are cached), RUNNER_CPUS (12: how
-# many threads, or which, e.g. 8-15,24-31) and RUNNER_MEMORY (32GiB) choose
-# others, e.g. for a game system published apart in a repository of its own
-# (README.md).
+# many threads, or which, e.g. 8-15,24-31), RUNNER_MEMORY (32GiB) and
+# RUNNER_BUILD_MEMORY (none: how much of that memory keeps a build between
+# runs, e.g. 24G) choose others, e.g. for a game system published apart in a
+# repository of its own (README.md).
 set -eu
 
 NAME=${RUNNER_CONTAINER:-charming-runner}
@@ -26,6 +27,7 @@ LABELS=${RUNNER_LABELS:-charming-page}
 WORKFLOWS=${RUNNER_WORKFLOWS:-$(cd "$(dirname "$0")/../.." && pwd)/.github/workflows}
 CPUS=${RUNNER_CPUS:-12}
 MEMORY=${RUNNER_MEMORY:-32GiB}
+BUILD_MEMORY=${RUNNER_BUILD_MEMORY:-}
 
 if ! lxc info "$NAME" >/dev/null 2>&1; then
     lxc launch ubuntu:24.04 "$NAME" \
@@ -61,6 +63,24 @@ lxc exec "$NAME" -- sh -eu -c '
     chmod 440 /etc/sudoers.d/runner
     systemctl enable --now docker
 '
+
+# Memory set aside for a build, which scripts/ci-target.sh puts there: a tmpfs
+# of a fixed size, so a build which outgrows it fails, and does not take the
+# container's other memory. It is empty after the container restarts
+if [ -n "$BUILD_MEMORY" ]; then
+    # shellcheck disable=SC2016 # expanded inside the container
+    lxc exec "$NAME" --env SIZE="$BUILD_MEMORY" -- sh -eu -c '
+        at=/home/runner/target-memory
+        unit=$(systemd-escape --path --suffix=mount "$at")
+        printf "%s\n" "[Unit]" "Description=A CI build kept in memory" "[Mount]" "What=tmpfs" "Where=$at" "Type=tmpfs" \
+            "Options=size=$SIZE,mode=0755,uid=$(id -u runner),gid=$(id -g runner),nosuid,nodev" \
+            "[Install]" "WantedBy=multi-user.target" >"/etc/systemd/system/$unit"
+        systemctl daemon-reload
+        systemctl enable --quiet "$unit"
+        # One there already is given the size, and keeps the build in it
+        if mountpoint -q "$at"; then mount -o "remount,size=$SIZE" "$at"; else systemctl start "$unit"; fi
+    '
+fi
 
 # The runner itself, the latest release, checked against the checksum its
 # release notes give

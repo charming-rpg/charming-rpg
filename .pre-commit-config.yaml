@@ -200,6 +200,15 @@ repos:
         files: ^scripts/(test-prune|prune-target)\.sh$
         pass_filenames: false
 
+      # Where scripts/ci-target.sh puts a CI job's build, with stand-ins for
+      # the runner's memory
+      - id: test-ci-target
+        name: tests, scripts/ci-target.sh
+        language: system
+        entry: scripts/test-ci-target.sh
+        files: ^scripts/(test-)?ci-target\.sh$
+        pass_filenames: false
+
       # What a change is given to run: which page tests, and which groups on
       # a push. The page tests are among its files, as it names some
       - id: test-picks

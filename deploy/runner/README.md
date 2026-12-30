@@ -9,11 +9,12 @@ a machine of a maintainer's, a self-hosted runner labelled `charming-page`.
 The tests job, every group of `scripts/test.sh`, which took half an hour on
 GitHub's runners, runs there too, in a container of its own labelled
 `charming-tests`, made by the same script. It keeps its build in the
-container, in `~/target/charming`, pruned after each run, so a run builds
-only what changed:
+container's memory, pruned after each run, so a run builds only what changed
+and the disk is not written to (see Keeping a build in memory):
 
 ```
-RUNNER_CONTAINER=charming-tests RUNNER_LABELS=charming-tests RUNNER_CPUS=10 deploy/runner/make-runner.sh
+RUNNER_CONTAINER=charming-tests RUNNER_LABELS=charming-tests RUNNER_CPUS=10 \
+RUNNER_MEMORY=48GiB RUNNER_BUILD_MEMORY=24G deploy/runner/make-runner.sh
 ```
 
 The repository is public, so anyone may open a pull request, and a pull
@@ -66,6 +67,16 @@ RUNNER_CPUS=8 RUNNER_MEMORY=24GiB deploy/runner/make-runner.sh
 ```
 
 Its repository must require approval for every outside contributor's workflow first, as Charming's does. `RUNNER_WORKFLOWS` names its workflows, whose pinned actions go in the runner's archive cache. Its workflow's `runs-on` names the label, `[self-hosted, fifth-ci]`, and installs rustup where the container has none.
+
+## Keeping a build in memory
+
+Each change to the engine builds nearly every test program again, about 10 GB, and an SSD wears by what is written to it. `RUNNER_BUILD_MEMORY`, e.g. `24G`, sets aside that much of the container's memory (`RUNNER_MEMORY`, which must leave room for the job as well) at `/home/runner/target-memory`, a tmpfs, and the tests job builds there. `scripts/ci-target.sh` chooses, before each run: the build is kept while there is room for what a run adds (12 GB), then its own crates are built again, and it is on the container's disk, in `~/target`, where no memory is set aside or it has no room. The size is fixed, so a build cannot take the memory of the rest of the job: one which outgrew it would fail, saying "No space left on device". A restart of the container empties it, and the next run builds everything, which takes a few minutes more.
+
+Running the script again with another size changes it, and keeps the build. To take it away:
+
+```
+lxc exec charming-tests -- systemctl disable --now 'home-runner-target\x2dmemory.mount'
+```
 
 ## Sharing the processor
 
