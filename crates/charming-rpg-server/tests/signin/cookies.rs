@@ -484,3 +484,48 @@ async fn the_page_refreshes_by_its_cookie_and_signing_out_takes_the_cookies_away
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(cleared.len(), 3, "{cleared:?}");
 }
+
+/// The provider refuses to renew a sign-in whose session still holds, as Dex
+/// does once its user has signed in on another device: the session is left,
+/// and good for the rest of its hour. The cookies go once it has run out.
+#[tokio::test]
+async fn a_refused_refresh_leaves_a_session_which_still_holds() {
+    let stack = stack().await;
+    let set = stack.page_signs_in("ann", "ann@example.org").await;
+    let cookies = cookie_header(&set);
+    let page = |cookies| {
+        [
+            ("cookie", cookies),
+            ("charming-page", "1"),
+            ("sec-fetch-site", "same-origin"),
+        ]
+    };
+    // As the page's model does by itself, half way through the hour
+    stack.pass_time(SESSION_SECONDS / 2);
+    stack.will_answer(Err("invalid_request"));
+    let refresh = "/api/v1/auth/refresh";
+    let (status, set_now, _, said) = stack
+        .browser("POST", refresh, &page(cookies.as_str()), Some(json!({})))
+        .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED, "{said}");
+    assert!(set_now.is_empty(), "{set_now:?}");
+    let (status, _, _, said) = stack
+        .browser("GET", "/api/v1/me", &page(cookies.as_str()), None)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+
+    // Run out, whether the browser still sends the session or has dropped it
+    stack.pass_time(SESSION_SECONDS / 2);
+    let refresh_only = format!(
+        "charming_refresh={}",
+        set_value(&set, "charming_refresh").unwrap()
+    );
+    for kept in [cookies.as_str(), refresh_only.as_str()] {
+        let (status, cleared, _, _) = stack
+            .browser("POST", refresh, &page(kept), Some(json!({})))
+            .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(cleared.len(), 3, "{cleared:?}");
+        assert!(cleared.iter().all(|c| c.contains("; Max-Age=0")));
+    }
+}

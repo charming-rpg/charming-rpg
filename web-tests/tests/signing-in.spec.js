@@ -474,6 +474,27 @@ test("a sign-in the provider will not renew is said before it runs out, and a ch
   await person.context.close();
 });
 
+test("signing in on a second device leaves the first signed in for the rest of its hour, and warned", async ({ browser }) => {
+  const first = await signedIn(browser, "leaver", {
+    model: "window",
+    beforeSignIn: (page) => page.addInitScript(() => (window.charmingModelLimits = { renewMs: 4000 })),
+  });
+  const { page } = first;
+  // Dex keeps one refresh token for each user, so this ends the first's
+  const second = await signedIn(browser, "leaver");
+  await expect(page.getByText("Your sign-in is running out and cannot be renewed.")).toBeVisible();
+  // The session's cookie is still there and good: what is asked is answered,
+  // and a reload is signed in
+  expect((await page.evaluate(() => charming.api("/me"))).user).toBeTruthy();
+  await page.reload();
+  await expect(page.getByText("Signed in as")).toBeVisible();
+  await expect(second.page.getByText("Signed in as")).toBeVisible();
+  expect(first.problems).toEqual([]);
+  expect(second.problems).toEqual([]);
+  await first.context.close();
+  await second.context.close();
+});
+
 test("a request signed in by the cookie, but not from the page, is refused", async ({ browser }) => {
   const gm = await signedIn(browser, "gm");
   // A form on another site cannot send `Charming-Page`; a script on this

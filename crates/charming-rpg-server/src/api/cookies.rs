@@ -236,7 +236,7 @@ fn route_of(request: &Request) -> &str {
 /// Lets the page's cookie authorise a request with no `Authorization`, as
 /// if it had sent its session there, once it is shown to come from the page
 /// if it may change anything. Takes the cookies away as the page signs out,
-/// and as a refresh they hold is refused.
+/// and as a refresh they hold is refused with no session left that is good.
 pub(super) async fn cookie_session(
     State(worlds): State<Arc<Worlds>>,
     mut request: Request,
@@ -278,12 +278,21 @@ pub(super) async fn cookie_session(
     }
     let mut response = next.run(request).await;
     let unauthorised = response.status() == StatusCode::UNAUTHORIZED;
-    // Signed out, whatever the server said, or the refresh refused, as the
-    // user's sessions were taken back: nothing is kept. A session refused
-    // alone is left, as it runs out by its `Max-Age`, and taking it away
-    // could take away the one a refresh has just set, if its answer came
-    // after
-    let clear = if signing_out || (refreshing && unauthorised) {
+    // The provider may refuse to renew a sign-in whose session still holds,
+    // as when its user has signed in on another device since: that session is
+    // good for the rest of its hour. One which was ended, or whose user is
+    // blocked, does not hold
+    let holds = || {
+        session
+            .as_deref()
+            .is_some_and(|t| worlds.session(t).is_some())
+    };
+    // Signed out, whatever the server said, or the refresh refused with no
+    // session which holds, as the user's sessions were taken back or have run
+    // out: nothing is kept. A session refused alone is left, as it runs out
+    // by its `Max-Age`, and taking it away could take away the one a refresh
+    // has just set, if its answer came after
+    let clear = if signing_out || (refreshing && unauthorised && !holds()) {
         jar.both_cleared().to_vec()
     } else {
         Vec::new()
