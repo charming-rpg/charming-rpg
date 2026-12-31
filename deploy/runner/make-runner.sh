@@ -17,7 +17,8 @@
 # .github/workflows, whose pinned actions are cached), RUNNER_CPUS (12: how
 # many threads, or which, e.g. 8-15,24-31), RUNNER_MEMORY (32GiB) and
 # RUNNER_BUILD_MEMORY (none: how much of that memory keeps a build between
-# runs, e.g. 24G) choose others, e.g. for a game system published apart in a
+# runs, e.g. 24G) and RUNNER_DOCKER_CACHE (20GB: how much of Docker's build
+# cache is kept) choose others, e.g. for a game system published apart in a
 # repository of its own (README.md).
 set -eu
 
@@ -28,6 +29,7 @@ WORKFLOWS=${RUNNER_WORKFLOWS:-$(cd "$(dirname "$0")/../.." && pwd)/.github/workf
 CPUS=${RUNNER_CPUS:-12}
 MEMORY=${RUNNER_MEMORY:-32GiB}
 BUILD_MEMORY=${RUNNER_BUILD_MEMORY:-}
+DOCKER_CACHE=${RUNNER_DOCKER_CACHE:-20GB}
 
 if ! lxc info "$NAME" >/dev/null 2>&1; then
     lxc launch ubuntu:24.04 "$NAME" \
@@ -62,6 +64,20 @@ lxc exec "$NAME" -- sh -eu -c '
     echo "runner ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/runner
     chmod 440 /etc/sudoers.d/runner
     systemctl enable --now docker
+'
+
+# Docker's own limit on its build cache is a share of the disk, terabytes of a
+# large one, so every image built was kept. It is one rule for all of it: from
+# defaultMaxUsedSpace, Docker makes a rule of its own which takes the Rust
+# build's cache (CHARMING_CACHE, in the Dockerfile) over 500 MB once it is two
+# days unused. Docker is restarted only when the limit changes, which stops a
+# job's containers: run this with no job running
+# shellcheck disable=SC2016 # expanded inside the container
+lxc exec "$NAME" --env CACHE="$DOCKER_CACHE" -- sh -eu -c '
+    at=/etc/docker/daemon.json
+    printf "%s\n" "{\"builder\": {\"gc\": {\"enabled\": true, \"policy\": [{\"all\": true, \"maxUsedSpace\": \"$CACHE\"}]}}}" >"$at.new"
+    dockerd --validate --config-file "$at.new" >/dev/null
+    if cmp -s "$at.new" "$at"; then rm "$at.new"; else mv "$at.new" "$at"; systemctl restart docker; fi
 '
 
 # Memory set aside for a build, which scripts/ci-target.sh puts there: a tmpfs

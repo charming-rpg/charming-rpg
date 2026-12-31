@@ -53,7 +53,11 @@ administrator of the repository:
    again after a change to the pins
 
 The container keeps Docker's build cache and Playwright's Chromium between
-runs, so a run after the first builds only what changed. While the machine
+runs, so a run after the first builds only what changed. The cache is kept to
+20 GB, or `RUNNER_DOCKER_CACHE`, the oldest going first: Docker's own limit is
+a share of the disk, and on a large one it had grown to 59 GB in nine days.
+Changing the limit restarts Docker in the container, so do it while no job
+runs. While the machine
 is off, the page job waits for it, for up to a day.
 
 ## A runner for a game system published apart
