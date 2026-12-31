@@ -23,9 +23,9 @@ axum-server = { version = "0.8", features = ["tls-rustls-no-provider"] }
 # P-256, and checked here (see Agreements recorded and signed in MVP62.md).
 # `p256` is the version jsonwebtoken has, so there is one of it.
 base64 = "0.22"
-charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
-charming-rpg-engine = { version = "0.2.0", path = "../charming-rpg-engine", features = ["trace"] }
-charming-rpg-storage = { version = "0.2.0", path = "../charming-rpg-storage" }
+charming-rpg-dsl = { version = "0.3.0", path = "../charming-rpg-dsl" }
+charming-rpg-engine = { version = "0.3.0", path = "../charming-rpg-engine", features = ["trace"] }
+charming-rpg-storage = { version = "0.3.0", path = "../charming-rpg-storage" }
 flate2 = "1"
 form_urlencoded = "1"
 futures-util = { version = "0.3", default-features = false }

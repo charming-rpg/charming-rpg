@@ -16,7 +16,7 @@ workspace = true
 trace = ["dep:tracing", "charming-rpg-dsl/trace"]
 
 [dependencies]
-charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
+charming-rpg-dsl = { version = "0.3.0", path = "../charming-rpg-dsl" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 num-bigint = "0.4"

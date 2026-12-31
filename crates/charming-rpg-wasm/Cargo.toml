@@ -29,8 +29,8 @@ maps = ["dep:charming-rpg-engine"]
 workshop = []
 
 [dependencies]
-charming-rpg-dsl = { version = "0.2.0", path = "../charming-rpg-dsl" }
-charming-rpg-engine = { version = "0.2.0", path = "../charming-rpg-engine", optional = true }
+charming-rpg-dsl = { version = "0.3.0", path = "../charming-rpg-dsl" }
+charming-rpg-engine = { version = "0.3.0", path = "../charming-rpg-engine", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

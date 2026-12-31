@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "charming-rpg-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "charming-rpg-dsl",
  "charming-rpg-engine",
@@ -329,7 +329,7 @@ dependencies = [
 
 [[package]]
 name = "charming-rpg-dsl"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hcl-edit",
  "semver",
@@ -341,7 +341,7 @@ dependencies = [
 
 [[package]]
 name = "charming-rpg-engine"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "charming-rpg-dsl",
  "num-bigint",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "charming-rpg-server"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -401,7 +401,7 @@ dependencies = [
 
 [[package]]
 name = "charming-rpg-storage"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "charming-rpg-dsl",
  "charming-rpg-engine",
@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "charming-rpg-wasm"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "charming-rpg-dsl",
  "charming-rpg-engine",
