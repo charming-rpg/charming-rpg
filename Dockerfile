@@ -2,6 +2,10 @@
 # which commit it is, as .git is not sent to the build (see build.rs).
 FROM rust:1.96-slim-bookworm@sha256:e18a79fc84dfcfc3ab5ba72290398a644c135c97eaa881447fddc354ee4701a3 AS builder
 
+# What builds the page's modules, before the source is copied: it is fetched
+# once and kept, not fetched and stored again at each change to the source
+RUN rustup target add wasm32-unknown-unknown
+
 WORKDIR /app
 COPY . .
 
@@ -11,7 +15,6 @@ ENV CHARMING_COMMIT=${CHARMING_COMMIT}
 
 RUN --mount=type=cache,id=registry-${CHARMING_CACHE},target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=target-${CHARMING_CACHE},target=/app/target,sharing=locked \
-    rustup target add wasm32-unknown-unknown && \
     scripts/build-module.sh && \
     cargo build --release --locked -p charming-rpg-cli && \
     cp /app/target/release/charming-rpg /usr/local/bin/charming-rpg
