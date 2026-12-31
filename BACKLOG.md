@@ -2277,6 +2277,21 @@ Found by a review of the GM's side (see What is missing in docs/REVIEW_GM.md, an
 
 **Risk**: low. The page and GM edits, over what exists.
 
+## A new world tells its GM what to do first
+
+Asked for by the user, 2026-12-31. A GM who has just made a world is not told that the players must be invited, or what else a new world needs. **Invite a player** is in People, which the GM has to find (see People in docs/page/playing.md). Wanted, one of:
+
+* **The invitation offered first**: a world with no players opens, for its GM, with the way to invite them, so the GM knows to do that before anything else
+* **A New world wizard, or a checklist**, of everything a GM has to do in a new world, inviting the players among it
+
+To decide: which of the two. The first is the smaller, and could be the checklist's first line later.
+
+What a checklist might hold, to agree: the players invited, each to a seat; who plays each seat; the world's age line, and its lines and veils (MVP62.md); Discord linked, which is wanted as a step of New world already (Offered where the GM looks, in Deferred at the feature freeze); and the first session started. Each line would open the place where it is done, and tick itself from what the world has, not from what the GM says. It can be put away, and found again.
+
+It has to fit a world which needs no players: a design's test world, one with an automatic GM, a GM playing alone, and a server with no sign-in, which has no invitations.
+
+**Risk**: low. The page alone, as the server has the members, seats and invitations to read.
+
 ## Roles in a world: changing them, asking to join, and watching
 
 A role in a world only goes up, from an invitation (see Who is who in a world in docs/server/roles.md). Left out:
