@@ -1809,6 +1809,17 @@ This goes with points relative to an encounter's origin (see A prepared encounte
 
 **Risk**: low. The page alone, but for the value `points` in the shapes, which changes nothing the loader takes.
 
+## Blocks ragged on the right
+
+The user, 2027-01-01: in the workshop's blocks, a block inside another which is narrower than it leaves a ragged right-hand side. A block's labels and sockets line up on the left (see **A block's fields are in two columns** in docs/page/module.md), but each block is as wide as its own words (`width: fit-content` on `.blk`), and those in a parent's mouth are set at its left (`align-items: flex-start` on `.blk-mouth`, both in `style/17-blocks.css`), so each ends at a different place, with the canvas showing between it and its parent's edge.
+
+What it needs:
+* **One right edge in a block**: the blocks in a mouth as wide as the mouth, so they end together, a little inside their parent's edge, at every depth
+* **The parent's width as now**: as wide as its widest line or block, and no wider than the canvas. Blocks at the top of the canvas keep their own widths, unless seen side by side they look ragged too
+* **What is not a block keeps its width**: the slots and buttons at the foot of a mouth (+ let, the choice of an effect), and a socket, which is as wide as what it holds
+
+**Risk**: low. The stylesheet alone, most likely; a narrow canvas, a folded block and one held by an entity are to be looked at, with a test that the blocks in a mouth end at one edge.
+
 ## A character's attributes in the blocks: numbers aligned, sections nested, lists drawn
 
 In the workshop's blocks, an entity's attributes are one line each, in the order written, each socket where its label ends: Brannoc's block is eighteen lines of "Base Strength STR_BASE (16)", "Strength increase STR_BG (1)", "Saving throws SAVES (["STR", "CON"])", whose numbers wander left and right with the length of each label, and whose lists are the language's own text.
