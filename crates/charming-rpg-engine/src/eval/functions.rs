@@ -10,7 +10,7 @@ use charming_rpg_dsl::geometry::{
     Area, Grid, Measure, Point, Token, WallLine, direction, line_cells, steps_along,
 };
 use charming_rpg_dsl::model::{BlockKind, DEFAULT_SENSE, FunctionDef, MAX_MAP_SIDE, STOPS_MOVE};
-use charming_rpg_dsl::paths::{KnownMap, clear_between, search};
+use charming_rpg_dsl::paths::{KnownMap, clear_between, cut_off, search};
 
 use crate::maps;
 use crate::world::{EntityId, Use, Value};
@@ -169,7 +169,8 @@ impl<'a> Eval<'a> {
     }
 
     /// `inside`: whether an entity or a point is in an area, as `within` asks
-    /// of a selector. Nothing is inside no area, or an area on no map.
+    /// of a selector, and with a third, what blocks it, as `blocked_by` does.
+    /// Nothing is inside no area, or an area on no map.
     fn inside(&self, span: Option<Span>, values: &[Value], scope: &Scope) -> Result<Value> {
         let area = match &values[1] {
             Value::Null => return Ok(Value::Bool(false)),
@@ -189,10 +190,28 @@ impl<'a> Eval<'a> {
             return Ok(Value::Bool(false));
         };
         let grid = held.def.grid;
+        // What may cut a place off from where the area starts
+        let by = match values.get(2) {
+            None | Some(Value::Null) => &[][..],
+            Some(Value::List(names)) => names,
+            Some(one) => std::slice::from_ref(one),
+        };
+        let walls = by
+            .iter()
+            .map(|what| match what {
+                Value::String(what) => self.walls_of(map, what),
+                other => Err(EvalError::new(
+                    span,
+                    format!(
+                        "`inside` needs \"move\" or a sense as what blocks the area, not {}",
+                        other.type_name()
+                    ),
+                )),
+            })
+            .collect::<Result<Vec<_>>>()?;
         Ok(Value::Bool(match &values[0] {
             Value::Null => false,
             Value::Entity(id) => {
-                let walls = None;
                 let clause = AreaClause {
                     area,
                     map,
@@ -205,6 +224,7 @@ impl<'a> Eval<'a> {
                 let diagonals = self.game.diagonals();
                 let measure = Measure { grid, diagonals };
                 measure.covers(&area, *p).unwrap_or(false)
+                    && !cut_off(&grid, &walls, area.origin(), *p)
             }
             other => {
                 return Err(EvalError::new(

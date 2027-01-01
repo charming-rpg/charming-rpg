@@ -16,7 +16,9 @@ use charming_rpg_dsl::model::{
     AreaDef, FogMode, FunctionDef, GameDefinition, MapDef, PathDef, PointDef, STOPS_MOVE,
     STOPS_SENSES, SpaceDef, SpaceWords, TerrainDef, Wants,
 };
-use charming_rpg_dsl::paths::{KnownMap, Reach, RouteStep, clear_between, route_steps, search};
+use charming_rpg_dsl::paths::{
+    KnownMap, Reach, RouteStep, clear_between, cut_off, route_steps, search,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::eval::{Eval, EvalError, Scope};
@@ -223,6 +225,7 @@ impl<'a> Reads<'a> {
             }
             Wants::Area(def) => {
                 self.words.extend(def.needs.clone());
+                self.words.extend(def.blocked_by.iter().cloned());
                 self.look(&def.shape, Some(Each::Point), false)
                     && self.optional(def.from.as_ref(), None)
                     && self.optional(def.range.as_ref(), None)
@@ -508,12 +511,20 @@ pub(crate) fn area_on(
         }
     };
     let measure = known.measure();
-    let cells = measure.covered(&shape);
+    // What the walls known of cut off from where it starts is not covered
+    let walls: Vec<_> = def
+        .blocked_by
+        .iter()
+        .map(|what| known.walls_stopping(what))
+        .collect();
+    let reached = |c: &Point| !cut_off(&known.grid, &walls, shape.origin(), *c);
+    let mut cells = measure.covered(&shape);
+    cells.retain(reached);
     let entities = known
         .tokens
         .iter()
         .filter(|(_, token)| {
-            let covered = |c: &Point| measure.covers(&shape, *c) == Some(true);
+            let covered = |c: &Point| measure.covers(&shape, *c) == Some(true) && reached(c);
             let footprint = known.grid.footprint(*token);
             // A cone's point of origin is not in it (SRD 5.2.1, Areas of
             // Effect), so what stands there, its caster, is not covered

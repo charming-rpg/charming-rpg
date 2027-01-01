@@ -218,6 +218,14 @@ pub fn clear_between(grid: &Grid, walls: &[Segment], a: Token, b: Token) -> bool
     })
 }
 
+/// Whether a place is cut off from where an area starts: every one of `walls`,
+/// the lines which stop each thing its `blocked_by` names, stops the line to
+/// it. Nothing named cuts nothing off.
+pub fn cut_off(grid: &Grid, walls: &[Vec<Segment>], origin: Point, to: Point) -> bool {
+    let [from, to] = [origin, to].map(|at| Token::grounded(at, Decimal::ZERO));
+    !walls.is_empty() && walls.iter().all(|w| !clear_between(grid, w, from, to))
+}
+
 /// Whether two tokens take up the same ground. Circles which only touch
 /// leave room.
 pub fn overlap(grid: &Grid, a: Token, b: Token) -> bool {

@@ -82,6 +82,8 @@ Area::Line.from: Point
 Area::Line.to: Point
 Area::Line.width: text
 AreaDef.ask: Expr
+AreaDef.blocked_by: list
+AreaDef.blocked_by[]: text
 AreaDef.range: Expr
 AreaDef.shape: Expr
 AreaDef.span: Span

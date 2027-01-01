@@ -669,6 +669,12 @@ pub const INPUT_AREA: Shape = Shape {
             )
         },
         field(
+            "blocked_by",
+            Value::Any,
+            Optional,
+            "Leaves out what is cut off from where it starts: `\"move\"`, a sense, or a list, where all of them are stopped",
+        ),
+        field(
             "ask",
             Value::Text,
             Optional,
@@ -680,7 +686,7 @@ pub const INPUT_AREA: Shape = Shape {
     free: false,
     group: "action",
     help: "An area the player places on the map",
-    say: "place an area {shape}[ from {from}][ within {range}][ needing {needs}][ asking {ask}]",
+    say: "place an area {shape}[ from {from}][ within {range}][ needing {needs}][ blocked by {blocked_by}][ asking {ask}]",
 };
 
 pub const REACTION: Shape = Shape {

@@ -1080,6 +1080,7 @@ impl Loader {
         let from = r.attribute("from");
         let range = r.attribute("range");
         let needs = r.attribute("needs");
+        let blocked_by = r.attribute("blocked_by");
         let ask = r.attribute("ask");
         r.finish(&mut self.diags);
         let shape = self.required_expr(file, shape, area, "shape", what);
@@ -1096,9 +1097,34 @@ impl Loader {
             from: self.expr(file, from),
             range: self.expr(file, range),
             needs,
+            blocked_by: self
+                .expr(file, blocked_by)
+                .map_or_else(Vec::new, |e| self.stoppers(&e)),
             ask: self.expr(file, ask),
             span: self.span(file, area),
         }))
+    }
+
+    /// What an area's `blocked_by` says: one text in quotes, or a list.
+    fn stoppers(&mut self, e: &Expr) -> Vec<String> {
+        let text = |e: &Expr| match &e.kind {
+            ExprKind::String(s) => Some(s.clone()),
+            _ => None,
+        };
+        let names = match &e.kind {
+            ExprKind::Array(items) => items.iter().map(text).collect(),
+            _ => text(e).map(|one| vec![one]),
+        };
+        names.unwrap_or_else(|| {
+            self.diags.push(
+                Diagnostic::new(
+                    e.span,
+                    "`blocked_by` must be text in quotes, or a list of it",
+                )
+                .with_help("e.g. `\"move\"`, or `[\"move\", \"sight\"]` for what stops both"),
+            );
+            Vec::new()
+        })
     }
 
     /// The event a rule or reaction is triggered by: one the game system

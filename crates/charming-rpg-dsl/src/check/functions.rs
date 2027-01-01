@@ -603,7 +603,13 @@ impl Checker<'_> {
                 (Some(a @ Shape::Entity(_)), _) => a.clone(),
                 _ => Shape::Unknown,
             },
-            Builtin::Inside | Builtin::Any | Builtin::All => Shape::Value(Kind::Bool),
+            Builtin::Inside => {
+                if let Some(by) = args.get(2) {
+                    self.inside_blocked_by(by, shapes.get(2));
+                }
+                Shape::Value(Kind::Bool)
+            }
+            Builtin::Any | Builtin::All => Shape::Value(Kind::Bool),
             Builtin::Compact
             | Builtin::Concat
             | Builtin::Slice
@@ -1001,6 +1007,32 @@ impl Checker<'_> {
                     shape.describe()
                 ),
             );
+        }
+    }
+
+    /// What `inside` is told may cut a place off, as an area's `blocked_by`.
+    fn inside_blocked_by(&mut self, by: &Expr, shape: Option<&Shape>) {
+        let asks = "what blocks an area, the third of `inside`,";
+        match &by.kind {
+            ExprKind::String(name) => self.stopper(by.span, name, asks),
+            ExprKind::Array(items) => {
+                for item in items {
+                    if let ExprKind::String(name) = &item.kind {
+                        self.stopper(item.span, name, asks);
+                    }
+                }
+            }
+            _ if shape.is_some_and(|s| {
+                !matches!(s, Shape::Value(Kind::List))
+                    && !fits(self.game, s, &crate::model::AttrType::String)
+            }) =>
+            {
+                self.error(
+                    by.span,
+                    "this needs \"move\" or a sense, as text, or a list of them",
+                );
+            }
+            _ => {}
         }
     }
 

@@ -6,7 +6,7 @@ use super::calls::Staged;
 use super::shapes::{Kind, Scope, Shape, fits, narrowed, scope_with_self, step_shape};
 use super::{Checker, Results};
 
-use crate::diag::{Diagnostic, closest};
+use crate::diag::{Diagnostic, Span, closest};
 use crate::expr::{Expr, ExprKind, UnaryOp};
 use crate::model::{
     ActionDef, AskDef, AttrType, Body, CommandDef, DEFAULT_SENSE, EntitySource, InputDef, ParamDef,
@@ -724,6 +724,9 @@ impl<'g> Checker<'g> {
                         format!("`shape` must be an area, but this is {}", shape.describe()),
                     );
                 }
+                for what in &area.blocked_by {
+                    self.stopper(area.span, what, "`blocked_by`");
+                }
                 if let Some(e) = &area.ask {
                     // What it catches, a list of entities
                     let mut caught = scope.clone();
@@ -863,6 +866,18 @@ impl<'g> Checker<'g> {
         }
     }
 
+    /// Checks the name of something a wall may stop: moving, or a sense.
+    pub(super) fn stopper(&mut self, span: Option<Span>, what: &str, asks: &str) {
+        let mut senses = self.game.system.space.iter().flat_map(|sp| &sp.senses);
+        let known = what == STOPS_MOVE || what == DEFAULT_SENSE || senses.any(|n| n.name == what);
+        if !known {
+            self.error(
+                span,
+                format!("{asks} is \"move\" or the name of a sense, not `{what}`"),
+            );
+        }
+    }
+
     /// Checks a `select`, which picks entities by what it is given, and works out what it picks.
     fn select(&mut self, s: &SelectDef, scope: &Scope) -> Shape {
         let from = s.from.clone();
@@ -882,16 +897,7 @@ impl<'g> Checker<'g> {
             );
         }
         if let Some(what) = &s.blocked_by {
-            let names = self.game.system.space.iter().flat_map(|sp| &sp.senses);
-            let known = what == STOPS_MOVE
-                || what == DEFAULT_SENSE
-                || names.into_iter().any(|n| n.name == *what);
-            if !known {
-                self.error(
-                    s.span,
-                    format!("`blocked_by` is \"move\" or the name of a sense, not `{what}`"),
-                );
-            }
+            self.stopper(s.span, what, "`blocked_by`");
         }
         if from.is_none() {
             self.unnarrowed_select(s);
@@ -934,7 +940,7 @@ impl Checker<'_> {
             .with_help("add `from = <entity type>` to choose only what you mean");
             self.warn_once(warning);
         }
-        let mut read: Vec<(String, Option<crate::diag::Span>)> = Vec::new();
+        let mut read: Vec<(String, Option<Span>)> = Vec::new();
         for e in [&s.filter, &s.exclude, &s.order_by].into_iter().flatten() {
             e.walk(&mut |x| {
                 if let ExprKind::GetAttr(owner, attr) = &x.kind

@@ -209,6 +209,11 @@ pub struct AreaDef {
     /// `"sight"` or `"move"`: what must be clear from `from` to the point.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub needs: Option<String>,
+    /// What cuts a place off from where the area starts, which it then does
+    /// not cover: `"move"` or senses, where every one of them is stopped.
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub blocked_by: Vec<String>,
     /// A question asked before the area is taken, with `caught` as the
     /// creatures it catches, as the viewer knows of them; none where it
     /// gives "" or `null` (see Inputs from a client in docs/dsl/actions.md).

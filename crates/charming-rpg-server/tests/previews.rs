@@ -139,6 +139,21 @@ action "blast" {
   message = "Boom."
 }
 
+# A blast which walls stop
+action "burst" {
+  label = "Burst"
+  actor = being
+  when  = self.position != null
+  input "where" {
+    area {
+      shape      = circle(each, 10)
+      range      = 40
+      blocked_by = ["move", "sight"]
+    }
+  }
+  message = "Boom."
+}
+
 action "peer" {
   label = "Peer"
   actor = being
@@ -468,6 +483,16 @@ fn module<R: serde::Serialize>(answer: Result<Option<R>, String>) -> Value {
     charming_rpg_dsl::wire::to_value(answer.unwrap().expect("the module has an answer")).unwrap()
 }
 
+/// What `action` covers at a point, as the server says: its cells, and who.
+async fn covers(server: &Server, map: u64, red: u64, action: &str, at: &Value) -> [Value; 2] {
+    let body = json!({ "entity": red, "action": action, "at": at });
+    let (status, said) = server
+        .red("POST", &format!("/maps/{map}/area"), Some(body))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    ["cells", "entities"].map(|k| said[k].clone())
+}
+
 /// Compares module and server on the map Red is on, at some cells.
 async fn compare(
     server: &Server,
@@ -490,7 +515,7 @@ async fn compare(
         .await;
     assert_eq!(here, there, "reach");
 
-    for action in ["blast", "peer"] {
+    for action in ["blast", "burst", "peer"] {
         let wanted = server.wants(action).await;
         assert_eq!(wanted["server"], Value::Null, "{wanted}");
         for at in aims {
@@ -588,6 +613,18 @@ async fn the_module_and_the_server_agree_on_a_square_map() {
         (json!(giant), json!({"x": "8", "y": "8"})),
     ];
     compare(&server, map, red, &aims, &rulers).await;
+    // From beside the wall, what it stops covers no cell past it
+    let at = json!({"x": "3", "y": "1"});
+    let past = |cells: &Value| {
+        let cells = cells.as_array().unwrap().iter();
+        let x = cells.map(|c| c["x"].as_str().unwrap().parse::<i64>().unwrap());
+        x.filter(|x| *x >= 4).count()
+    };
+    let [blast, _] = covers(&server, map, red, "blast", &at).await;
+    let [burst, _] = covers(&server, map, red, "burst", &at).await;
+    assert!(past(&blast) > 0, "{blast}");
+    assert_eq!(past(&burst), 0, "{burst}");
+    assert!(!burst.as_array().unwrap().is_empty());
 }
 
 #[tokio::test]
@@ -630,6 +667,28 @@ async fn the_module_and_the_server_agree_on_a_measured_map() {
         (json!(red), json!(friend)),
     ];
     compare(&server, map, red, &aims, &rulers).await;
+    // A wall stops it on a map with no cells too, and a shut gate, until it
+    // is opened
+    let near = json!({"x": "19", "y": "14"});
+    let [_, open] = covers(&server, map, red, "burst", &near).await;
+    assert!(open.to_string().contains("Friend"), "{open}");
+    let past = json!({"x": "21", "y": "14"});
+    let [_, walled] = covers(&server, map, red, "burst", &past).await;
+    assert!(!walled.to_string().contains("Friend"), "{walled}");
+    server
+        .place(friend, map, json!({"x": "12", "y": "30.25"}))
+        .await;
+    let beyond = json!({"x": "21", "y": "30"});
+    let [_, shut] = covers(&server, map, red, "burst", &beyond).await;
+    assert!(!shut.to_string().contains("Friend"), "{shut}");
+    let gate = server.entity("Open Gate").await;
+    let body = json!({"kind": "set", "entity": gate, "attribute": "OPEN", "value": {"kind": "bool", "value": true}});
+    let (status, answer) = server
+        .send(&server.gm, "POST", "/worlds/w/edits", Some(body), None)
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let [_, open] = covers(&server, map, red, "burst", &beyond).await;
+    assert!(open.to_string().contains("Friend"), "{open}");
 }
 
 #[tokio::test]

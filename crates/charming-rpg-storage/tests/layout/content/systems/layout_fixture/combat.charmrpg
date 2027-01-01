@@ -138,6 +138,21 @@ action "scatter" {
   }
 }
 
+# Chooses an area, which a wall stops
+action "burst" {
+  label = "Burst"
+  actor = hero
+
+  input "where" {
+    area {
+      shape      = circle(each, 2)
+      blocked_by = ["move", "sight"]
+    }
+  }
+
+  message = "${self.name} bursts."
+}
+
 # Asks the GM may make of the heroes, with what is worked out of the answers
 ask "nerve" {
   label    = "Nerve"

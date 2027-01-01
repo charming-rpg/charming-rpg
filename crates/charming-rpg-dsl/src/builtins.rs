@@ -141,7 +141,7 @@ builtins! {
     AwayFrom = "away_from", 3, Some(3);
     Towards = "towards", 3, Some(3);
     RouteAway = "route_away", 3, Some(3);
-    Inside = "inside", 2, Some(2);
+    Inside = "inside", 2, Some(3);
     CanSee = "can_see", 2, Some(3) => pure;
     Perceives = "perceives", 2, Some(3);
     LightAt = "light_at", 1, Some(1);

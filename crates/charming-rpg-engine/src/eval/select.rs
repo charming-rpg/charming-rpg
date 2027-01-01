@@ -4,7 +4,7 @@ use charming_rpg_dsl::decimal::Decimal;
 use charming_rpg_dsl::expr::Expr;
 use charming_rpg_dsl::geometry::{Area, Grid, Measure, Token};
 use charming_rpg_dsl::model::SelectDef;
-use charming_rpg_dsl::paths::clear_between;
+use charming_rpg_dsl::paths::cut_off;
 
 use crate::maps;
 use crate::world::{EntityId, Location, Value};
@@ -170,8 +170,8 @@ impl<'a> Eval<'a> {
             return Ok(None);
         };
         let walls = match &s.blocked_by {
-            Some(what) => Some(self.walls_of(on.0, what)?),
-            None => None,
+            Some(what) => vec![self.walls_of(on.0, what)?],
+            None => Vec::new(),
         };
         Ok(Some(AreaClause {
             area,
@@ -181,8 +181,8 @@ impl<'a> Eval<'a> {
         }))
     }
 
-    /// Whether an entity is inside a `within`, and not cut off from its
-    /// origin by `blocked_by`.
+    /// Whether an entity is inside a `within`: a cell it covers is, and is not
+    /// cut off from its origin by `blocked_by`.
     pub(super) fn in_area(&self, clause: Option<&AreaClause>, id: EntityId) -> Result<bool> {
         let Some(clause) = clause else {
             return Ok(false);
@@ -198,18 +198,11 @@ impl<'a> Eval<'a> {
             grid: clause.grid,
             diagonals: self.game.diagonals(),
         };
-        let cells = clause.grid.footprint(token);
-        if !cells
-            .iter()
-            .any(|c| measure.covers(&clause.area, *c) == Some(true))
-        {
-            return Ok(false);
-        }
-        let Some(walls) = &clause.walls else {
-            return Ok(true);
-        };
-        let origin = Token::grounded(clause.area.origin(), Decimal::ZERO);
-        Ok(clear_between(&clause.grid, walls, origin, token))
+        let origin = clause.area.origin();
+        Ok(clause.grid.footprint(token).iter().any(|c| {
+            measure.covers(&clause.area, *c) == Some(true)
+                && !cut_off(&clause.grid, &clause.walls, origin, *c)
+        }))
     }
 
     /// `visible_to`: whether `seer` finds an entity by any of its senses. A
@@ -349,8 +342,9 @@ pub(super) struct AreaClause {
     pub(super) area: Area,
     pub(super) map: EntityId,
     pub(super) grid: Grid,
-    /// What cuts things off from the area's origin, if anything can.
-    pub(super) walls: Option<Vec<charming_rpg_dsl::geometry::Segment>>,
+    /// The lines which stop each thing that cuts a place off from the area's
+    /// origin; none where nothing can.
+    pub(super) walls: Vec<Vec<charming_rpg_dsl::geometry::Segment>>,
 }
 
 /// What a selector's `order_by` gave. Numbers come before text, and

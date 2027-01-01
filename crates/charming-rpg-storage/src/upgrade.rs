@@ -337,6 +337,10 @@ pub(crate) fn upgrade(tx: &Transaction<'_>, from: i64) -> Result<(), StorageErro
             // its character's `level`, and none did: it is left out when
             // there is none (see Choice processes in docs/dsl/choice-processes.md)
             81 => {}
+            // 83: an area an action asks for may say what it is `blocked_by`,
+            // and none did: it is left out when empty (see Inputs from a
+            // client in docs/dsl/actions.md)
+            82 => {}
             _ => {
                 return Err(StorageError(format!(
                     "Charming has no step to upgrade a world file from layout {version}"
