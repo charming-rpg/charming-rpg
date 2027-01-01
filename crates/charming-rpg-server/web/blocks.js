@@ -9,7 +9,7 @@
 // sockets in it: "change (self.LIF) by (-1)". A rule is a hat over a mouth
 // which holds its effects, stacked, each notched into the next; an
 // encounter holds its creatures the same way. A comment above a block is a
-// note stuck beside it.
+// note at its top, under its title.
 //
 // The text stays the source: a block is the file's structure, as the
 // Structure view reads it, and every change is one of its edits, made by
@@ -1302,8 +1302,11 @@ export const Blocks = (() => {
       return h("span", { className: `blk-touch k-${t.kind}`, title: `${t.out ? "It" : "It is"} ${t.wire} ${t.name}`, key: `touch:${key}` }, `${t.wire} ${t.name.split(".").pop()}`);
     });
 
-  /** A comment written above a block, as a note stuck beside it. */
+  /** A comment written above a block, as a note at its top, under its title. */
   const note = (e) => (e.comment ? h("p", { className: "blk-note", key: "note" }, e.comment) : null);
+
+  /** A top-level block's lines, its first its title, with its note under that. */
+  const noted = (e, [title, ...rest]) => [title, note(e), ...rest];
 
   /** What a block in a file is, by its place and what it is, to key it by. */
   const bkey = (x, at) => `${at.join(".")}:${x.ident ?? x.key}:${(x.labels ?? []).join("/")}`;
@@ -1655,7 +1658,7 @@ export const Blocks = (() => {
       h(
         "section",
         { className: "blk blk-c blk-rule k-rule", title: shape.help },
-        h("div", { className: "blk-hat blk-grid", key: "hat" }, ...hat),
+        h("div", { className: "blk-hat blk-grid", key: "hat" }, ...(parent ? hat : noted(e, hat))),
         h(
           "div",
           { className: "blk-mouth", key: "mouth" },
@@ -1736,7 +1739,7 @@ export const Blocks = (() => {
       h(
         parent ? "div" : "section",
         { className: `blk k-${look ?? COLOUR[shape.group] ?? "definition"}${mouth || held ? " blk-c" : ""}${stacked ? " blk-stack" : ""}`, title: shape.help, role: parent ? "group" : undefined, "data-line": parent ? String(e.line) : undefined },
-        h("div", { className: parent ? "blk-top blk-grid" : "blk-top blk-cap blk-grid", key: "top" }, ...lines),
+        h("div", { className: parent ? "blk-top blk-grid" : "blk-top blk-cap blk-grid", key: "top" }, ...(parent ? lines : noted(e, lines))),
         mouth
           ? h(
               "div",
@@ -1866,6 +1869,7 @@ export const Blocks = (() => {
             hnamed(hbutton("Text", () => goTo(e.line), "blk-text-link"), `Go to status ${e.labels[0]} in the text`),
             topRemove(v, `status ${e.labels[0]}`, at),
           ),
+          note(e),
         ),
         h("div", { className: "blk-mouth" }, ...rules.map(([x, j]) => keyed(ruleBlock(v, x, [...at, j], e), bkey(x, [...at, j])))),
         h("div", { className: "blk-foot" }),
@@ -2270,8 +2274,7 @@ export const Blocks = (() => {
         const line = folded(v, e, mine.length, inside, whose ? null : atTopOf);
         return whose ? h("div", { ...onTop(atTopOf, "blk-script") }, whose, line) : line;
       }
-      // A script on the canvas, with the comment above it as its note;
-      // in a long file, with a way to fold it again
+      // A script on the canvas; in a long file, with a way to fold it again
       const foldId = `fold.${foldKey(e)}`;
       const unfold = fold
         ? hnamed(
@@ -2309,7 +2312,7 @@ export const Blocks = (() => {
       if (inside) {
         return block;
       }
-      return h("div", { ...onTop(atTopOf, "blk-script") }, unfold, whose, keyed(block, "block"), note(e));
+      return h("div", { ...onTop(atTopOf, "blk-script") }, unfold, whose, keyed(block, "block"));
     };
     const drawn = top.map(([e, i]) => {
       const marked = { props: { "data-top": String(i), ref: v.scroll === i ? (node) => node?.scrollIntoView({ block: "center" }) : undefined }, found: v.found === i };

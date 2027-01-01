@@ -1738,11 +1738,9 @@ The highlighting must keep up with typing in a fifth edition game's largest file
 
 **Risk**: low. The page alone; the overlay's keeping in line with the `textarea` (fonts, wrapping, scrolling) is the part to test.
 
-## A block's comment in the blocks: edited, and above it
+## A block's comment in the blocks: edited
 
-Found by the user on 2026-12-05. A comment written above a block in the text shows in the blocks as a yellow note, but:
-* **It cannot be edited**: the note is drawn as plain text (`note` in `blocks.js`), with no way to change, add or take away a comment from the blocks, so a GM working in the blocks alone cannot write one. Wanted: the note edited in place, as a block's long text is, and an Add a note on a block with none; writing it needs an edit of a block's comment from the workshop's module, which keeps comments as `hcl-edit` reads them (see The text and the structure in MVP44.md)
-* **It is drawn after the block**, last in the script (`blocks.js`, where a script puts `note(e)` after the block), so it sits beside or below the block it is about. The text has it above, which is where a reader looks for what a block is for. Wanted: above the block, as in the text
+Found by the user on 2026-12-05. A comment written above a block in the text shows in the blocks as a yellow note at the block's top, under its title, but it cannot be edited: the note is drawn as plain text (`note` in `blocks.js`), with no way to change, add or take away a comment from the blocks, so a GM working in the blocks alone cannot write one. Wanted: the note edited in place, as a block's long text is, and an Add a note on a block with none; writing it needs an edit of a block's comment from the workshop's module, which keeps comments as `hcl-edit` reads them (see The text and the structure in MVP44.md).
 
 **Risk**: low. The page and the workshop's module; a comment changes nothing a game does.
 

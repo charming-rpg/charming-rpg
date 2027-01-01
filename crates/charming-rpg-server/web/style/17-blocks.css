@@ -23,7 +23,7 @@
   opacity: 0.5;
 }
 
-/* A script: a block, with its comment stuck beside it */
+/* A script: a block, with what goes before it, e.g. its way to fold */
 .blk-script {
   display: flex;
   flex-wrap: wrap;
@@ -711,10 +711,12 @@
   background: var(--line);
 }
 
-/* A comment above a block, as a note stuck beside it */
+/* A comment above a block, as a note at its top, under its title */
 .blk-note {
-  max-width: 16rem;
-  margin: 0;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: min(32rem, 100%);
+  margin: 2px 0 6px;
   padding: 6px 8px;
   background: #fff4a3;
   color: #3d3500;
@@ -723,6 +725,7 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
   font: 400 0.8rem/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* In the dark, the blocks keep their colours, but their white sockets and
@@ -932,10 +935,6 @@
 @media (max-width: 600px) {
   .blk-view {
     padding: 0.5rem;
-  }
-
-  .blk-note {
-    max-width: 100%;
   }
 }
 

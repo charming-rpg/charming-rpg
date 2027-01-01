@@ -67,6 +67,20 @@ test.describe("blocks aligned", () => {
     const uughBefore = await columns(uugh);
     expect(uughBefore.length).toBeGreaterThanOrEqual(3);
 
+    // The comment above a block is a note inside it, under its title and
+    // over its fields, which stay in their columns; one with none has none
+    const burrow = page.getByRole("region", { name: "entity burrow" });
+    const note = burrow.locator(".blk-note");
+    await expect(note).toHaveText("Where a frightened Rabbit goes; no way in for Uugh");
+    await expect(rabbit.locator(".blk-note")).toHaveCount(0);
+    const places = await burrow.evaluate((b) => {
+      const box = (n) => n.getBoundingClientRect();
+      const [block, title, its, field] = [b, ...[".blk-first", ".blk-note", ".blk-field"].map((s) => b.querySelector(s))].map(box);
+      return { under: its.top >= title.bottom, over: its.bottom <= field.top, within: its.left >= block.left && its.right <= block.right };
+    });
+    expect(places).toEqual({ under: true, over: true, within: true });
+    await aligned(burrow, 1);
+
     // A rule's own fields, and its effect's, each a grid of its own
     const rule = page.getByRole("region", { name: "rule rabbit_bonked" });
     await aligned(rule, 1);
