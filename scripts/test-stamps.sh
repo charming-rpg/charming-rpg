@@ -84,6 +84,10 @@ CHARMING_TEST_FORCE=1 check "CHARMING_TEST_FORCE=1 runs again" 1 smoke
 echo more >>BACKLOG.md
 git add BACKLOG.md
 check "a Markdown file nothing reads keeps the stamp" 0 smoke
+mkdir -p .github/workflows
+echo "name: CI" >.github/workflows/ci.yml
+git add .github
+check "CI's own workflow keeps the stamp" 0 smoke
 echo more >>DSL.md
 git add DSL.md
 check "DSL.md, which the server includes, does not" 1 smoke

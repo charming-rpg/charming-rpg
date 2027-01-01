@@ -228,10 +228,11 @@ stamp_dir() {
     STAMPS="$common/charming-test-stamps"
 }
 
-# Reads a list of paths: those the tests can read
+# Reads a list of paths: those the tests can read. CI's own files are not
 reads_filter() {
     awk -F'\t' '{
         p = $NF
+        if (p ~ /^\.github\//) next
         if (p ~ /\.md$/ && p !~ /^(crates|content|web-tests)\// &&
             p !~ /^(DSL|ENGINE|PAGE|SERVER)\.md$/ && p !~ /^docs\/(dsl|engine|page|server)\// &&
             p != "docs/SCENARIO_DESIGN.md" && p != "docs/COOKBOOK.md" &&
