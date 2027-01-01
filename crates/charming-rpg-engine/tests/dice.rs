@@ -524,11 +524,10 @@ fn a_reroll_can_read_symbols() {
 fn dicey_chances_it_with_a_wits_die_and_a_wild_die() {
     let mut aced = false;
     for seed in 0..SEEDS {
-        let defs = charming_rpg_dsl::load_game(
+        let defs = support::load_cached(
             &support::content("systems/dicey"),
             &support::content("scenarios/dicey_start"),
-        )
-        .unwrap_or_else(|f| panic!("{}", f.render()));
+        );
         let mut game = Game::create_seeded(
             defs,
             MemoryStorage::default(),

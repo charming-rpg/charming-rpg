@@ -13,11 +13,10 @@ mod support;
 use support::{act, content, id, p};
 
 fn campus(seed: u64) -> Game<MemoryStorage> {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content("systems/Kinetic Campus"),
         &content("scenarios/campus_dash"),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     Game::create_seeded(
         defs,
         MemoryStorage::default(),
@@ -207,11 +206,10 @@ fn a_player_knows_what_is_in_their_deck_and_a_rival_does_not() {
 
 #[test]
 fn nothing_is_offered_before_a_new_character_has_their_deck() {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content("systems/Kinetic Campus"),
         &content("scenarios/campus_enrol"),
-    )
-    .unwrap();
+    );
     let mut game =
         Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1).unwrap();
     let fresher = id(&game, "fresher");
@@ -657,11 +655,10 @@ fn with_no_stunt_in_hand_a_runner_can_take_a_pratfall() {
 }
 
 fn rivals(seed: u64) -> Game<MemoryStorage> {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content("systems/Kinetic Campus"),
         &content("scenarios/campus_rivals"),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     let mut game = Game::create_seeded(
         defs,
         MemoryStorage::default(),
@@ -1178,11 +1175,10 @@ fn play_rivals_to_the_end(game: &mut Game<MemoryStorage>) {
 }
 
 fn next_run(game: &mut Game<MemoryStorage>) {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content("systems/Kinetic Campus"),
         &content("scenarios/campus_rivals"),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     game.start_scenario(defs).unwrap();
 }
 
@@ -1384,11 +1380,10 @@ fn one_step(game: &mut Game<MemoryStorage>, who: EntityId, x: i64, y: i64) {
 #[test]
 fn a_made_character_finishes_a_draft_and_collects_a_deck_by_their_group() {
     use charming_rpg_engine::draft::{self, Request};
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content("systems/Kinetic Campus"),
         &content("scenarios/campus_enrol"),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     let mut made = draft::new_draft(&defs, 1).unwrap();
     let name = Request::Text { text: "Pat".into() };
     draft::choose(&defs, &mut made, "name", &name).unwrap();
@@ -1435,11 +1430,10 @@ fn ending_a_turn_by_the_page_button_does_not_dodge_an_attack() {
 }
 
 fn load_rivals_like(scenario: &str, seed: u64) -> Game<MemoryStorage> {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content("systems/Kinetic Campus"),
         &content(&format!("scenarios/{scenario}")),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     let mut game = Game::create_seeded(
         defs,
         MemoryStorage::default(),
@@ -1625,11 +1619,10 @@ fn a_stock_obstacle_in_plain_sight_turns_over_at_once() {
 #[test]
 fn a_starting_deck_leans_to_the_in_group() {
     let leaning = |group: &str, tag: &str| {
-        let defs = charming_rpg_dsl::load_game(
+        let defs = support::load_cached(
             &content("systems/Kinetic Campus"),
             &content("scenarios/campus_enrol"),
-        )
-        .unwrap();
+        );
         let mut game =
             Game::create_seeded(defs, MemoryStorage::default(), Box::new(FixedClock(0)), 1)
                 .unwrap();

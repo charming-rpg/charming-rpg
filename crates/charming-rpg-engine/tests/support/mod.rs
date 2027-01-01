@@ -79,9 +79,7 @@ pub fn world(text: &str, seed: u64) -> Game<MemoryStorage> {
 
 /// A world of Morning Bonk.
 pub fn seeded(seed: u64) -> Game<MemoryStorage> {
-    let defs =
-        charming_rpg_dsl::load_game(&content("systems/uugh"), &content("scenarios/morning_bonk"))
-            .unwrap_or_else(|f| panic!("{}", f.render()));
+    let defs = load_cached(&content("systems/uugh"), &content("scenarios/morning_bonk"));
     Game::create_seeded(
         defs,
         MemoryStorage::default(),

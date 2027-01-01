@@ -450,11 +450,10 @@ fn grades_compare_only_within_one_outcome() {
 
 /// A world of a game in `content/`.
 fn content_world(system: &str, scenario: &str, seed: u64) -> Game<MemoryStorage> {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &support::content(&format!("systems/{system}")),
         &support::content(&format!("scenarios/{scenario}")),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     Game::create_seeded(
         defs,
         MemoryStorage::default(),

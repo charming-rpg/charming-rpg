@@ -18,11 +18,10 @@ use support::content;
 
 /// A world of `scenario` with `system`, from `seed`.
 fn new_world(system: &str, scenario: &str, seed: u64) -> Game<MemoryStorage> {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content(&format!("systems/{system}")),
         &content(&format!("scenarios/{scenario}")),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     Game::create_seeded(
         defs,
         MemoryStorage::default(),

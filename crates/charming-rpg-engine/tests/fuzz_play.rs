@@ -53,11 +53,10 @@ const GAMES: [(&str, &str); 20] = [
 type Played = Game<MemoryStorage>;
 
 fn new_world(system: &str, scenario: &str, seed: u64) -> Played {
-    let defs = charming_rpg_dsl::load_game(
+    let defs = support::load_cached(
         &content(&format!("systems/{system}")),
         &content(&format!("scenarios/{scenario}")),
-    )
-    .unwrap_or_else(|f| panic!("{}", f.render()));
+    );
     Game::create_seeded(
         defs,
         MemoryStorage::default(),
