@@ -36,7 +36,7 @@ You need:
 * Rust 1.96 or later, through [rustup](https://rustup.rs)
 * Python 3, for some of the checks
 * Node 24 and Docker, for the page's tests and the full stack (under Node 26, Playwright cannot install its Chromium: it hangs once the download ends)
-* [prek](https://github.com/j178/prek), which runs the checks for you on every commit, and the tests your branch needs before a push
+* [prek](https://github.com/j178/prek), which runs the checks and a quick set of tests for you on every commit
 
 ```
 git clone https://github.com/charming-rpg/charming-rpg.git

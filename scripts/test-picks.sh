@@ -1,7 +1,7 @@
 #!/bin/bash
 # Tests what a change is given to run: the page's tests by
 # scripts/page-tests.sh, and the Rust tests of a push by scripts/test-push.sh,
-# in a throwaway repository with a stand-in for scripts/test.sh. In a second:
+# with a stand-in for scripts/test.sh. In a second:
 #
 #   scripts/test-picks.sh
 set -euo pipefail
@@ -48,31 +48,17 @@ is "page tests for 21 test files" all "$("$ROOT/scripts/page-tests.sh" "${many[@
 # Its quick tests are there, or Playwright would run none in silence
 for spec in $quick; do is "$spec is there" yes "$([ -e "$ROOT/web-tests/$spec" ] && echo yes)"; done
 
-# A push, from a branch two commits past trunk, one of which moves a file
+# A push: none to a branch, and every group anywhere else
 mkdir -p "$WORK/repo/scripts"
 cp "$ROOT/scripts/test-push.sh" "$WORK/repo/scripts/"
 cd "$WORK/repo"
 echo '#!/bin/bash
 echo "$*"' >scripts/test.sh
 chmod +x scripts/test.sh
-git init -q .
-git config user.email test@example.org
-git config user.name test
-echo one >one
-echo two >two
-git add -A
-git commit -qm first
 push() { # where to, what it should run
     is "a push to ${1:-nowhere said}" "$2" "$(PRE_COMMIT_REMOTE_BRANCH=$1 scripts/test-push.sh | tail -1)"
 }
-push refs/heads/mine all
-git update-ref refs/remotes/origin/trunk HEAD
-push refs/heads/mine all
-echo more >>one
-git commit -qam second
-git mv two three
-git commit -qm third
-push refs/heads/mine "changed one three two"
+push refs/heads/mine "none: CI runs every group on the pull request"
 push refs/heads/trunk all
 push refs/tags/v1 all
 push "" all

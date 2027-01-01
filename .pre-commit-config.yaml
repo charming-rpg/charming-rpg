@@ -8,9 +8,9 @@
 # runs only the general file checks. The page's tests need Docker, so they run
 # only when asked for: `prek run --hook-stage manual test-web`.
 #
-# The Rust tests run by group (scripts/test.sh): a commit runs the smoke set
-# and each group the files it changes could break, a push to a branch those of
-# all the branch changes, and a push to trunk every group, so `prek install`
+# The Rust tests run by group (scripts/test.sh): a commit runs the smoke set, a
+# file of each layer, in seconds; a push to a branch none, as CI runs every
+# group on its pull request; and a push to trunk every group, so `prek install`
 # installs both hooks. `prek run --hook-stage manual test-all` runs
 # them all by hand.
 
@@ -86,9 +86,9 @@ repos:
       # The Dockerfile's Rust, which is older than the nightly the other
       # hooks build with, so a change only it refuses fails here, not in the
       # image's build. In a directory of its own under the target directory,
-      # so the two compilers' builds are not mixed. Before a push, not each
-      # commit: a second compiler's build of everything is the slowest check
-      # a commit had, and what it finds is rare
+      # so the two compilers' builds are not mixed. Only when asked for, and
+      # in CI, in the job which runs the tests: a second compiler's build of
+      # everything is the slowest check there is, and what it finds is rare
       - id: cargo-check-image-rust
         name: cargo +1.96 check (the image's Rust)
         language: system
@@ -97,7 +97,7 @@ repos:
           cargo +1.96 check -q --workspace --all-targets --locked'
         files: (\.rs|Cargo\.toml|Cargo\.lock)$
         pass_filenames: false
-        stages: [pre-push, manual]
+        stages: [manual]
 
       - id: charming-fmt
         name: charming-rpg fmt --check
@@ -172,16 +172,16 @@ repos:
         files: ^deploy/envoy/envoy(-observed)?\.yaml$
         pass_filenames: false
 
-      # A commit: the smoke set, and each group the files changed could have
-      # broken, by the crates' dependencies (`scripts/test.sh select FILE...`
-      # says which, and the head of the script why). Content in content/ is played by the engine's tests,
-      # and the CLI's transcripts, as well as its own
+      # A commit: the smoke set, in some 13 seconds. Every group the change
+      # could break ran here and again on the push, 12 minutes before CI ran
+      # them all; `scripts/test.sh changed FILE...` runs them by hand. CI's
+      # checks leave this one out by its id, as its tests have their own job
       - id: test-changed
-        name: tests, the groups the change needs
+        name: tests, the smoke set
         language: system
-        entry: scripts/test.sh changed
+        entry: scripts/test.sh smoke
         exclude: \.md$
-        require_serial: true
+        pass_filenames: false
 
       # The stamps of that script (which remembers each group which passed),
       # tested in a throwaway repository with stand-ins for cargo
@@ -217,8 +217,8 @@ repos:
         files: ^scripts/(test-)?ci-passed\.sh$
         pass_filenames: false
 
-      # What a change is given to run: which page tests, and which groups on
-      # a push. The page tests are among its files, as it names some
+      # What a change is given to run: which page tests, and whether a push
+      # runs every group. The page tests are among its files, as it names some
       - id: test-picks
         name: tests, which tests a change runs
         language: system
@@ -226,10 +226,10 @@ repos:
         files: ^scripts/(test-picks|page-tests|test-push)\.sh$|^web-tests/tests/
         pass_filenames: false
 
-      # A push to a branch: the groups its change since trunk could break, as
-      # CI runs every group on its pull request. A push to trunk: every group
+      # A push to a branch: none, as CI runs every group on its pull request.
+      # A push to trunk, or a tag: every group
       - id: test-push
-        name: tests, the groups the push needs
+        name: tests, every group if this is pushed to trunk
         language: system
         entry: scripts/test-push.sh
         exclude: \.md$
