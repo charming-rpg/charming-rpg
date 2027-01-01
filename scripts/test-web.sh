@@ -115,7 +115,7 @@ for stack in "${STACKS[@]}"; do
     cp -r web-tests/content/systems/* "$stack/content/systems/"
     cp -r web-tests/content/scenarios/* "$stack/content/scenarios/"
     # The image's build keeps its target in a cache of its own (CHARMING_CACHE,
-    # below, the project's name), but the copy keeps each file's time, so cargo
+    # below, the same for a run in shards and one of a few tests), but the copy keeps each file's time, so cargo
     # could take an older build of a crate as fresh. Every file is newer than
     # any build in the cache.
     find "$stack" -type f -exec touch {} +
@@ -123,20 +123,22 @@ done
 
 # Prepares a stack, and starts it: the first builds the image, the others
 # are given it under their own names (the project's, which compose looks for)
-# and do not build
+# and do not build. What setup.sh says goes in deploy/, which the build does not
+# see (.dockerignore): beside the source, its log was a change to it, and every
+# run compiled Charming again
 start_stack() { # i
     local i=$1
     cd "${STACKS[i]}"
     # The tests sign in with Dex's passwords (see scripts/setup.sh)
     export CHARMING_LOCAL_SIGN_IN=yes
-    export COMPOSE_PROJECT_NAME=${PROJECTS[i]} CHARMING_PORT=${PORTS[i]} DEX_PORT=${DEX_PORTS[i]} CHARMING_CACHE=${PROJECTS[0]}
+    export COMPOSE_PROJECT_NAME=${PROJECTS[i]} CHARMING_PORT=${PORTS[i]} DEX_PORT=${DEX_PORTS[i]} CHARMING_CACHE=$PROJECT
     if [ "$i" -eq 0 ]; then
-        scripts/setup.sh >setup.log 2>&1 || { tail -20 setup.log; return 1; }
+        scripts/setup.sh >deploy/setup.log 2>&1 || { tail -20 deploy/setup.log; return 1; }
     else
-        scripts/setup.sh --no-start >setup.log 2>&1 || { tail -20 setup.log; return 1; }
+        scripts/setup.sh --no-start >deploy/setup.log 2>&1 || { tail -20 deploy/setup.log; return 1; }
         until docker image inspect "${PROJECTS[0]}-charming" >/dev/null 2>&1; do sleep 2; done
         docker tag "${PROJECTS[0]}-charming" "${PROJECTS[i]}-charming"
-        { docker compose up --detach --no-build >>setup.log 2>&1; } || { tail -20 setup.log; return 1; }
+        { docker compose up --detach --no-build >>deploy/setup.log 2>&1; } || { tail -20 deploy/setup.log; return 1; }
     fi
 }
 
