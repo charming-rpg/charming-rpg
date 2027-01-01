@@ -1,5 +1,6 @@
 # Charming's checks and tests: what prek runs on a commit and on a push (see
-# .pre-commit-config.yaml), on every push to trunk and every pull request; and
+# .pre-commit-config.yaml), on every pull request, and on a push to trunk of a
+# commit which has not passed on one (see scripts/ci-passed.sh); and
 # the page's tests against the whole stack (scripts/test-web.sh), which prek
 # runs only when asked, on every pull request whose change could break them,
 # and all of them once a night, as they take longest. The tests and the page's tests run on a maintainer's machine, each
@@ -80,8 +81,39 @@ env:
   PREK: "0.5.10"
 
 jobs:
+  # Whether a push to trunk is of a commit which passed on its pull request,
+  # as every merge is which moves trunk forward to it: it is not tested again.
+  # Every night all of it runs, whatever passed before
+  passed-before:
+    name: Whether this commit has passed
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.ask.outputs.passed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: scripts/ci-passed.sh
+        id: ask
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(scripts/ci-passed.sh "$GITHUB_SHA")
+          echo "Passed on its pull request: $passed" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
   checks:
     name: Checks (prek, every file)
+    # `passed-before` is skipped but on a push, and says nothing if it failed:
+    # the checks and the tests run in both
+    needs: passed-before
+    if: ${{ !cancelled() && needs.passed-before.outputs.passed != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -128,6 +160,8 @@ jobs:
 
   tests:
     name: Tests (every group)
+    needs: passed-before
+    if: ${{ !cancelled() && needs.passed-before.outputs.passed != 'true' }}
     # A maintainer's machine, as the page's tests are: on GitHub's own runners
     # every group took half an hour. An LXD container of its own, charming-tests,
     # apart from the page's, so the two do not share Docker

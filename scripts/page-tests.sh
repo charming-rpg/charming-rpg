@@ -44,6 +44,7 @@ for file in "$@"; do
     scripts/test.sh | scripts/test-programs.py | scripts/test-lock-crates.py | scripts/test-push.sh) ;;
     scripts/test-stamps.sh | scripts/test-picks.sh | scripts/test-prune.sh | scripts/prune-target.sh) ;;
     scripts/ci-target.sh | scripts/test-ci-target.sh) ;;
+    scripts/ci-passed.sh | scripts/test-ci-passed.sh) ;;
     scripts/backup.sh | scripts/restore.sh | scripts/make-icons.mjs) ;;
     scripts/card-art.py | scripts/tile-art.py | scripts/comfyui/* | scripts/playtest/*) ;;
     *) echo all; exit 0 ;;

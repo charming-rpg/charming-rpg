@@ -209,6 +209,14 @@ repos:
         files: ^scripts/(test-)?ci-target\.sh$
         pass_filenames: false
 
+      # When trunk's CI takes a commit as passed, with a stand-in for GitHub
+      - id: test-ci-passed
+        name: tests, scripts/ci-passed.sh
+        language: system
+        entry: scripts/test-ci-passed.sh
+        files: ^scripts/(test-)?ci-passed\.sh$
+        pass_filenames: false
+
       # What a change is given to run: which page tests, and which groups on
       # a push. The page tests are among its files, as it names some
       - id: test-picks

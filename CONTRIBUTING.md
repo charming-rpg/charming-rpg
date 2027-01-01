@@ -62,7 +62,7 @@ A game system, a scenario or a table's house rules doesn't need to come here: yo
 
 Keep each pull request to one change. Small pull requests are reviewed sooner.
 
-GitHub runs the same checks and every group of tests on each pull request and each push to `trunk`, and the page's tests which the change could break on each pull request, and all of them once a night, on a maintainer's machine (see `.github/workflows/ci.yml` and `deploy/runner/README.md`). A change to Markdown alone which nothing reads, such as `BACKLOG.md`, runs none of them; prek's checks of documents still run on your commits. A pull request is merged only when they pass. An outside contributor's pull request runs them once a maintainer has approved it.
+GitHub runs the same checks and every group of tests on each pull request, and on a push to `trunk` of a commit which has not passed on one, and the page's tests which the change could break on each pull request, and all of them once a night, on a maintainer's machine (see `.github/workflows/ci.yml` and `deploy/runner/README.md`). A change to Markdown alone which nothing reads, such as `BACKLOG.md`, runs none of them; prek's checks of documents still run on your commits. A pull request is merged only when they pass. An outside contributor's pull request runs them once a maintainer has approved it.
 
 ### Style
 
