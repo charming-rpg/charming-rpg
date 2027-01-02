@@ -79,6 +79,34 @@ Open Questions in docs/features/open-questions.md are still open, most about the
 | Scheduling the next session: a date, who can come, reminders | a virtual tabletop, Discord's events | **Never built**, on purpose (decided 2026-12-06): the group's own calendar keeps it, and the world keeps a link to it, not built yet (Scheduling sessions: integrated, never built, in BACKLOG.md) |
 | Height, cover, a hex or overland map | virtual tabletops | **Not built** (Not built on maps in docs/engine/maps.md) |
 
+## Against an AI game master
+
+Added on 2027-01-01, at the user's asking: an open-source AI game master (`https://github.com/Lebbitheplow/open-game-master`, MIT), begun in July 2026 and released almost daily (v0.54.0 on 2027-01-01). A language model of the group's choice, on their own machine or a service, runs a fifth edition game on SRD 5.1, and the server holds the rules. It is the closest yet to Charming in one thing: the numbers are the server's, never the narrator's. It was read, not run: its README, its lists of engines, rules and licences, its roadmap, and a little of its code. What it says it does is its own word.
+
+| | The AI game master | Charming |
+|---|---|---|
+| Who runs the game | A model; or a person, with the model taking monsters' turns or covering an absence | A person, or the rules alone (`gm = auto`). **The AI GM assistant is not built** |
+| Whose rules | One game, in its code. A world pack renames things and "does not change a single rule"; classes, monsters and items can be homebrew | Any game, written in the language, with nothing of it in the engine |
+| How much of its game is held | Counted by its own audit of 2026-09-30: 135 of 139 combat rules, 200 of 319 spells and 108 of 237 magic items, each rule with a test named beside it | Each game's own to say; a game published apart counts its own |
+| Why a number is what it is | A log of each change to a sheet, and what each roll was | Explain on any number, from the Timeline |
+| Undo | A change to one sheet, without what followed from it elsewhere; or the whole world back to a chapter's start | Any of the last 20 ticks, whole, with the dice |
+| Playing with no GM to be found | **What it is for** | Only a game whose rules can run it |
+| Maps | Made for each fight from a seed, or imported from Universal VTT files with their walls and lights | Drawn by hand or from tile sets; **import not built** |
+| A compendium | The whole SRD, read in the app, in several languages | **Not built** |
+| A calendar, a recap, drawn dice | All three; real dice by Bluetooth too | **Not built**; a player can enter their own rolls |
+| Voice | Its own, with side rooms, and quieter with distance | **Never built**, on purpose |
+| Pictures and narration | Made by a model, if the group sets one up | **Out of scope**: pictures and sounds are brought, not made |
+| Languages | The interface in seven, and the story told in 15 | English |
+| Safety tools | Lines and veils, the X-card | The same, with Pause and content notes |
+| Where it runs | Apps for the desktop and Android which host a world themselves, or a server | A server, or the command line |
+
+What it says to Charming:
+
+* **It is for another table.** It answers "we have no GM"; Charming answers "our GM has too much to do". Its human GM mode is where the two meet
+* **The same gaps again.** Maps from other tools, a compendium, a calendar, a recap and drawn dice are each in the table above this one, and in BACKLOG.md. It adds weight to them and no new section
+* **Its count of rules is worth copying** by a game system: each rule listed as held, left to the GM or left out, with the test which holds it. Its second audit found far less held than the first had said, as the first's tests covered only what someone had thought to write down
+* **If the AI GM assistant is ever built**, it shows the shape: the model proposes, through the same commands a GM has, and the engine rolls and decides. It also checks the narrator's prose against what the dice decided, and sends a contradiction back once to be written again; an assistant here would need the same
+
 ## Suggestions
 
 After what BACKLOG.md says the MVP should ship with, most value for the risk first:
