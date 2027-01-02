@@ -414,7 +414,14 @@ fn shape(area: &Area) -> String {
             outer,
             inner,
         } => format!("ring({}, {outer}, {inner})", point(centre)),
-        Area::Square { centre, side } => format!("square({}, {side})", point(centre)),
+        Area::Square {
+            centre,
+            side,
+            start,
+        } => {
+            let start = start.map_or_else(String::new, |at| format!(", {}", point(at)));
+            format!("square({}, {side}{start})", point(centre))
+        }
         Area::Line { from, to, width } => {
             format!("line({}, {}, {width})", point(from), point(to))
         }

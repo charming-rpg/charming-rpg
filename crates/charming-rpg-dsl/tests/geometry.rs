@@ -527,6 +527,7 @@ fn a_square_covers_cells_whose_centres_are_inside_it() {
     let area = Area::Square {
         centre: p(5, 5),
         side: d("15"),
+        start: None,
     };
     assert_eq!(g.covered(&area).len(), 9);
     assert_eq!(g.covers(&area, p(6, 6)), Some(true));
@@ -534,10 +535,37 @@ fn a_square_covers_cells_whose_centres_are_inside_it() {
     let area = Area::Square {
         centre: p(0, 0),
         side: d("10"),
+        start: None,
     };
     let m_ = on(measured());
     assert_eq!(m_.covers(&area, p(5, 5)), Some(true));
     assert_eq!(m_.covers(&area, m("5.001", "0")), Some(false));
+}
+
+/// Where it starts changes what walls cut off, and not what it covers. It is
+/// kept and sent only when it is given.
+#[test]
+fn a_square_may_start_away_from_its_middle() {
+    let g = on(SQUARE);
+    let square = |start| Area::Square {
+        centre: p(5, 5),
+        side: d("15"),
+        start,
+    };
+    assert_eq!(square(None).origin(), p(5, 5));
+    assert_eq!(square(Some(p(3, 5))).origin(), p(3, 5));
+    assert_eq!(g.covered(&square(Some(p(3, 5)))), g.covered(&square(None)));
+
+    for start in [None, Some(p(3, 5))] {
+        let area = square(start);
+        let stored = serde_json::to_value(area).unwrap();
+        assert_eq!(stored["Square"].get("start").is_some(), start.is_some());
+        assert_eq!(serde_json::from_value::<Area>(stored).unwrap(), area);
+        let sent = charming_rpg_dsl::wire::to_value(area).unwrap();
+        assert_eq!(sent.get("start").is_some(), start.is_some(), "{sent}");
+        let read = charming_rpg_dsl::wire::wire(|| serde_json::from_value::<Area>(sent));
+        assert_eq!(read.unwrap(), area);
+    }
 }
 
 #[test]
@@ -547,6 +575,7 @@ fn a_square_on_a_hex_map_is_square_on_the_screen() {
     let area = Area::Square {
         centre: p(0, 0),
         side: d("10"),
+        start: None,
     };
     assert_eq!(pointy.covers(&area, p(1, 0)), Some(true), "exactly at 5");
     assert_eq!(pointy.covers(&area, p(0, 1)), Some(true));
@@ -556,11 +585,13 @@ fn a_square_on_a_hex_map_is_square_on_the_screen() {
     let area = Area::Square {
         centre: p(0, 0),
         side: d("18"),
+        start: None,
     };
     assert_eq!(pointy.covers(&area, p(-1, 2)), Some(true));
     let area = Area::Square {
         centre: p(0, 0),
         side: d("17"),
+        start: None,
     };
     assert_eq!(pointy.covers(&area, p(-1, 2)), Some(false), "just short");
     // Flat: the same, a quarter turn round.
@@ -568,6 +599,7 @@ fn a_square_on_a_hex_map_is_square_on_the_screen() {
     let area = Area::Square {
         centre: p(0, 0),
         side: d("10"),
+        start: None,
     };
     assert_eq!(flat.covers(&area, p(0, 1)), Some(true));
     assert_eq!(flat.covers(&area, p(0, 2)), Some(false));
@@ -766,9 +798,14 @@ fn turn_area(area: Area) -> Area {
             outer,
             inner,
         },
-        Area::Square { centre, side } => Area::Square {
+        Area::Square {
+            centre,
+            side,
+            start,
+        } => Area::Square {
             centre: turn(centre),
             side,
+            start: start.map(turn),
         },
         Area::Line { from, to, width } => Area::Line {
             from: turn(from),

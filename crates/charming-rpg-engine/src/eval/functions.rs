@@ -59,8 +59,19 @@ impl<'a> Eval<'a> {
                     inner: number(inner)?,
                 })
             }),
-            (Builtin::Square, [centre, side]) => {
-                place(centre)?.map(|centre| number(side).map(|side| Area::Square { centre, side }))
+            (Builtin::Square, [centre, side, start @ ..]) if start.len() <= 1 => {
+                let start = start.first().map(place).transpose()?;
+                // One which starts at something with no position is no area,
+                // as one around it is not
+                place(centre)?
+                    .filter(|_| start != Some(None))
+                    .map(|centre| {
+                        number(side).map(|side| Area::Square {
+                            centre,
+                            side,
+                            start: start.flatten(),
+                        })
+                    })
             }
             (Builtin::Line, [from, to, width]) => place(from)?
                 .zip(place(to)?)

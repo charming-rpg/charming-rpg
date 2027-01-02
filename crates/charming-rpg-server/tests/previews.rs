@@ -154,6 +154,22 @@ action "burst" {
   message = "Boom."
 }
 
+# A square which starts from who makes it, so walls cut off what is past them
+# from there, and not from its middle
+action "wave" {
+  label = "Wave"
+  actor = being
+  when  = self.position != null
+  input "where" {
+    area {
+      shape      = square(each, 25, self)
+      range      = 40
+      blocked_by = ["move", "sight"]
+    }
+  }
+  message = "Whoosh."
+}
+
 action "peer" {
   label = "Peer"
   actor = being
@@ -515,7 +531,7 @@ async fn compare(
         .await;
     assert_eq!(here, there, "reach");
 
-    for action in ["blast", "burst", "peer"] {
+    for action in ["blast", "burst", "wave", "peer"] {
         let wanted = server.wants(action).await;
         assert_eq!(wanted["server"], Value::Null, "{wanted}");
         for at in aims {

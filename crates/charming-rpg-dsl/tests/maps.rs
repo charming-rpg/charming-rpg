@@ -1596,6 +1596,9 @@ map "yard" {
   region "lane" {
     area = line(point(0, 9), point(11, 9), 5)
   }
+  region "porch" {
+    area = square(point(4, 4), 15, point(2, 4))
+  }
   site "den" {
     at      = point(3, 3)
     to      = entity.cave

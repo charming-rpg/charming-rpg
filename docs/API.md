@@ -80,6 +80,7 @@ Open the server's address, then open a world with its id and a token, or make a 
 * Every answer, errors included, has a `Charming-Api-Version: 1.136.0` header
 * Every answer has a `Charming-Build` header too (new in 1.195.0): 16 hex digits naming the build of the page the server serves, which change when any of the page's files or modules do. A client which is not the page may ignore it; the page compares it with the build it came with, to tell its user to reload after an upgrade (see Versions in docs/page/module.md). A file of the page asked for with `?v=` and a stamp it no longer has is `410 Gone`, and not kept
 * `charming-rpg --version` shows the same for the command: `charming-rpg 0.1.0 (commit ae48d41), API 1.136.0`, or `(commit ae48d41, dirty)`. `charming-rpg remote` refuses a server of another major version
+* **1.364.0** a square area may say where it starts, where that is not its middle (see Areas in docs/dsl/maps.md): `{"kind": "square", "centre", "side", "start"}`, with `start` a point, left out where there is none. It changes what walls cut off, and not what the square covers. A client which draws a square by its `centre` and `side` needs no change
 * **1.363.0** an action's area may be stopped by walls (`blocked_by`, see Inputs from a client in docs/dsl/actions.md): the `cells` and `entities` of `POST /maps/{map}/area` then leave out what is cut off from where it starts, and an area's `plan` may have `blocked_by`, a list of text, left out when empty. A client which draws what it is given needs no change
 * **1.362.0** every device a user is signed in on is refreshed, where signing in on one ended the others' refreshes (see Keeping a session). A refresh token is good for 30 days, and may be used again in that time, where it was good once. A refresh while another device of the same user's is refreshed waits its turn, and is `503`, to be tried again, if that takes more than 5 seconds. A client needs no change
 * **1.361.0** a design's versions say what each changed, by name (see Versions in Designs): `GET /api/v1/designs/{design}/versions` has `changes` on a version, the blocks and rows added, changed and removed, each with `change`, `file`, `kind`, `name` and, for a nested block, `in`, left out where none can be said. `changed` and `lines` are as they were
@@ -1272,7 +1273,7 @@ Submitting an action, answering a Prompt and the GM's time commands give an outc
 | An area | `{"kind": "area", "area": {"kind": "circle", "centre": {"x": "1", "y": "2"}, "radius": "3"}}` |
 | A block of the game | `{"kind": "block", "block": "status", "name": "sheep"}` |
 
-An area is `{"kind": "circle", "centre", "radius"}`, `{"kind": "ring", "centre", "outer", "inner"}` (new in 1.323.0), `{"kind": "square", "centre", "side"}`, `{"kind": "line", "from", "to", "width"}` or `{"kind": "cone", "from", "towards", "length", "spread"}`, wherever it is sent, in a value or a map.
+An area is `{"kind": "circle", "centre", "radius"}`, `{"kind": "ring", "centre", "outer", "inner"}` (new in 1.323.0), `{"kind": "square", "centre", "side"}`, which may have `start`, a point (new in 1.364.0), `{"kind": "line", "from", "to", "width"}` or `{"kind": "cone", "from", "towards", "length", "spread"}`, wherever it is sent, in a value or a map.
 
 **An action's input is tagged by `kind`** too, as the Actions list sends it and an action takes it:
 

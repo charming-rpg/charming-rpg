@@ -99,7 +99,7 @@ Functions provided by the engine (all pure)
 | `circle(centre, radius)` | An area. `centre` is a point, or an entity standing for its position, and the area is `null` if it has none |
 | `ring(centre, outer, inner)` | An area: a circle of `outer` with a round hole of `inner` in it, so the cells more than `inner` away and at most `outer`, e.g. `ring(self, 15, 5)` for a ring of fire 10 feet thick. `inner` of 0 is a circle |
 | `ring_line(centre, radius)` | A list of points: the corners of a closed wall round the cells of `circle(centre, radius)`, the first repeated at the end, for a barrier's `at` (see Walls in docs/dsl/maps.md). On a measured map, a polygon of 32 corners inside the circle. A hex map's walls follow edges, so it is refused there |
-| `square(centre, side)` | An area, likewise |
+| `square(centre, side)`, `square(centre, side, start)` | An area, likewise. `start` is a point or an entity: where it starts, which is its middle when it is not said, so what walls cut off is judged from there (see Areas in docs/dsl/maps.md). It changes nothing of what the square covers, and the area is `null` if `start` has no position |
 | `line(from, to, width)` | An area, likewise |
 | `cone(from, towards, length, spread)` | An area, as wide as `spread` times the distance along it, likewise |
 | `along(e, distance)` | A list of areas beside a barrier's line, `distance` either side: a `line` for each stretch of it, between the cells at its corners, or on a hex map a `circle` round each cell beside it. Empty for what is not a barrier on a map. A zone's `area` may be such a list (see Zones in docs/dsl/maps.md) |
