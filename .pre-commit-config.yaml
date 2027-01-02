@@ -69,6 +69,15 @@ repos:
         files: (^|/)(Cargo\.(toml|lock)|deny\.toml)$
         pass_filenames: false
 
+      # The licence text of every crate in the command, which a release of it
+      # must carry, so a new crate without one is found as it is added
+      - id: check-licences
+        name: licence texts for a built command
+        language: system
+        entry: scripts/third-party-licences.sh --check
+        files: (^|/)Cargo\.(toml|lock)$|^licences/|^crates/charming-rpg-server/web/vendor/|^scripts/third-party-licences\.sh$
+        pass_filenames: false
+
       - id: cargo-fmt
         name: cargo fmt --check
         language: system
@@ -214,7 +223,16 @@ repos:
         name: tests, scripts/ci-passed.sh
         language: system
         entry: scripts/test-ci-passed.sh
-        files: ^scripts/(test-)?ci-passed\.sh$
+        files: ^scripts/(test-)?ci-passed\.sh$|^\.github/workflows/ci\.yml$
+        pass_filenames: false
+
+      # What a crate without a licence text does to a release, with a stand-in
+      # for cargo and its downloads
+      - id: test-third-party-licences
+        name: tests, scripts/third-party-licences.sh
+        language: system
+        entry: scripts/test-third-party-licences.sh
+        files: ^scripts/(test-)?third-party-licences\.sh$
         pass_filenames: false
 
       # What a change is given to run: which page tests, and whether a push

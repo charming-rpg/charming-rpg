@@ -24,6 +24,7 @@ Elsewhere:
 ## Every section
 
 * [The command line](docs/server/command-line.md)
+  * [The built command](docs/server/command-line.md#the-built-command)
   * [Installing a game system](docs/server/command-line.md#installing-a-game-system)
   * [`charming-rpg serve`](docs/server/command-line.md#charming-rpg-serve)
   * [`charming-rpg remote`](docs/server/command-line.md#charming-rpg-remote)

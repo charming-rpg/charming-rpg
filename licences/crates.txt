@@ -1,0 +1,13 @@
+# Crates published with no licence text of their own, and the text here which
+# is theirs: the crate, the licence its Cargo.toml declares, and the file.
+# See README.md. Read by scripts/third-party-licences.sh
+opentelemetry|Apache-2.0|opentelemetry.txt
+opentelemetry-http|Apache-2.0|opentelemetry.txt
+opentelemetry-otlp|Apache-2.0|opentelemetry.txt
+opentelemetry-proto|Apache-2.0|opentelemetry.txt
+opentelemetry_sdk|Apache-2.0|opentelemetry.txt
+pratt|MIT|pratt.txt
+twilight-http|ISC|twilight.txt
+twilight-http-ratelimiting|ISC|twilight.txt
+twilight-model|ISC|twilight.txt
+twilight-validate|ISC|twilight.txt

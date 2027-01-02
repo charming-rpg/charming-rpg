@@ -32,12 +32,12 @@ for file in "$@"; do
     DSL.md | ENGINE.md | PAGE.md | SERVER.md) echo all; exit 0 ;;
     docs/dsl/* | docs/engine/* | docs/page/* | docs/server/*) echo all; exit 0 ;;
     docs/SCENARIO_DESIGN.md | docs/COOKBOOK.md | docs/GLOSSARY.md) echo all; exit 0 ;;
-    *.md | LICENSE-*) ;;
+    *.md | LICENSE-* | licences/*) ;;
     web-tests/tests/*.spec.js)
         # One which was removed has nothing to run
         [ ! -e "$ROOT/$file" ] || specs+=("${file#web-tests/}")
         ;;
-    .github/ISSUE_TEMPLATE/*) ;;
+    .github/ISSUE_TEMPLATE/* | .github/workflows/release.yml) ;;
     .pre-commit-config.yaml | deny.toml | clippy.toml | web-tests/eslint.config.mjs) ;;
     docker-compose.grafana.yml | deploy/grafana/* | deploy/runner/*) ;;
     scripts/check-*) ;;
@@ -45,6 +45,7 @@ for file in "$@"; do
     scripts/test-stamps.sh | scripts/test-picks.sh | scripts/test-prune.sh | scripts/prune-target.sh) ;;
     scripts/ci-target.sh | scripts/test-ci-target.sh) ;;
     scripts/ci-passed.sh | scripts/test-ci-passed.sh) ;;
+    scripts/build-command.sh | scripts/third-party-licences.sh | scripts/test-third-party-licences.sh) ;;
     scripts/backup.sh | scripts/restore.sh | scripts/make-icons.mjs) ;;
     scripts/card-art.py | scripts/tile-art.py | scripts/comfyui/* | scripts/playtest/*) ;;
     *) echo all; exit 0 ;;
