@@ -341,6 +341,10 @@ pub(crate) fn upgrade(tx: &Transaction<'_>, from: i64) -> Result<(), StorageErro
             // and none did: it is left out when empty (see Inputs from a
             // client in docs/dsl/actions.md)
             82 => {}
+            // 84: a square area may say where it starts, `start`, and none
+            // did: it is left out where there is none (see Maps in
+            // docs/dsl/maps.md)
+            83 => {}
             _ => {
                 return Err(StorageError(format!(
                     "Charming has no step to upgrade a world file from layout {version}"

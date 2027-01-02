@@ -126,7 +126,7 @@ builtins! {
     Circle = "circle", 2, Some(2) => pure;
     Ring = "ring", 3, Some(3) => pure;
     RingLine = "ring_line", 2, Some(2);
-    Square = "square", 2, Some(2) => pure;
+    Square = "square", 2, Some(3) => pure;
     Line = "line", 3, Some(3) => pure;
     Cone = "cone", 4, Some(4) => pure;
     Along = "along", 2, Some(2);

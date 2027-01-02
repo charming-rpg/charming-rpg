@@ -31,6 +31,10 @@ map "yard" {
   region "well" {
     area = circle(point(9, 9), 1)
   }
+  # An area which says where it starts
+  region "porch" {
+    area = square(point(9, 2), 2, point(8, 2))
+  }
 
   trigger "well_reached" {
     where  = region.well

@@ -155,6 +155,12 @@ impl Expr {
             ("square", [centre, side]) => Some(Area::Square {
                 centre: centre.point()?,
                 side: side.number()?,
+                start: None,
+            }),
+            ("square", [centre, side, start]) => Some(Area::Square {
+                centre: centre.point()?,
+                side: side.number()?,
+                start: Some(start.point()?),
             }),
             ("line", [from, to, width]) => Some(Area::Line {
                 from: from.point()?,

@@ -57,6 +57,9 @@ pub enum Area {
     Square {
         centre: Point,
         side: Decimal,
+        /// Where it starts, where that is not its middle: e.g. beside whoever
+        /// makes it, so a wall cuts off what is past it from there.
+        start: Option<Point>,
     },
     Line {
         from: Point,
@@ -89,6 +92,8 @@ enum StoredArea {
     Square {
         centre: Point,
         side: Decimal,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start: Option<Point>,
     },
     Line {
         from: Point,
@@ -127,6 +132,9 @@ enum WireArea {
         #[serde(with = "api::sent_point")]
         centre: Point,
         side: Decimal,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[serde(with = "api::sent_point_if_any")]
+        start: Option<Point>,
     },
     Line {
         #[serde(with = "api::sent_point")]
@@ -168,13 +176,12 @@ impl<'de> Deserialize<'de> for Area {
 }
 
 impl Area {
-    /// Where it spreads from: the middle of a round or square one, and the
-    /// start of a line or cone.
+    /// Where it spreads from: the middle of a round or square one, unless the
+    /// square says where it starts, and the start of a line or cone.
     pub fn origin(&self) -> Point {
         match *self {
-            Area::Circle { centre, .. }
-            | Area::Ring { centre, .. }
-            | Area::Square { centre, .. } => centre,
+            Area::Circle { centre, .. } | Area::Ring { centre, .. } => centre,
+            Area::Square { centre, start, .. } => start.unwrap_or(centre),
             Area::Line { from, .. } | Area::Cone { from, .. } => from,
         }
     }
@@ -1229,7 +1236,7 @@ impl Measure<'_> {
                 };
                 Some(reach(outer)? && !reach(inner)?)
             }
-            Area::Square { centre, side } => {
+            Area::Square { centre, side, .. } => {
                 let v = self.relative(centre, p)?;
                 Some(self.in_square(v, i128::from(side.thousandths())))
             }
@@ -1614,6 +1621,24 @@ pub mod api {
 
         pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Point, D::Error> {
             Sent::deserialize(deserializer).map(|Sent(p)| p)
+        }
+    }
+
+    /// A point which may be left out, as `sent_point` when it is not.
+    pub mod sent_point_if_any {
+        use super::*;
+
+        pub fn serialize<S: Serializer>(
+            p: &Option<Point>,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            p.serialize(serializer)
+        }
+
+        pub fn deserialize<'de, D: Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<Option<Point>, D::Error> {
+            Ok(Option::<Sent>::deserialize(deserializer)?.map(|Sent(p)| p))
         }
     }
 

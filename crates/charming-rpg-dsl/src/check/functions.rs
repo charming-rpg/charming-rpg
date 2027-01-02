@@ -314,15 +314,15 @@ impl Checker<'_> {
                 Shape::Value(Kind::Point)
             }
             Builtin::Circle | Builtin::Ring | Builtin::Square | Builtin::Line | Builtin::Cone => {
-                // Each starts at a place. `line` and `cone` go on to another.
-                let places = if matches!(builtin, Builtin::Circle | Builtin::Ring | Builtin::Square)
-                {
-                    1
-                } else {
-                    2
+                // Each starts at a place. `line` and `cone` go on to another,
+                // and a `square` may say last where it starts.
+                let places: &[usize] = match builtin {
+                    Builtin::Circle | Builtin::Ring => &[0],
+                    Builtin::Square => &[0, 2],
+                    _ => &[0, 1],
                 };
                 for (i, (a, shape)) in args.iter().zip(shapes).enumerate() {
-                    if i < places {
+                    if places.contains(&i) {
                         self.check_place(a, shape, name);
                     } else {
                         self.check_number(a, shape, &format!("`{name}`"));

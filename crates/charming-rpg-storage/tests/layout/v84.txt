@@ -81,6 +81,9 @@ Area::Circle.radius: text
 Area::Line.from: Point
 Area::Line.to: Point
 Area::Line.width: text
+Area::Square.centre: Point
+Area::Square.side: text
+Area::Square.start: Point
 AreaDef.ask: Expr
 AreaDef.blocked_by: list
 AreaDef.blocked_by[]: text
@@ -411,6 +414,7 @@ CostWay.name: text
 CostWay.span: Span
 Coverage::Area: Area::Circle
 Coverage::Area: Area::Line
+Coverage::Area: Area::Square
 Coverage::Cells: list
 Coverage::Cells[]: Point
 CreateDef.args: list
