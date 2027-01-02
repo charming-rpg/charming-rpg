@@ -2507,6 +2507,27 @@ Each of these tests the language where a fifth edition game does not: rolling un
 
 **Risk**: low. Content; what it finds the language cannot say goes into the language, as a fifth edition game's gaps have.
 
+## A game system's tests written as content, not in Rust
+
+Agreed by the user, 2027-01-01, from a comparison with a game whose rules are in its program's own code. A game's rules are content, which any engine holding to DSL.md could run, but the proof that they are right is not: a fifth edition game's 943 tests are Rust, calling this engine's own functions. Were the engine written again in another language, the rules would move as they are and the tests would not. And someone who writes a game with no Rust has no way to test it but to play it, or to compare a transcript. docs/features/authoring-tools.md asks for this as unit tests for game systems and scenarios.
+
+Wanted: a test as a file beside the game, which `charming-rpg` runs, and which names nothing of the engine's:
+* **A setup**: a scenario, and what is changed in it before the test, as GM edits change a world: a value set, a thing given, someone moved
+* **What is done**: actions and commands by their names and inputs, answers to Prompts, and time passed
+* **The dice said**, not found by a seed. Many of the Rust tests try a dozen seeds until one hits and another misses; a test which says "the d20 shows 15" says what it is of, and holds whatever generator an engine has. Real dice already stop a throw for its faces (see Real dice in docs/engine/randomness.md); what no seat plays cannot yet (see Own dice: what is left)
+* **What should be so after**: attributes, statuses, where someone is, what is offered or refused and why, and lines of the Log
+* **The same steps over rows of a table**, as most rules are tested over several cases
+* **A failure said as `check` says an error**: the file and line, what was expected, what was so, and Explain's account of the number
+
+To settle first:
+* **Its form**: blocks of the language, which the formatter, `check` and the shapes then hold to, or a plain file beside it. Blocks are likelier, as a test names definitions and attributes `check` should find wrong
+* **How much it can say** before it is a programming language. Loops over the whole content ("every spell with a save names one") are better as checks over the tables, or left in Rust
+* **Which tests move**: a game's rules. The engine's own tests, and those of speed and replay, stay in Rust
+
+Start with one file of a fifth edition game's, such as its oil or its thrown gear, written both ways, and count what the form cannot say before any more are moved. A Rust test goes only once its twin has been seen to fail with the rule taken out. Written so, the tests are also what a second engine would be held to, and Coverage of game content, below, could say which rules they never reach.
+
+**Risk**: medium. It changes nothing in play, but its form is one others would write their tests in, so it is costly to change once used.
+
 ## Coverage of game content
 
 Rust tests have code coverage, but content has none. The DSL is where a game's rules live, and nothing says which of them a test has ever run. A rule whose `when` is never true, a modifier nothing triggers or a `%{ if }` branch never taken all pass `charming-rpg check`.
