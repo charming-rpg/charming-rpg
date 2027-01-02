@@ -22,6 +22,21 @@ Part of [Running Charming](../../SERVER.md), which lists every section.
 
 `charming-rpg --help`, and `--help` after any command (e.g. `charming-rpg remote new --help`), list the commands and their options, with the environment variable each option can come from. Options are parsed with `clap`, so an option given to a command which does not take it is refused, with exit status 2. Errors which need more explanation than clap gives, e.g. `serve` without `--content`, are checked after parsing and say what to give.
 
+## The built command
+
+A release after 0.3.0 has the command already built, for Linux on x86-64, so checking or playing a game system does not need Charming compiled. On [the releases' page](https://github.com/charming-rpg/charming-rpg/releases), take `charming-rpg-<version>-linux-x86_64.tar.gz` and its `.sha256`:
+
+```sh
+sha256sum -c charming-rpg-<version>-linux-x86_64.tar.gz.sha256
+tar -xzf charming-rpg-<version>-linux-x86_64.tar.gz
+charming-rpg-<version>-linux-x86_64/charming-rpg check path/to/the/system
+```
+
+* **What it runs on**: any Linux on x86-64 with glibc 2.34 or later, such as Debian 12, Ubuntu 22.04 or Red Hat Enterprise Linux 9, and those after them. Older ones, and those with another C library, such as Alpine, need it built from the source: `cargo build --release -p charming-rpg-cli`. So does any other system
+* **What is in it**: every subcommand, with the page `charming-rpg serve` gives. It has no game content: give it a game system of your own, or `content/` from the source of the same release
+* **Where it came from**: GitHub built it from the release's tag, and signed a record of that. `gh attestation verify charming-rpg-<version>-linux-x86_64.tar.gz --repo charming-rpg/charming-rpg` checks it, and `charming-rpg --version` says the commit
+* **Its licences**: `LICENSE-MIT` for Charming, `LICENSE-CC-BY` for the guide to its game language which it carries, and `THIRD-PARTY-LICENSES` for everyone else's code in it
+
 ## Installing a game system
 
 A game system is the operator's, put into the server's content with `charming-rpg install <archive> --content <dir>`; a GM cannot import one, as Import refuses it (see Archives in docs/server/api-server.md). The archive is made with `charming-rpg pack <system> <archive> --with <scenario>...` by whoever has the game system, e.g. in a repository of its own, and the same folders make the same archive every time.

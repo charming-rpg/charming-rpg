@@ -27,6 +27,7 @@ quick="tests/gm-asks.spec.js tests/play.spec.js tests/safety.spec.js tests/turn-
 
 page none .github/ISSUE_TEMPLATE/bug.yml .github/pull_request_template.md
 page none scripts/prune-target.sh BACKLOG.md docs/DEVELOPERS.md
+page none .github/workflows/release.yml scripts/build-command.sh licences/crates.txt
 page none crates/charming-rpg-engine/tests/maps.rs
 page none web-tests/tests/no-such-test.spec.js
 page "$quick" web-tests/tests/play.spec.js

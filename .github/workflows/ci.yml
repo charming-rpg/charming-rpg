@@ -274,19 +274,22 @@ jobs:
           npx playwright install --with-deps chromium
 
       # Builds the image, starts the stack with Dex and PostgreSQL, and runs
-      # the suite in four shards against it, or the tests named in one
-      - name: scripts/test-web.sh
-        if: steps.which.outputs.tests != 'none'
+      # the suite in four shards against it, or the tests named in one. Two
+      # steps, so a run says which it was: a release asks whether every test
+      # passed on its commit, by this step's name (scripts/ci-passed.sh)
+      - name: scripts/test-web.sh, every test
+        if: steps.which.outputs.tests == 'all'
+        timeout-minutes: 100
+        run: scripts/test-web.sh
+
+      - name: scripts/test-web.sh, the tests the change needs
+        if: steps.which.outputs.tests != 'all' && steps.which.outputs.tests != 'none'
         timeout-minutes: 100
         env:
           TESTS: ${{ steps.which.outputs.tests }}
         run: |
-          if [ "$TESTS" = all ]; then
-            scripts/test-web.sh
-          else
-            read -ra tests <<< "$TESTS"
-            scripts/test-web.sh "${tests[@]}"
-          fi
+          read -ra tests <<< "$TESTS"
+          scripts/test-web.sh "${tests[@]}"
 
       # Envoy in front of the server, as players reach it, which the page's
       # tests do not go through, with the image they built

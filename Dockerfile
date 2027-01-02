@@ -19,6 +19,18 @@ RUN --mount=type=cache,id=registry-${CHARMING_CACHE},target=/usr/local/cargo/reg
     cargo build --release --locked -p charming-rpg-cli && \
     cp /app/target/release/charming-rpg /usr/local/bin/charming-rpg
 
+# The command alone, for a release, with the licences of what is in it: built
+# only when asked for, by scripts/build-command.sh
+FROM builder AS licences
+RUN --mount=type=cache,id=registry-${CHARMING_CACHE},target=/usr/local/cargo/registry,sharing=locked \
+    scripts/third-party-licences.sh /THIRD-PARTY-LICENSES
+
+FROM scratch AS command
+COPY --from=builder /usr/local/bin/charming-rpg /
+COPY --from=licences /THIRD-PARTY-LICENSES /
+COPY LICENSE-MIT LICENSE-CC-BY /
+
+# The server's image, which a build makes unless it is asked for another
 FROM debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587
 
 RUN groupadd --system --gid 65532 charming && \

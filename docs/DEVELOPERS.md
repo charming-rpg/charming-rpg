@@ -130,6 +130,7 @@ cargo clippy --all-targets
 cargo +1.96 check --workspace --all-targets
 cargo fmt --check
 cargo deny check
+scripts/third-party-licences.sh --check
 scripts/check-marks.sh
 cargo run -q -p charming-rpg-cli -- fmt --check content/systems/uugh content/scenarios/morning_bonk content/scenarios/bunny_trouble content/scenarios/two_bonk content/scenarios/gm_bonk content/scenarios/next_morning content/scenarios/bonk_field content/scenarios/woolly_morning content/systems/dicey content/scenarios/dicey_start content/systems/lanterns content/scenarios/lanterns_quay "content/systems/Kinetic Campus" content/scenarios/campus_dash content/scenarios/campus_rivals content/scenarios/campus_enrol content/scenarios/campus_crowd content/scenarios/swap_bonk content/systems/vigil content/scenarios/vigil_night content/systems/whiskers content/scenarios/cheese_run content/themes/parchment content/layers/house_rules content/layers/fierce_rabbit content/layers/generous_dicey content/tilesets/*/
 ```
@@ -249,6 +250,19 @@ Measured on 2026-12-27, before debug builds were made smaller, every test from a
 **A target directory in memory** (e.g. in `/dev/shm`) saves a disk's wear and no time. Measured on 2026-12-27, every test took 214 seconds there and 211 on an SSD, and wrote 0.1 GB to the disk, not 30. It holds 30 GB of memory, and 48 after one change to the engine, as Cargo keeps the build before, so give it a limit and delete it after.
 
 **Charming's icon.** The tab's icon is `crates/charming-rpg-server/web/icon/icon.svg`, with `icon-32.png` and `icon-180.png` made from it, and copies in `deploy/dex/theme/` (`icon.svg`, and `favicon.png`, the 32 pixel one) for Dex's pages. After changing the SVG, run `npm ci` in `web-tests/` once, then `node scripts/make-icons.mjs`, which draws it with the Chromium Playwright installs (no `rsvg-convert`, ImageMagick or Inkscape is needed) and writes all four; commit the results. See The tab's icon in docs/page/playing.md.
+
+## Releases
+
+A release is a tag, `v` and the version. Pushing it builds the command and makes a draft of the release, and nothing is public until a maintainer publishes the draft:
+
+1. A pull request of the version alone: `Cargo.toml`, the versions the crates give each other, and `Cargo.lock`. A change to `Cargo.toml` needs every page test, so CI runs them all. Merge it
+2. Tag that commit, and push the tag: `git tag v0.4.0 COMMIT`, then `git push origin v0.4.0`. The push runs every group of the tests first, as a push to `trunk` does (see Before every commit)
+3. `.github/workflows/release.yml` refuses a tag which is not the version in `Cargo.toml`, or whose commit CI has not passed with every page test (`scripts/ci-passed.sh --in-full`). Where it has not, run `gh workflow run ci.yml --ref trunk`, wait for it, then run the release's failed job again. It then builds the command, and puts the archive and its checksum in a draft
+4. Write the draft's notes, and publish it
+
+**The command is built as the server's image is**, by the same stage of the `Dockerfile`, so it needs the C library of Debian 12 or a little older. `scripts/build-command.sh DIR` does it here as the workflow does: it builds the commit checked out, with nothing uncommitted, and then runs the command in a system with the oldest C library [The built command](server/command-line.md#the-built-command) promises. A change to the promise changes that system, `OLDEST` in the script. It builds on GitHub's own machines, which start empty, and not on a maintainer's.
+
+**Every licence goes with it.** A built program has other people's code in it, whose licences mostly ask for their text to go with it, which a release of the source need not answer. `scripts/third-party-licences.sh` gathers them into `THIRD-PARTY-LICENSES`: each crate in the command and in the page's modules, the page's own scripts by others, and Rust's standard library. A crate without a text stops the release, so prek looks for one (`--check`) whenever `Cargo.lock` changes. [licences/README.md](../licences/README.md) says what to do then.
 
 ## Tests of the page
 
